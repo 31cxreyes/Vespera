@@ -23,7 +23,7 @@ import urllib.parse
 import urllib.request
 from pathlib import Path
 
-VERSION = "0.1.0"
+VERSION = "0.2.0"
 REPO = "31cxreyes/Vespera"
 API = f"https://api.github.com/repos/{REPO}/releases/latest"
 PAGINA_RELEASES = f"https://github.com/{REPO}/releases"

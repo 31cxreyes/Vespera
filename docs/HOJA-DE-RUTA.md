@@ -96,11 +96,12 @@
 - [x] Repositorio `31cxreyes/Vespera` en GitHub con `main` y ramas de trabajo.
 - [x] Workflow `verificar` en verde en `main` y primer release publicado: [v0.1.0](https://github.com/31cxreyes/Vespera/releases/tag/v0.1.0).
 - [x] Actualizador del launcher: consulta `releases/latest` de GitHub, notas de cambios, SHA-256 del `digest` y descarga verificada a `datos/actualizaciones/` sin ejecutar nada.
-- [x] `CHANGELOG.md` en formato Keep a Changelog, con sección `Sin publicar` y versión `0.1.0`.
-- [x] Sitio web estático en `web/` (landing oscura, descarga, SHA-256 y cambios desde GitHub), listo para GitHub Pages.
+- [x] `CHANGELOG.md` en formato Keep a Changelog, con versión `0.2.0` publicada.
+- [x] Sitio web estático en `web/` (landing oscura, descarga, SHA-256 y cambios desde GitHub).
 - [x] Guía de firma Authenticode opcional con `signtool` en `docs/PUBLICAR.md`.
+- [x] Release `v0.2.0` publicado con el instalador nuevo y el actualizador activo.
+- [x] Workflow `paginas.yml` y GitHub Pages activado en <https://31cxreyes.github.io/Vespera/>.
 - [ ] Probar el workflow `empaquetar` de GitHub Actions (el instalador se armó y probó en Windows local).
-- [ ] Publicar el sitio `web/` en GitHub Pages (requiere activar Pages en el repo).
 - [ ] Firmar el instalador con un certificado Authenticode propio y volver a publicar un release.
 - [ ] Decidir el modo offline por defecto de la build pública.
 - [ ] Capturas y README final sin contenido de terceros.
@@ -110,4 +111,3 @@
 - [ ] Presets de RAM por versión (1.8.9 pide menos que 26.x).
 - [ ] Copia de seguridad automática antes de actualizar una instancia.
 - [ ] Autoinstalación del launcher al cerrar (hoy descarga el instalador verificado y el jugador lo abre a mano).
-- [ ] Recompilar `Vespera.exe`/`vespera-backend.exe` con los cambios nuevos de interfaz y actualizador.

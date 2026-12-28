@@ -17,7 +17,7 @@ function mbActualizador(bytes) {
 }
 
 function textoEstadoActualizador() {
-  const actual = S.version || "0.1.0";
+  const actual = S.version || "0.2.0";
   if (AZ.cargando) return "consultando GitHub…";
   if (AZ.error) return `Vespera ${actual} · ${AZ.error}`;
   const d = AZ.datos;
@@ -77,7 +77,7 @@ function pintarActualizador() {
   const estado = $("actualizador-estado");
   if (!estado) return;
   const d = AZ.datos;
-  const actual = S.version || "0.1.0";
+  const actual = S.version || "0.2.0";
   estado.textContent = textoEstadoActualizador();
   estado.classList.toggle("mal", Boolean(AZ.error));
 

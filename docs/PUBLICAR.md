@@ -44,7 +44,7 @@ Salida esperada:
 ```
 dist\vespera-backend.exe
 dist\Vespera.exe
-dist\Vespera_0.1.0_x64-setup.exe
+dist\Vespera_0.2.0_x64-setup.exe
 ```
 
 El nombre exacto del setup lo pone Tauri/NSIS.
@@ -140,7 +140,7 @@ copia a `dist\` para dejarlo junto al backend.
 El actualizador vive en `nucleo/actualizador.py` y se expone en `servidor.py`.
 No tiene servidor propio: lee el ultimo release publico de GitHub.
 
-- Version actual: constante `VERSION` de `nucleo/actualizador.py` (`0.1.0`).
+- Version actual: constante `VERSION` de `nucleo/actualizador.py` (`0.2.0`).
   `servidor.py` la importa desde ahi.
 - Canal: `https://api.github.com/repos/31cxreyes/Vespera/releases/latest`.
 - `/api/inicio` informa el estado sin salir a la red (`comprobado: false`,
@@ -202,20 +202,20 @@ Tools ya lo instala en `C:\Program Files (x86)\Windows Kits\10\bin\<version>\x64
 
    ```bat
    signtool sign /fd SHA256 /tr http://timestamp.digicert.com /td SHA256 ^
-     /f certificado.pfx /p CONTRASENA dist\Vespera_0.1.0_x64-setup.exe
+     /f certificado.pfx /p CONTRASENA dist\Vespera_0.2.0_x64-setup.exe
    ```
 
    Con el certificado en el almacen, en vez de `/f ... /p ...`:
 
    ```bat
    signtool sign /fd SHA256 /tr http://timestamp.digicert.com /td SHA256 ^
-     /sha1 HUELLA_SHA1 dist\Vespera_0.1.0_x64-setup.exe
+     /sha1 HUELLA_SHA1 dist\Vespera_0.2.0_x64-setup.exe
    ```
 
 3. Verificar la firma y el timestamp:
 
    ```bat
-   signtool verify /pa /v dist\Vespera_0.1.0_x64-setup.exe
+   signtool verify /pa /v dist\Vespera_0.2.0_x64-setup.exe
    ```
 
 4. Opcional: firmar tambien `dist\Vespera.exe` y `dist\vespera-backend.exe`
@@ -245,29 +245,37 @@ python -m http.server 8000 --directory web
 :: abrir http://127.0.0.1:8000/
 ```
 
-`web/index.html` trae valores de respaldo de `0.1.0`; cuando `web/app.js`
+`web/index.html` trae valores de respaldo de `0.2.0`; cuando `web/app.js`
 consigue el release, actualiza version, nombre del archivo, peso, SHA-256 y
 las notas. Si la API de GitHub falla, la pagina sigue mostrando la descarga
 actual y un enlace a los releases.
 
-Publicarla con GitHub Pages: Pages no sirve la subcarpeta `/web` desde `main`.
-Dos opciones:
+La landing ya se publica con GitHub Pages en
+<https://31cxreyes.github.io/Vespera/> mediante el workflow
+`.github/workflows/paginas.yml`:
 
-1. **GitHub Actions**: en Settings → Pages, Source **GitHub Actions**; un
-   workflow que suba `web/` con `actions/upload-pages-artifact` y la publique
-   con `actions/deploy-pages`. El repo no trae ese workflow activado.
-2. **Rama `gh-pages`**: copiar el contenido de `web/` a una rama `gh-pages` y
-   elegir esa rama en Settings → Pages.
+- Se dispara con cada push a `main` que toque `web/` o el propio workflow, y
+  a mano con Actions → **paginas** → Run workflow.
+- Usa `actions/configure-pages`, `actions/upload-pages-artifact` con
+  `path: web` y `actions/deploy-pages`, con permisos `pages: write` e
+  `id-token: write` y el environment `github-pages`.
+- Settings → Pages debe seguir con Source **GitHub Actions**. Pages no sirve
+  la subcarpeta `/web` desde `main` directamente; por eso el workflow sube
+  solo esa carpeta como artifact.
+- La URL sale del repo (`https://31cxreyes.github.io/Vespera/`); no hay
+  dominio propio configurado. El sitio no lleva analitica ni scripts de
+  terceros; solo las fuentes de Google Fonts.
 
-El repo no tiene dominio propio configurado; la URL de Pages es la que
-muestre GitHub. El sitio no lleva analitica ni scripts de terceros; solo las
-fuentes de Google Fonts.
+Para republicar a mano sin tocar `web/`: Actions → **paginas** → Run workflow.
+Si el deploy falla por permisos, revisar Settings → Pages → Source y que el
+environment `github-pages` exista.
 
 ## Changelog y version
 
-- El changelog es `CHANGELOG.md`, en formato Keep a Changelog. La seccion
-  **Sin publicar** junta lo que todavia no salio; cada release mueve esa
-  seccion a `## [X.Y.Z] - AAAA-MM-DD`.
+- El changelog es `CHANGELOG.md`, en formato Keep a Changelog. Lo que todavia
+  no salio va en una seccion **Sin publicar**; cada release mueve esa seccion
+  a `## [X.Y.Z] - AAAA-MM-DD`. Versiones publicadas: `0.1.0` (2026-12-26) y
+  `0.2.0` (2026-12-28).
 - El cuerpo del release de GitHub se escribe con las mismas notas: es lo que
   muestran **Ver cambios** en Ajustes y la seccion **Cambios** de la web.
 - Al subir de version, mantener sincronizados:

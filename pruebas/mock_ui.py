@@ -205,7 +205,7 @@ class MockHandler(BaseHTTPRequestHandler):
             return self._json({"ok": False, "motivo": "sin conexion en modo de prueba"})
         if ruta == "/api/actualizacion":
             return self._json({
-                "disponible": True, "comprobado": True, "actual": "0.1.0",
+                "disponible": True, "comprobado": True, "actual": "0.2.0",
                 "ultima": "0.2.0", "tag": "v0.2.0", "nombre": "Vespera 0.2.0",
                 "publicado": "2026-12-26T12:00:00Z",
                 "notas": "## Novedades\n\n- Actualizador integrado con verificacion SHA-256.\n- Mejoras del asistente y del reproductor.\n- Correccion de estilos en el registro.",

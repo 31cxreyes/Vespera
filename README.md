@@ -11,14 +11,13 @@ quiera y juegue sin pelearse con carpetas.
 
 ## Descargar
 
-- **Instalador para Windows x64**: [Vespera 0.1.0](https://github.com/31cxreyes/Vespera/releases/latest)
-  (`Vespera_0.1.0_x64-setup.exe`). Se ejecuta, abre **Vespera** y no pide Python.
+- **Instalador para Windows x64**: [Vespera 0.2.0](https://github.com/31cxreyes/Vespera/releases/latest)
+  (`Vespera_0.2.0_x64-setup.exe`). Se ejecuta, abre **Vespera** y no pide Python.
   Para armarlo vos mismo: `herramientas\construir-instalador.bat`
   (ver [docs/PUBLICAR.md](docs/PUBLICAR.md)).
+- **Sitio web**: <https://31cxreyes.github.io/Vespera/> (código en [`web/`](web/)).
 - Código fuente: [github.com/31cxreyes/Vespera](https://github.com/31cxreyes/Vespera).
 - Changelog: [CHANGELOG.md](CHANGELOG.md).
-- Sitio web: carpeta estática [`web/`](web/) lista para GitHub Pages
-  (ver [docs/PUBLICAR.md](docs/PUBLICAR.md)).
 
 ---
 
@@ -82,10 +81,10 @@ quiera y juegue sin pelearse con carpetas.
 | Interfaz (rail, hero, panel, modal) | Funcionando |
 | App Android (control remoto por Wi-Fi) | Funcionando |
 | Spotify + (enlaces, búsqueda y playlists) | Funcionando |
-| Actualizador (releases de GitHub, SHA-256) | Funcionando en código; falta recompilar el instalador |
+| Actualizador (releases de GitHub, SHA-256) | Funcionando desde 0.2.0 |
+| Sitio web (`web/` en GitHub Pages) | Publicado en https://31cxreyes.github.io/Vespera/ |
 | Fabric + Iris + Sodium | Pendiente |
 | Cuenta Microsoft (build pública) | Pendiente (requiere Application ID aprobado) |
-| Sitio web `web/` | Listo; falta activar GitHub Pages |
 
 Probado en este equipo: 26.3 (Java 25), 1.20.6 (Java 21) y 1.8.9 (Java 8).
 

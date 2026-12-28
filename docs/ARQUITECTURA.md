@@ -213,7 +213,7 @@ aparte en su PC; esa pieza vive fuera de este programa.
 ## Actualizaciones
 
 `nucleo/actualizador.py` lee `releases/latest` del repo publico
-`31cxreyes/Vespera` y lo compara con `VERSION` (`0.1.0`), que `servidor.py`
+`31cxreyes/Vespera` y lo compara con `VERSION` (`0.2.0`), que `servidor.py`
 importa de ahi. No hay servidor de versiones propio ni se inventa un GUID o
 un canal.
 
@@ -247,9 +247,11 @@ Ajustes (ui/js/11-actualizador.js)
   limita las consultas.
 
 El sitio publico (`web/`) no depende de `servidor.py`: es HTML, CSS y JS
-estaticos. `web/app.js` consulta la misma API de GitHub directamente desde el
-navegador para mostrar version, archivo, peso, SHA-256 y notas, con enlaces de
-respaldo a los releases.
+estaticos, publicados en <https://31cxreyes.github.io/Vespera/> por el
+workflow `.github/workflows/paginas.yml` (GitHub Pages, artifact de `web/`).
+`web/app.js` consulta la misma API de GitHub directamente desde el navegador
+para mostrar version, archivo, peso, SHA-256 y notas, con enlaces de respaldo
+a los releases.
 
 El detalle de publicacion, firma Authenticode opcional, deploy del sitio y
 sincronizacion de versiones esta en `docs/PUBLICAR.md`.

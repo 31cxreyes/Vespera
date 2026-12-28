@@ -348,14 +348,16 @@ class ApiActualizacion(unittest.TestCase):
     def setUp(self):
         actualizador.limpiar_cache()
         self.payload = b"MZ" + os.urandom(2048)
+        # El canal falso siempre publica una version mayor que la instalada.
+        partes = actualizador.parsear_version(actualizador.VERSION)
+        self.futura = f"{partes[0]}.{partes[1] + 1}.0"
+        datos = _release("", self.payload, tag=f"v{self.futura}", name=f"Vespera {self.futura}")
+        datos["assets"][0]["name"] = f"Vespera_{self.futura}_x64-setup.exe"
         self.canal, self.base, self.manejador = _servir_canal({
             "/payload": (200, self.payload, "application/octet-stream"),
-            "/latest": (
-                200, json.dumps(_release("", self.payload)).encode(), "application/json",
-            ),
+            "/latest": (200, json.dumps(datos).encode(), "application/json"),
         })
         # El asset se publica con la URL real del canal falso.
-        datos = json.loads(self.manejador.rutas["/latest"][1])
         datos["assets"][0]["browser_download_url"] = self.base + "/payload"
         self.manejador.rutas["/latest"] = (200, json.dumps(datos).encode(), "application/json")
         self.entorno = mock.patch.dict(os.environ, {
@@ -395,7 +397,7 @@ class ApiActualizacion(unittest.TestCase):
         estado, r = self._abrir("/api/actualizacion?forzar=1")
         self.assertEqual(estado, 200)
         self.assertTrue(r["disponible"])
-        self.assertEqual(r["ultima"], "0.2.0")
+        self.assertEqual(r["ultima"], self.futura)
 
     def test_descargar_por_post(self):
         estado, r = self._abrir("/api/actualizacion/descargar", {})

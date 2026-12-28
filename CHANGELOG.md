@@ -4,10 +4,22 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/).
 La versión instalada se ve en Ajustes; el actualizador consulta los releases
 de GitHub y muestra estas mismas notas con `Ver cambios`.
 
-## [Sin publicar]
+## [0.2.0] - 2026-12-28
+
+Segunda entrega pública: interfaz renovada, actualizador dentro del launcher y
+sitio web. Se actualiza desde **Ajustes → Actualizaciones** en instalaciones
+0.1.0, o descargando el instalador nuevo.
 
 ### Agregado
 
+- **Actualizador en Ajustes**: consulta el último release estable de GitHub,
+  muestra las notas de cambios con formato, verifica el SHA-256 publicado del
+  instalador y lo descarga a `datos/actualizaciones/` sin ejecutarlo solo.
+  Se puede apagar con `VESPERA_SIN_ACTUALIZACIONES=1`.
+- **Sitio web** estático en `web/`, publicado con GitHub Pages en
+  <https://31cxreyes.github.io/Vespera/>: descarga, SHA-256 del instalador y
+  notas del último release leídas de la API de GitHub.
+- **Changelog** `CHANGELOG.md` en formato Keep a Changelog.
 - Sistema de diseño oscuro con tokens de superficies, tinta, acento, estados,
   tipografía, espaciado, radios, sombras, movimiento y capas; foco visible y
   estados hover/activo/deshabilitado en todos los controles.
@@ -15,10 +27,8 @@ de GitHub y muestra estas mismas notas con `Ver cambios`.
   24 estados, con chequeos de desbordes, errores JS, botones sin nombre o
   demasiado chicos, en un job propio de CI.
 - Cobertura de clases CSS contra HTML y JS dentro de las pruebas.
-- Actualizador en Ajustes: consulta el último release estable de GitHub,
-  muestra las notas de cambios con formato, verifica el SHA-256 publicado del
-  instalador y lo descarga a `datos/actualizaciones/` sin ejecutarlo.
-- `docs/PUBLICAR.md` documenta firma Authenticode opcional, sitio web y changelog.
+- `docs/PUBLICAR.md` documenta actualizador, firma Authenticode opcional,
+  sitio web, changelog y sincronización de versión.
 
 ### Corregido
 

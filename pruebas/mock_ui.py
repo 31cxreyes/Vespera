@@ -203,6 +203,17 @@ class MockHandler(BaseHTTPRequestHandler):
             return
         if ruta == "/api/spotify/resolver":
             return self._json({"ok": False, "motivo": "sin conexion en modo de prueba"})
+        if ruta == "/api/ram-recomendada":
+            mc = (q.get("mc") or [""])[0]
+            cargador = (q.get("cargador") or ["vanilla"])[0]
+            base = 2048 if mc.startswith("1.8") else 4096
+            extra = 2048 if cargador in ("forge", "neoforge") else (1024 if cargador in ("fabric", "quilt") else 0)
+            mb = base + extra
+            return self._json({
+                "ok": True, "mc": mc, "cargador": cargador, "mb": mb,
+                "texto": f"{mb / 1024:.1f} GB", "etiqueta": f"{cargador} {mc}".strip(),
+                "detalle": f"base de Minecraft {mc or 'reciente'}",
+            })
         if ruta == "/api/actualizacion":
             return self._json({
                 "disponible": True, "comprobado": True, "actual": "0.2.0",
@@ -232,6 +243,12 @@ class MockHandler(BaseHTTPRequestHandler):
             }})
         if ruta == "/api/musica/listas":
             return self._json({"ok": True, "favoritos": CANCIONES[:2], "listas": []})
+        if ruta == "/api/instancias/respaldo":
+            return self._json({
+                "ok": True, "archivo": "respaldos/instancias/vespera-20261228-120000.zip",
+                "nombre": "vespera-20261228-120000.zip", "bytes": 2097152, "archivos": 14,
+                "mb": 2.0, "resumen": "vespera-20261228-120000.zip · 2.0 MB",
+            })
         if ruta == "/api/actualizacion/descargar":
             return self._json({
                 "ok": True, "archivo": "Vespera_0.2.0_x64-setup.exe",

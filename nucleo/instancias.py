@@ -26,6 +26,61 @@ ALTO_MIN, ALTO_MAX = 240, 4320
 MENU, MUNDO, SERVIDOR = "menu", "mundo", "servidor"
 MODOS = ("guiado", "experto")
 OSCURIDAD_MAX = 100
+RAM_RECOMENDADA_MAX = 8192
+_NOMBRES_CARGADOR = {
+    "vanilla": "Vanilla",
+    "forge": "Forge",
+    "neoforge": "NeoForge",
+    "fabric": "Fabric",
+    "quilt": "Quilt",
+}
+
+
+def ram_recomendada(mc: str, cargador: str = "vanilla") -> dict:
+    """Memoria sugerida (MB) segun version de Minecraft y cargador.
+
+    Base por generacion mas un margen para el cargador: Forge/NeoForge piden
+    mas que Fabric/Quilt, y Vanilla se queda con la base. El resultado se
+    recorta entre RAM_MIN y RAM_RECOMENDADA_MAX y siempre es multiplo de 512.
+    """
+    texto = str(mc or "").strip()
+    encontrado = re.match(r"^(\d+)\.(\d+)(?:\.(\d+))?", texto)
+    if encontrado:
+        mayor, menor = int(encontrado.group(1)), int(encontrado.group(2))
+    else:
+        mayor, menor = 0, 0
+    if mayor >= 26:
+        base = 6144
+    elif (mayor, menor) >= (1, 20):
+        base = 4096
+    elif (mayor, menor) >= (1, 17):
+        base = 3072
+    elif mayor >= 1:
+        base = 2048
+    else:
+        base = 4096
+    nombre = str(cargador or "vanilla").strip().lower() or "vanilla"
+    if nombre in ("forge", "neoforge"):
+        extra = 2048 if (mayor, menor) >= (1, 20) else 1024
+    elif nombre in ("fabric", "quilt"):
+        extra = 1024
+    else:
+        nombre, extra = "vanilla", 0
+    mb = max(RAM_MIN, min(RAM_RECOMENDADA_MAX, base + extra))
+    mb = (mb // 512) * 512
+    etiqueta = f"{_NOMBRES_CARGADOR[nombre]} {texto}".strip()
+    margen = ""
+    if extra:
+        margen = f" · {_NOMBRES_CARGADOR[nombre]} suma {extra // 1024} GB"
+    return {
+        "ok": True,
+        "mc": texto,
+        "cargador": nombre,
+        "mb": mb,
+        "texto": f"{mb / 1024:.1f} GB",
+        "etiqueta": etiqueta,
+        "detalle": f"base de Minecraft {texto or 'reciente'}{margen}",
+    }
 
 _AJUSTES_BASE = {
     "jugador": "Jugador",

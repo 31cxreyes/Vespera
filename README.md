@@ -83,7 +83,7 @@ quiera y juegue sin pelearse con carpetas.
 | Spotify + (enlaces, búsqueda y playlists) | Funcionando |
 | Actualizador (releases de GitHub, SHA-256) | Funcionando desde 0.2.0 |
 | Sitio web (`web/` en GitHub Pages) | Publicado en https://31cxreyes.github.io/Vespera/ |
-| Fabric + Iris + Sodium | Pendiente |
+| Fabric + Iris + Sodium (y Oculus/Embeddium, Iris en NeoForge) | Funcionando |
 | Cuenta Microsoft (build pública) | Pendiente (requiere Application ID aprobado) |
 
 Probado en este equipo: 26.3 (Java 25), 1.20.6 (Java 21) y 1.8.9 (Java 8).

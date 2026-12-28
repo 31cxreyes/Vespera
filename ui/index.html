@@ -354,6 +354,8 @@
       <div class="campo">
         <label for="ajuste-ram">RAM <b id="ram-valor">6.0 GB</b></label>
         <input id="ajuste-ram" type="range" min="1024" max="16384" step="512">
+        <p class="pista" id="ram-pista"></p>
+        <button type="button" class="mini oculto" id="ram-usar">Usar recomendada</button>
       </div>
       <div class="fila solo-experto">
         <div class="campo wz-mitad">
@@ -398,6 +400,7 @@
       <div class="fila-acciones">
         <button type="button" class="mini" id="ajuste-guardar">Guardar</button>
         <button type="button" class="mini" id="ajuste-duplicar">Duplicar instancia</button>
+        <button type="button" class="mini" id="ajuste-respaldo">Respaldar</button>
         <button type="button" class="mini solo-experto" id="ajuste-exportar">Exportar</button>
         <button type="button" class="mini peligro" id="ajuste-borrar">Eliminar instancia</button>
       </div>
@@ -546,6 +549,7 @@
         <div class="campo">
           <label for="wz-ram">Memoria RAM <b id="wz-ram-valor">6.0 GB</b></label>
           <input id="wz-ram" type="range" min="1024" max="16384" step="512" value="6144">
+          <p class="pista" id="wz-ram-pista"></p>
         </div>
         <div class="fila solo-experto">
           <div class="campo wz-mitad">

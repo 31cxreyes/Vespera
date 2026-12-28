@@ -35,10 +35,10 @@ sys.path.insert(0, str(RAIZ))
 
 from nucleo import (actualizador, cargadores, catalogo, desarrollo, estado, exportar,
                     fondo, gpu, java, mods, modpacks, mundos, musica, registro,
-                    remoto, servidores, shaders, spotify)
+                    remoto, respaldo, servidores, shaders, spotify)
 from nucleo.cuenta import Cuenta
 from nucleo.estado import Procesos, latido, modalidad
-from nucleo.instancias import Instancias
+from nucleo.instancias import Instancias, ram_recomendada
 from nucleo.mojang import Version
 from nucleo.rutas import preparar_datos, raiz_programa
 
@@ -158,6 +158,13 @@ def _instalar_cargador_en_fondo(ident: str, mc: str, cargador: str,
                 texto = f"{etapa} {detalle}".strip()
                 if texto:
                     _fase(clave, "instalando", texto)
+
+            # Antes de tocar el cargador, copia liviana de mundos y configs.
+            try:
+                _fase(clave, "instalando", "respaldando mundos y configs")
+                respaldo.respaldar(instancias.juego(ident), DATOS / "respaldos" / "instancias", ident)
+            except Exception:  # noqa: BLE001
+                traceback.print_exc()
 
             resultado = cargadores.instalar(DATOS, mc, cargador, cargador_version, decir=decir)
             _fase(clave, "listo", resultado.get("version", mc))
@@ -491,6 +498,12 @@ class Manejador(BaseHTTPRequestHandler):
                 tipo = (consulta.get("tipo") or ["release"])[0]
                 buscar = (consulta.get("buscar") or [""])[0]
                 self._json({"versiones": catalogo.listar(DATOS, tipo, buscar)})
+                return
+
+            if ruta == "/api/ram-recomendada":
+                mc = (consulta.get("mc") or [""])[0].strip()
+                cargador = (consulta.get("cargador") or ["vanilla"])[0].strip().lower()
+                self._json(ram_recomendada(mc, cargador))
                 return
 
             if ruta == "/api/cargadores":
@@ -969,6 +982,17 @@ class Manejador(BaseHTTPRequestHandler):
             destino = DATOS / "exportados" / f"{ident}.zip"
             resultado = exportar.instancia(instancias.juego(ident), destino, instancia)
             return {"ok": True, **resultado}
+
+        if ruta == "/api/instancias/respaldo":
+            ident = str(cuerpo.get("id", ""))
+            instancias.obtener(ident)
+            try:
+                resultado = respaldo.respaldar(instancias.juego(ident), DATOS / "respaldos" / "instancias", ident)
+            except respaldo.FalloRespaldo as fallo:
+                return {"ok": False, "motivo": str(fallo)}
+            mb = round(resultado["bytes"] / 1048576, 1)
+            return {"ok": True, **resultado, "mb": mb,
+                    "resumen": f"{resultado['nombre']} · {mb} MB"}
 
         if ruta == "/api/ajustes":
             return {"ok": True, "ajustes": instancias.cambiar_ajustes(cuerpo)}

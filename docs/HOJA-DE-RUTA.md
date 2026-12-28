@@ -108,6 +108,6 @@
 
 ### Extra
 - [ ] Crear mundo sin abrir el juego (hoy el botón abre Minecraft para crearlo).
-- [ ] Presets de RAM por versión (1.8.9 pide menos que 26.x).
-- [ ] Copia de seguridad automática antes de actualizar una instancia.
+- [x] Presets de RAM por versión y cargador (pista y botón Usar recomendada en Ajustes y asistente).
+- [x] Copia de seguridad liviana automática antes de reinstalar el cargador y botón Respaldar por instancia (poda a 3).
 - [ ] Autoinstalación del launcher al cerrar (hoy descarga el instalador verificado y el jugador lo abre a mano).

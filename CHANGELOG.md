@@ -4,6 +4,24 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/).
 La versión instalada se ve en Ajustes; el actualizador consulta los releases
 de GitHub y muestra estas mismas notas con `Ver cambios`.
 
+## [Sin publicar]
+
+### Agregado
+
+- **RAM recomendada por versión y cargador**: `ram_recomendada()` calcula una
+  sugerencia según el peso de la versión de Minecraft y el cargador (Fabric,
+  Quilt, Forge, NeoForge o Vanilla). Ajustes y el asistente muestran la pista
+  y un botón **Usar recomendada**; el asistente la aplica solo si el jugador
+  no movió el control de RAM, y nunca baja del mínimo de 1 GB.
+- **Respaldo liviano de instancias**: `nucleo/respaldo.py` comprime mundos,
+  configuración, opciones y servidores (sin mods ni logs), con nombres únicos
+  y poda de los 3 respaldos más recientes por instancia. Hay botón
+  **Respaldar** en Ajustes y la reinstalación del cargador hace un respaldo
+  automático antes de tocar archivos.
+- Endpoints `GET /api/ram-recomendada` y `POST /api/instancias/respaldo`.
+- Pruebas `pruebas/test_ram_respaldo.py` para la fórmula de RAM, el respaldo,
+  la poda y los endpoints.
+
 ## [0.2.0] - 2026-12-28
 
 Segunda entrega pública: interfaz renovada, actualizador dentro del launcher y

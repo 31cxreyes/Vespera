@@ -19,8 +19,9 @@
 |    mojang.py     versiones, descargas, argumentos, launch |
 |    catalogo.py   manifiesto de Mojang y Java por versión   |
 |    java.py       JVMs del equipo y descarga de Temurin     |
-|    instancias.py instancias, ajustes y migración           |
+|    instancias.py instancias, ajustes, RAM recomendada y migración           |
 |    mundos.py     listar, respaldar, duplicar, importar     |
+|    respaldo.py   respaldo liviano de instancias (poda a 3) |
 |    servidores.py servers.dat                              |
 |    nbt.py        lector/escritor NBT                      |
 |    estado.py     procesos vivos y Server List Ping         |
@@ -110,6 +111,7 @@ datos/
       logs/               latest.log y arranque.log
   papelera/               instancias y mundos borrados
   respaldos/              .zip de mundos
+    instancias/           respaldo liviano por instancia (mundo, config, options, servers)
   actualizaciones/        instaladores verificados por SHA-256
   cache/                  manifiesto, Java detectado, descargas temporales
 ```
@@ -299,6 +301,8 @@ sincronizacion de versiones esta en `docs/PUBLICAR.md`.
 | POST | `/api/instancias/crear` | nueva instancia |
 | POST | `/api/instancias/ajustar` | nombre, versión, RAM, destino |
 | POST | `/api/instancias/borrar` | a papelera |
+| GET | `/api/ram-recomendada?instancia=` | RAM sugerida por versi��n y cargador |
+| POST | `/api/instancias/respaldo` | respaldo liviano en `datos/respaldos/instancias` |
 | POST | `/api/ajustes` | nombre de jugador, última instancia |
 | POST | `/api/java/instalar` | baja un Temurin en segundo plano |
 | POST | `/api/mundos/subir?instancia=` | importa un .zip como cuerpo crudo |

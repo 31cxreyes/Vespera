@@ -56,14 +56,18 @@ async function guardarAjustesGlobales() {
 function pintarAjustesInstancia() {
   const i = S.activa;
   const sin = !i;
-  ["ajuste-nombre", "ajuste-version", "ajuste-ram", "ajuste-ancho", "ajuste-alto", "ajuste-guardar", "ajuste-borrar"].forEach((id) => {
-    $(id).disabled = sin;
+  ["ajuste-nombre", "ajuste-version", "ajuste-ram", "ajuste-ancho", "ajuste-alto", "ajuste-guardar", "ajuste-borrar", "ajuste-respaldo"].forEach((id) => {
+    if ($(id)) $(id).disabled = sin;
   });
   if (sin) {
     $("ajuste-nombre").value = "";
     $("ajuste-version").value = "";
     $("ajuste-ancho").value = "";
     $("ajuste-alto").value = "";
+    ramSugerida = null;
+    ramSugeridaToken += 1;
+    $("ram-pista").textContent = "";
+    $("ram-usar").classList.add("oculto");
     $("ajuste-cargador-estado").textContent = "—";
     $("ajuste-cargador").classList.add("oculto");
     $("ajuste-java").textContent = "";
@@ -79,6 +83,7 @@ function pintarAjustesInstancia() {
   $("ajuste-version").value = i.version;
   $("ajuste-ram").value = i.ram;
   $("ram-valor").textContent = `${(i.ram / 1024).toFixed(1)} GB`;
+  cargarRamSugerida(i);
   $("ajuste-ancho").value = i.ancho || 1280;
   $("ajuste-alto").value = i.alto || 720;
   $("ajuste-shaders").checked = Boolean(i.shaders);
@@ -107,6 +112,63 @@ async function mirarShadersPista() {
       $("shaders-pista").textContent = `${d.resumen || "apagados"}${req}`;
     }
   } catch { /* queda la pista base */ }
+}
+
+// ------------------------------------------------------------------ RAM sugerida
+let ramSugerida = null;
+let ramSugeridaToken = 0;
+
+async function cargarRamSugerida(i) {
+  const token = ++ramSugeridaToken;
+  const mc = i.mc || "";
+  const cargador = String(i.cargador || "vanilla").toLowerCase();
+  ramSugerida = null;
+  $("ram-usar").classList.add("oculto");
+  if (!mc) {
+    $("ram-pista").textContent = "";
+    return;
+  }
+  $("ram-pista").textContent = "buscando memoria recomendada…";
+  try {
+    const d = await pedir(`/api/ram-recomendada?mc=${encodeURIComponent(mc)}&cargador=${encodeURIComponent(cargador)}`);
+    if (token !== ramSugeridaToken || !S.activa || S.activa.id !== i.id) return;
+    ramSugerida = d;
+    $("ram-pista").textContent = `Recomendada: ${d.texto} · ${d.detalle}`;
+    actualizarBotonRam();
+  } catch {
+    if (token === ramSugeridaToken) $("ram-pista").textContent = "";
+  }
+}
+
+function actualizarBotonRam() {
+  const boton = $("ram-usar");
+  if (!boton) return;
+  const actual = Number($("ajuste-ram").value);
+  const mostrar = Boolean(ramSugerida) && Number(ramSugerida.mb) !== actual;
+  boton.classList.toggle("oculto", !mostrar);
+}
+
+function usarRamRecomendada() {
+  if (!ramSugerida) return;
+  $("ajuste-ram").value = ramSugerida.mb;
+  $("ram-valor").textContent = ramSugerida.texto;
+  actualizarBotonRam();
+}
+
+async function respaldarInstancia() {
+  if (!S.activa) return;
+  const boton = $("ajuste-respaldo");
+  boton.disabled = true;
+  boton.textContent = "Respaldando…";
+  try {
+    const d = await enviar("/api/instancias/respaldo", { id: S.activa.id });
+    aviso(`respaldo listo · ${d.mb} MB`);
+  } catch (e) {
+    aviso(String(e.message).toUpperCase(), true);
+  } finally {
+    boton.disabled = false;
+    boton.textContent = "Respaldar";
+  }
 }
 
 async function guardarAjustes() {

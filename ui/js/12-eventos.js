@@ -162,9 +162,12 @@ function conectarEventos() {
 
   $("ajuste-ram").addEventListener("input", (e) => {
     $("ram-valor").textContent = `${(e.target.value / 1024).toFixed(1)} GB`;
+    actualizarBotonRam();
   });
+  if ($("ram-usar")) $("ram-usar").addEventListener("click", usarRamRecomendada);
   $("ajuste-guardar").addEventListener("click", guardarAjustes);
   $("ajuste-borrar").addEventListener("click", borrarInstancia);
+  if ($("ajuste-respaldo")) $("ajuste-respaldo").addEventListener("click", respaldarInstancia);
   if ($("ajuste-duplicar")) $("ajuste-duplicar").addEventListener("click", duplicarInstancia);
   if ($("ajuste-exportar")) $("ajuste-exportar").addEventListener("click", exportarInstancia);
   if ($("crash-log")) $("crash-log").addEventListener("click", () => mostrarDrawer("registro"));
@@ -214,6 +217,7 @@ function conectarEventos() {
   $("wz-nombre").addEventListener("input", wzActualizarPie);
   $("wz-ram").addEventListener("input", (e) => {
     $("wz-ram-valor").textContent = `${(e.target.value / 1024).toFixed(1)} GB`;
+    W.ramTocada = true;
   });
   let esperaVersiones;
   $("wz-version-buscar").addEventListener("input", () => {

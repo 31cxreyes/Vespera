@@ -14,7 +14,35 @@ const W = {
   javaListo: false,
   javaCargando: false,
   javaBajando: 0,
+  ramTocada: false,
 };
+let wzRamSugerida = null;
+
+function sugerirRamWizard() {
+  if (!W.abierto) return;
+  const version = W.d.version;
+  const cargador = W.d.cargador || "vanilla";
+  if (!version) {
+    $("wz-ram-pista").textContent = "";
+    return;
+  }
+  const sesion = W.sesion;
+  $("wz-ram-pista").textContent = "";
+  fetch(`/api/ram-recomendada?mc=${encodeURIComponent(version)}&cargador=${encodeURIComponent(cargador)}`)
+    .then((r) => r.json())
+    .then((d) => {
+      if (W.sesion !== sesion || !W.abierto) return;
+      if (W.d.version !== version || (W.d.cargador || "vanilla") !== cargador) return;
+      wzRamSugerida = d;
+      const actual = Number($("wz-ram").value) || 6144;
+      $("wz-ram-pista").textContent = `Recomendada: ${d.texto} · ${d.detalle}`;
+      if (!W.ramTocada || actual === 6144) {
+        $("wz-ram").value = d.mb;
+        $("wz-ram-valor").textContent = d.texto;
+      }
+    })
+    .catch(() => { /* se queda el valor por defecto */ });
+}
 
 function pasosWizard(modo, interfaz) {
   const basica = interfaz !== "experto";
@@ -83,6 +111,9 @@ function abrirWizard(modo) {
   $("wz-nota").value = "";
   $("wz-ram").value = 6144;
   $("wz-ram-valor").textContent = "6.0 GB";
+  $("wz-ram-pista").textContent = "";
+  W.ramTocada = false;
+  wzRamSugerida = null;
   $("wz-ancho").value = 1280;
   $("wz-alto").value = 720;
   $("wz-version-buscar").value = "";
@@ -405,6 +436,7 @@ function elegirVersionWizard(v) {
   }
   if (!$("wz-nombre").value.trim()) $("wz-nombre").value = `Minecraft ${v.id}`;
   actualizarJavaVersionTexto();
+  sugerirRamWizard();
   pintarVersiones();
   wzActualizarPie();
 }
@@ -476,6 +508,7 @@ function pintarCargadoresWizard() {
       if (!disponible) return;
       W.d.cargador = c.id;
       W.d.cargador_version = c.id === "vanilla" ? "" : (c.recomendada || versiones[0] || "");
+      sugerirRamWizard();
       pintarCargadoresWizard();
       wzActualizarPie();
     });

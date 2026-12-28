@@ -101,7 +101,7 @@
 - [x] Guía de firma Authenticode opcional con `signtool` en `docs/PUBLICAR.md`.
 - [x] Release `v0.2.0` publicado con el instalador nuevo y el actualizador activo.
 - [x] Workflow `paginas.yml` y GitHub Pages activado en <https://31cxreyes.github.io/Vespera/>.
-- [ ] Probar el workflow `empaquetar` de GitHub Actions (el instalador se armó y probó en Windows local).
+- [x] Probar el workflow `empaquetar` de GitHub Actions: corrida [52358316348](https://github.com/31cxreyes/Vespera/actions/runs/52358316348) en verde (3,5 min); artefacto `vespera-windows` con el backend, `Vespera.exe` y el instalador NSIS.
 - [ ] Firmar el instalador con un certificado Authenticode propio y volver a publicar un release.
 - [ ] Decidir el modo offline por defecto de la build pública.
 - [ ] Capturas y README final sin contenido de terceros.

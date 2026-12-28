@@ -115,7 +115,17 @@ function refrescarMenuJugar() {
   if ($("jugar-caja").classList.contains("abierto")) pintarMenuJugar();
 }
 
+let cierreMenuJugar = 0;
+
+function cancelarCierreMenuJugar() {
+  if (cierreMenuJugar) {
+    clearTimeout(cierreMenuJugar);
+    cierreMenuJugar = 0;
+  }
+}
+
 function abrirMenuJugar() {
+  cancelarCierreMenuJugar();
   if (!S.activa || S.jugando || $("jugar").disabled) return;
   pintarMenuJugar();
   $("jugar-caja").classList.add("abierto");
@@ -123,8 +133,20 @@ function abrirMenuJugar() {
 }
 
 function cerrarMenuJugar() {
+  cancelarCierreMenuJugar();
   $("jugar-caja").classList.remove("abierto");
   $("jugar-flecha").setAttribute("aria-expanded", "false");
+}
+
+// Cierre con margen: el puntero puede cruzar el hueco entre botones o salir
+// un instante y volver; se cierra recién si no vuelve a entrar a la caja.
+function programarCierreMenuJugar() {
+  cancelarCierreMenuJugar();
+  if (!$("jugar-caja").classList.contains("abierto")) return;
+  cierreMenuJugar = setTimeout(() => {
+    cierreMenuJugar = 0;
+    cerrarMenuJugar();
+  }, 220);
 }
 
 function arrancarSondeo() {

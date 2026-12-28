@@ -115,6 +115,10 @@ const BASE = `(() => {
     if (typeof pintarActualizador === "function") pintarActualizador();
   }
   if (typeof S !== "undefined") {
+    S.jugando = false;
+    S.faltaJava = null;
+    const jb = document.getElementById("jugar");
+    if (jb) { jb.disabled = false; jb.classList.remove("corriendo"); }
     S.ajustes.modo = "experto";
     if (typeof aplicarModoInterfaz === "function") aplicarModoInterfaz();
     if (window.__demoInstancias) S.instancias = JSON.parse(JSON.stringify(window.__demoInstancias));
@@ -240,6 +244,64 @@ const ESTADOS = [
     nombre: "inicio-vacio",
     js: `(async () => { ${BASE}; S.instancias = []; S.activa = null; pintarRail(); pintarHero(); mostrarDrawer("inicio"); await new Promise(r => setTimeout(r, 120)); return true; })()`,
   },
+  {
+    // El cursor baja de Jugar al acceso rápido con eventos reales de mouse:
+    // el menú tiene que seguir abierto mientras cruza el hueco y al llegar
+    // a una opción, y cerrarse recién al salir de la caja.
+    nombre: "inicio-menu-hover",
+    js: `(async () => { ${BASE}; if (typeof pintarHero === "function") pintarHero(); cerrarMenuJugar(); abrirMenuJugar(); await new Promise(r => setTimeout(r, 80)); return true; })()`,
+    prueba: async () => {
+      const g = await evalJs(`(() => {
+        const caja = document.getElementById("jugar-caja").getBoundingClientRect();
+        const menu = document.getElementById("jugar-menu");
+        const panel = menu.querySelector(".jugar-menu-caja");
+        const m = (panel || menu).getBoundingClientRect();
+        const item = menu.querySelector(".jugar-menu-item");
+        const it = item ? item.getBoundingClientRect() : null;
+        const x = caja.left + caja.width / 2;
+        const y = (caja.bottom + m.top) / 2;
+        const enHueco = document.elementFromPoint(Math.round(x), Math.round(y));
+        return {
+          centroBoton: { x: caja.left + caja.width / 2, y: caja.top + caja.height / 2 },
+          hueco: { x, y, bottom: caja.bottom, top: m.top },
+          item: it ? { x: it.left + 24, y: it.top + it.height / 2 } : null,
+          puente: !!(enHueco && enHueco.closest && enHueco.closest("#jugar-menu")),
+          abierto: document.getElementById("jugar-caja").classList.contains("abierto"),
+          enHueco: enHueco ? enHueco.tagName + "#" + enHueco.id + "." + enHueco.className : "null",
+          medidas: { caja: [caja.top, caja.bottom], menu: [m.top, m.bottom], panel: [menu.getBoundingClientRect().top, menu.getBoundingClientRect().bottom], vh: innerHeight },
+        };
+      })()`);
+      if (!g.puente) throw new Error("el hueco entre Jugar y el menú no tiene puente: " + JSON.stringify(g));
+      if (!g.item) throw new Error("el menú de Jugar no tiene opciones");
+      const mover = (p) => cmd("Input.dispatchMouseEvent", {
+        type: "mouseMoved", x: Math.round(p.x), y: Math.round(p.y), button: "none",
+      });
+      await mover(g.centroBoton);
+      await sleep(50);
+      const pasos = 6;
+      for (let i = 1; i <= pasos; i++) {
+        await mover({ x: g.hueco.x, y: g.hueco.bottom + (g.hueco.top - g.hueco.bottom) * i / (pasos + 1) });
+        await sleep(20);
+      }
+      await mover(g.hueco);
+      await sleep(50);
+      await mover(g.item);
+      await sleep(140);
+      const sobreItem = await evalJs(`({
+        abierto: document.getElementById("jugar-caja").classList.contains("abierto"),
+        hover: !![...document.querySelectorAll(".jugar-menu-item")].find((b) => b.matches(":hover")),
+        texto: (document.querySelector(".jugar-menu-item") || {}).innerText || "",
+      })`);
+      if (!sobreItem.abierto) throw new Error("el menú de Jugar se cerró al bajar al acceso rápido");
+      if (!sobreItem.hover) throw new Error("el cursor no quedó sobre una opción del acceso rápido");
+      await mover({ x: 6, y: 600 });
+      await sleep(450);
+      const cerrado = await evalJs(`!document.getElementById("jugar-caja").classList.contains("abierto")`);
+      if (!cerrado) throw new Error("el menú de Jugar no se cerró al salir de la caja");
+      await evalJs(`abrirMenuJugar(); true`);
+      return true;
+    },
+  },
 ];
 
 async function metricas() {
@@ -297,6 +359,7 @@ async function main() {
       let metrica;
       try {
         await evalJs(estado.js);
+        if (estado.prueba) await estado.prueba();
         await sleep(220);
         metrica = await metricas();
       } catch (e) {

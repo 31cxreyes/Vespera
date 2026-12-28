@@ -7,8 +7,11 @@ function conectarEventos() {
   cajaJugar.addEventListener("pointerenter", (e) => {
     if (e.pointerType === "mouse") abrirMenuJugar();
   });
+  cajaJugar.addEventListener("pointermove", (e) => {
+    if (e.pointerType === "mouse") cancelarCierreMenuJugar();
+  });
   cajaJugar.addEventListener("pointerleave", (e) => {
-    if (e.pointerType === "mouse") cerrarMenuJugar();
+    if (e.pointerType === "mouse") programarCierreMenuJugar();
   });
   cajaJugar.addEventListener("pointerdown", (e) => {
     if (e.pointerType !== "mouse" && e.target.closest("#jugar-flecha")) abrirMenuJugar();
@@ -17,6 +20,12 @@ function conectarEventos() {
     e.stopPropagation();
     if (cajaJugar.classList.contains("abierto")) cerrarMenuJugar();
     else abrirMenuJugar();
+  });
+  cajaJugar.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && cajaJugar.classList.contains("abierto")) {
+      cerrarMenuJugar();
+      $("jugar-flecha").focus();
+    }
   });
   document.addEventListener("pointerdown", (e) => {
     if (!(e.target instanceof Element) || !e.target.closest("#jugar-caja")) {

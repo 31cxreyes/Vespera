@@ -12,13 +12,22 @@ de GitHub y muestra estas mismas notas con `Ver cambios`.
   tipografía, espaciado, radios, sombras, movimiento y capas; foco visible y
   estados hover/activo/deshabilitado en todos los controles.
 - Regresión visual automática: capturas headless en Edge en tres tamaños sobre
-  23 estados, con chequeos de desbordes, errores JS, botones sin nombre o
+  24 estados, con chequeos de desbordes, errores JS, botones sin nombre o
   demasiado chicos, en un job propio de CI.
 - Cobertura de clases CSS contra HTML y JS dentro de las pruebas.
 - Actualizador en Ajustes: consulta el último release estable de GitHub,
   muestra las notas de cambios con formato, verifica el SHA-256 publicado del
   instalador y lo descarga a `datos/actualizaciones/` sin ejecutarlo.
 - `docs/PUBLICAR.md` documenta firma Authenticode opcional, sitio web y changelog.
+
+### Corregido
+
+- Menú de **Jugar** (acceso rápido): al bajar el cursor desde el botón hacia las
+  opciones ya no se cierra. El hueco entre el botón y el menú ahora es parte
+  del propio menú, el cierre por `pointerleave` tiene 220 ms de margen
+  cancelable y `Escape` lo cierra devolviendo el foco a la flecha. La
+  regresión visual prueba el recorrido real del mouse sobre el hueco hasta una
+  opción (`inicio-menu-hover`).
 
 ### Cambiado
 

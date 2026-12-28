@@ -239,6 +239,27 @@ class Iconografia(unittest.TestCase):
         self.assertIn('aria-hidden="true"', marca.group(0))
 
 
+class MenuDeJugar(unittest.TestCase):
+    def test_menu_es_parte_de_la_caja_y_no_deja_hueco_muerto(self):
+        regla = re.search(r"\.jugar-menu\s*\{([^}]*)\}", CSS)
+        self.assertIsNotNone(regla)
+        cuerpo = regla.group(1)
+        self.assertRegex(cuerpo, r"top:\s*100%")
+        self.assertNotRegex(cuerpo, r"calc\(100%\s*\+", "un hueco entre Jugar y el menú cierra el hover")
+        self.assertRegex(cuerpo, r"padding-top:\s*10px")
+
+    def test_cierre_del_menu_tiene_margen_y_cancelacion(self):
+        eventos = (MODULOS / "12-eventos.js").read_text(encoding="utf-8")
+        jugar = (MODULOS / "05-jugar.js").read_text(encoding="utf-8")
+        self.assertIn('cajaJugar.addEventListener("pointerleave"', eventos)
+        self.assertIn("programarCierreMenuJugar()", eventos)
+        self.assertIn('cajaJugar.addEventListener("pointerenter"', eventos)
+        self.assertIn("cancelarCierreMenuJugar()", eventos)
+        self.assertIn('cajaJugar.addEventListener("pointermove"', eventos)
+        self.assertRegex(jugar, r"cierreMenuJugar\s*=\s*setTimeout\([\s\S]{0,160}?220\);", "sin margen, el cruce del hueco cierra el menú")
+        self.assertIn("clearTimeout(cierreMenuJugar)", jugar)
+
+
 class SitioPublico(unittest.TestCase):
     def test_web_tiene_archivos_y_sin_pasos_de_build(self):
         web = RAIZ / "web"

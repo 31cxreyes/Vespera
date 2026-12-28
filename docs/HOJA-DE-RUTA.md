@@ -58,7 +58,7 @@
 - [x] Filtro del registro por nivel y fuente, en tiempo real.
 - [x] Atajos: Enter juega, Esc cierra menú o asistente.
 - [x] Sistema de diseño: tokens de color, tipografía, espaciado, radios, sombras, movimiento y capas; estados de foco/hover/activo/deshabilitado en todos los controles; placeholder y selección tematizados; iconos SVG de navegación consistentes.
-- [x] Cobertura de clases CSS contra HTML/JS como test, y regresión visual automática (capturas headless en 3 tamaños sobre 23 estados, incluidos actualizador en Ajustes, job `visual` en CI).
+- [x] Cobertura de clases CSS contra HTML/JS como test, y regresión visual automática (capturas headless en 3 tamaños sobre 24 estados, incluidos actualizador en Ajustes y recorrido real del mouse por el menú de Jugar, job `visual` en CI).
 - [x] `ui/app.js` (4060 líneas) dividido en 13 módulos numerados en `ui/js/` (núcleo, instancias, mundos, servidores/cuenta, jugar, ajustes/fondo, jugador/registro, asistente, música, Spotify/reproductor, actualizador, eventos, arranque), cargados en orden y sin duplicados.
 - [x] Tests de arquitectura de módulos (orden en `index.html`, sin `app.js`, sin declaraciones repetidas, arranque único) y `node --check` sobre cada módulo y `web/app.js` en CI.
 - [x] Bloque **Actualizaciones** en Ajustes: versión actual, buscar, ver cambios, descargar instalador verificado.

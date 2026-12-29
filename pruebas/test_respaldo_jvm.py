@@ -437,6 +437,22 @@ class ApiRespaldosYJvm(unittest.TestCase):
         finally:
             self.servidor.instancias.borrar(ident)
 
+    def test_log_incluye_diagnostico_de_crash(self):
+        nueva = self.servidor.instancias.crear("Prueba crash", "1.20.1", mc="1.20.1")
+        ident = nueva["id"]
+        try:
+            logs = self.servidor.instancias.juego(ident) / "logs"
+            logs.mkdir(parents=True, exist_ok=True)
+            (logs / "latest.log").write_text(
+                "[12:00:00] [Render thread/ERROR]: java.lang.OutOfMemoryError: Java heap space\n",
+                encoding="utf-8")
+            d = self._json(f"/api/log?instancia={ident}&fuente=juego&lineas=50")
+            self.assertTrue(d["ok"])
+            self.assertEqual(d["diagnostico"]["causa_probable"]["id"], "oom_heap")
+            self.assertIn("Memoria heap", d["causa"])
+        finally:
+            self.servidor.instancias.borrar(ident)
+
     def test_restaurar_nombre_invalido_da_error(self):
         nueva = self.servidor.instancias.crear("Prueba mala", "1.20.1", mc="1.20.1")
         try:

@@ -8,6 +8,15 @@ de GitHub y muestra estas mismas notas con `Ver cambios`.
 
 ### Agregado
 
+- **Diagnostico de crashes en el registro (V9)**: `nucleo/crashes.py` analiza el
+  texto de logs, crash-reports o `hs_err` (clean-room, sin red) y detecta OOM
+  de heap/Metaspace, Java equivocado, dependencias faltantes de Fabric/Forge,
+  mods duplicados, conflictos de Mixin `@Redirect`, modulos exportados dos
+  veces, jars corruptos, fallos nativos de JVM con driver GPU, errores
+  GLFW/OpenGL, disco lleno, puerto ocupado, clases faltantes y resolucion
+  incompatible. `GET /api/log` agrega `diagnostico` y `causa`; la vista
+  Registro muestra un recuadro con la causa probable y sugerencia, y el aviso
+  de crash del juego intenta anotar la causa automaticamente.
 - **Importacion `.mrpack` endurecida (V19)**: se exige `formatVersion: 1`,
   `game: "minecraft"`, una sola dependencia de cargador entre las conocidas
   (`forge`, `neoforge`, `fabric-loader`, `quilt-loader`) y version de

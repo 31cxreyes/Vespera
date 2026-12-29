@@ -319,14 +319,19 @@ async function guardarAjustes() {
 function ocultarCrash() {
   const caja = $("crash-caja");
   if (caja) caja.classList.add("oculto");
+  const texto = $("crash-texto");
+  if (texto) delete texto.dataset.causa;
 }
 
 function mostrarCrash(fase) {
   const caja = $("crash-caja");
   if (!caja) return;
   const codigo = fase && fase.codigo != null ? ` Código de salida: ${fase.codigo}.` : "";
-  $("crash-texto").textContent = `${fase.detalle || "El juego se cerró con un error."}${codigo} Podés abrir el registro para ver qué pasó.`;
+  const texto = $("crash-texto");
+  texto.textContent = `${fase.detalle || "El juego se cerró con un error."}${codigo} Podés abrir el registro para ver qué pasó.`;
+  delete texto.dataset.causa;
   caja.classList.remove("oculto");
+  if (typeof anotarCausaCrash === "function") anotarCausaCrash();
 }
 
 async function duplicarInstancia() {

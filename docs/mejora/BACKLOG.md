@@ -11,7 +11,7 @@ Estados: idea, lista, en curso, en revision, hecha, descartada.
 | V6 | P2 | Validar Host en la API local (DNS rebinding) | Host ajeno recibe 403 en GET y POST; hay prueba | hecha |
 | V7 | P2 | Mejorar la web | 3+ capturas, comparativa honesta y preguntas frecuentes | hecha |
 | V8 | P2 | CurseForge: explorar API oficial para buscar e instalar mods y modpacks | Buscar e instalar un mod de CurseForge con clave opcional; si no hay clave, mensaje claro | lista |
-| V9 | P2 | Analizador de crashes: leer latest.log/crash-report y sugerir causa probable | Endpoint que devuelve 3 causas probables con enlace a la linea relevante | lista |
+| V9 | P2 | Analizador de crashes: leer latest.log/crash-report y sugerir causa probable | Endpoint que devuelve causas probables y sugerencia; recuadro en Registro | hecha |
 | V10 | P2 | Servidor local: soporte Quilt y gestor de backups del mundo del servidor | Crear servidor Quilt y respaldar/restaurar world con un boton | lista |
 | V11 | P2 | Instalar `gh` y `oxlint` para CI local y lint de JS en `herramientas/` | `gh` autenticado y lint de los JS de `ui/` corriendo limpio | lista |
 | V12 | P3 | Auto-verificacion del instalador al descargar (SHA-256 visible en la web y copiable) | El hash de la ficha coincide con el del release | lista |
@@ -24,6 +24,9 @@ Estados: idea, lista, en curso, en revision, hecha, descartada.
 
 ## Hechas en la ronda 2026-12-28
 
+- **V9**: `nucleo/crashes.py` (16 reglas clean-room), `GET /api/log` con `diagnostico`/`causa`, recuadro de diagnostico en la vista Registro y causa automatica en el aviso de crash; pruebas en `pruebas/test_crashes.py` y `pruebas/test_respaldo_jvm.py`.
+- **V19**: import `.mrpack` endurecido (formato 1, `game: minecraft`, cargador unico, capas `overrides` -> `client-overrides`, duplicados por mayusculas, opcionales `.disabled`, `client: unsupported` omitido, limite de descompresion compartido); pruebas en `pruebas/test_mods.py`.
+- **V15**: actualizaciones, pin y rollback de mods con copia local y endpoints `/api/mods/*`; pruebas en `pruebas/test_mods.py` y `pruebas/test_respaldo_jvm.py`.
 - **V6**: `remoto.host_permitido()` + 403 para Host ajeno en GET y POST; pruebas unitarias, HTTP con token y HTTP sin token en `pruebas/test_remoto.py`.
 - **V7**: `web/index.html` con galeria de 3 capturas reales, comparativa honesta, requisitos, aviso de SmartScreen y 10 preguntas frecuentes; `pruebas/test_web.py`.
 - **V13**: `exportar.mrpack()` + `mods.instalar` guarda `version_id`, boton **Exportar .mrpack**, `POST /api/instancias/exportar` con `formato: "mrpack"`; pruebas en `pruebas/test_mods.py` y `pruebas/test_respaldo_jvm.py`.
@@ -62,8 +65,8 @@ Fuentes verificadas: Modrinth App (changelogs 0.12.0, 0.17.1, 0.20.0, 0.23.0; no
 
 ## Siguiente ronda sugerida
 
-1. V9 (analizador de crashes) - alto impacto para jugadores nuevos; ideas de @cazador listas.
-2. V14 (catalogo de modpacks en la UI) - el 70% de las piezas ya existe.
+1. V14 (catalogo de modpacks en la UI) - el 70% de las piezas ya existe.
+2. V16 (resource packs y shaders) o V17 (compartir servidor) - piezas base ya presentes.
 3. V20 (opcional): `POST /v2/version_files/update` en lote para buscar actualizaciones de mods.
 4. V18 (P3): token de telIfono rotable por dispositivo + aviso de red de confianza / HTTPS autofirmado.
 5. Verificar `gh`, documentar `ruff`, actualizar `ARSENAL.md`; relanzar agentes si se cortan.

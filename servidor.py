@@ -33,7 +33,7 @@ if getattr(sys, "frozen", False):
         RAIZ = Path(_meipass)
 sys.path.insert(0, str(RAIZ))
 
-from nucleo import (actualizador, cargadores, catalogo, desarrollo, estado, exportar,
+from nucleo import (actualizador, cargadores, catalogo, crashes, desarrollo, estado, exportar,
                     fondo, gpu, java, jvm, mods, modpacks, mundos, musica, registro,
                     remoto, respaldo, servidor_local, servidores, shaders, spotify)
 from nucleo.cuenta import Cuenta
@@ -666,7 +666,14 @@ class Manejador(BaseHTTPRequestHandler):
                 except ValueError:
                     lineas = registro.LINEAS
                 datos = registro.leer(DATOS, ident, fuente, lineas)
-                self._json({"ok": True, **datos, "resumen": registro.resumen(datos)})
+                cola_diag = registro.leer(DATOS, ident, fuente, 2000)
+                diagnostico = crashes.analizar("\n".join(cola_diag["lineas"]))
+                self._json({
+                    "ok": True, **datos,
+                    "resumen": registro.resumen(datos),
+                    "diagnostico": diagnostico,
+                    "causa": crashes.resumen(diagnostico),
+                })
                 return
 
             if ruta == "/api/shaders":

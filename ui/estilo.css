@@ -663,6 +663,23 @@ body.fondo-propio #fondo { background-color: #0c0a12; background-size: cover; ba
 .ln-warn { color: var(--aviso); }
 .ln-error { color: var(--peligro); }
 
+.diagnostico {
+  margin-top: 12px; padding: 12px 14px; border-radius: var(--radio, 12px);
+  border: 1px solid var(--linea-fuerte, rgba(243, 238, 230, 0.22));
+  background: var(--panel-solido, #1c1726);
+  display: flex; flex-direction: column; gap: 6px;
+}
+.diagnostico.diagnostico-error { border-color: var(--peligro-borde, rgba(224, 122, 106, 0.45)); }
+.diagnostico.diagnostico-aviso { border-color: rgba(230, 192, 123, 0.45); }
+.diagnostico-titulo {
+  margin: 0; font-family: var(--serif); font-size: var(--t-lg, 16px);
+  color: var(--texto); font-weight: 600;
+}
+.diagnostico-detalle { margin: 0; color: var(--texto-2); font-family: var(--mono); font-size: var(--t-sm, 12px); overflow-wrap: anywhere; }
+.diagnostico-sugerencia { margin: 0; color: var(--suave); font-size: var(--t-sm, 12px); line-height: 1.5; }
+.diagnostico-lista { margin: 4px 0 0; padding-left: 18px; color: var(--suave); font-size: var(--t-sm, 12px); }
+.diagnostico-lista li { margin: 2px 0; }
+
 .campo input:disabled, .campo select:disabled, .buscador:disabled {
   opacity: 0.5; cursor: not-allowed;
 }

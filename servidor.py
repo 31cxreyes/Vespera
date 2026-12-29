@@ -34,7 +34,7 @@ if getattr(sys, "frozen", False):
 sys.path.insert(0, str(RAIZ))
 
 from nucleo import (actualizador, cargadores, catalogo, crashes, desarrollo, estado, exportar,
-                    fondo, gpu, java, jvm, mods, modpacks, mundos, musica, registro,
+                    fondo, gpu, java, jvm, modrinth, mods, modpacks, mundos, musica, registro,
                     remoto, respaldo, servidor_local, servidores, shaders, spotify)
 from nucleo.cuenta import Cuenta
 from nucleo.estado import Procesos, latido, modalidad
@@ -614,6 +614,19 @@ class Manejador(BaseHTTPRequestHandler):
                 self._json({"ok": True, "resultados": resultados})
                 return
 
+            if ruta == "/api/modpacks/buscar":
+                q = (consulta.get("q") or [""])[0]
+                mc = str((consulta.get("mc") or [""])[0]).strip()
+                cargador = str((consulta.get("cargador") or [""])[0]).strip().lower()
+                try:
+                    resultados = modrinth.buscar(q, mc, cargador, limite=12,
+                                                 tipo="modpack")
+                except modrinth.FalloModrinth as fallo:
+                    self._json({"ok": False, "motivo": str(fallo), "resultados": []})
+                    return
+                self._json({"ok": True, "resultados": resultados})
+                return
+
             if ruta == "/api/mods/actualizaciones":
                 ident = (consulta.get("instancia") or [""])[0]
                 instancia = instancias.obtener(ident)
@@ -938,6 +951,46 @@ class Manejador(BaseHTTPRequestHandler):
                 self._json({"ok": False, "motivo": f"no existe: {fallo}"}, 404)
             except shaders.FalloShaders as fallo:
                 self._json({"ok": False, "motivo": str(fallo)}, 400)
+            except (ValueError, FileNotFoundError, PermissionError) as fallo:
+                self._json({"ok": False, "motivo": str(fallo)}, 400)
+            except Exception as fallo:  # noqa: BLE001
+                traceback.print_exc()
+                self._json({"ok": False, "motivo": f"{type(fallo).__name__}: {fallo}"}, 500)
+            return
+
+        if url.path == "/api/modpacks/instalar":
+            try:
+                cuerpo = self._cuerpo()
+                slug = str(cuerpo.get("slug") or "").strip()
+                if not slug:
+                    raise ValueError("falta el modpack")
+                mc = str(cuerpo.get("mc") or "").strip()
+                cargador = str(cuerpo.get("cargador") or "").strip().lower()
+                clave = "modpack"
+                if not _reservar_fase(clave, ("instalando", "descargando"), "descargando", slug):
+                    self._json({"ok": False, "motivo": "ya hay un pack instalando"}, 409)
+                    return
+                try:
+                    resultado = modpacks.instalar_modrinth(
+                        DATOS, slug, instancias, mc=mc, cargador=cargador,
+                        decir=lambda etapa, detalle="": _fase(
+                            clave, "instalando", f"{etapa} {detalle}".strip()))
+                    nueva = resultado["instancia"]
+                    if str(nueva.get("cargador") or "vanilla") not in ("", "vanilla"):
+                        _instalar_cargador_en_fondo(
+                            nueva["id"], nueva.get("mc") or mc,
+                            nueva["cargador"], nueva.get("cargador_version") or "")
+                    _fase(clave, "listo", nueva["id"])
+                    self._json({"ok": True, "instancia": _con_java(nueva),
+                                "pack": resultado["pack"],
+                                "version": resultado.get("version", "")})
+                except Exception as fallo:
+                    _fase(clave, "error", str(fallo))
+                    raise
+            except modpacks.FalloModpack as fallo:
+                self._json({"ok": False, "motivo": str(fallo)}, 400)
+            except modrinth.FalloModrinth as fallo:
+                self._json({"ok": False, "motivo": str(fallo)}, 502)
             except (ValueError, FileNotFoundError, PermissionError) as fallo:
                 self._json({"ok": False, "motivo": str(fallo)}, 400)
             except Exception as fallo:  # noqa: BLE001

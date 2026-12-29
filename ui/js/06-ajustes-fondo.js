@@ -388,6 +388,76 @@ async function subirPack(archivo, mc = "", cargador = "") {
   }
 }
 
+function pintarPacksCatalogo() {
+  const caja = $("lista-packs-catalogo");
+  if (!caja) return;
+  caja.innerHTML = "";
+  (S.packsCatalogo || []).forEach((p) => {
+    const t = document.createElement("div");
+    t.className = "tarjeta";
+    t.innerHTML = `
+      <div>
+        <div class="tarjeta-nombre">${esc(p.titulo)}</div>
+        <div class="tarjeta-meta">${esc(p.autor || "")} · ${esc(p.descargas || 0)} descargas</div>
+        <div class="pista">${esc(p.descripcion || "")}</div>
+      </div>
+      <div class="tarjeta-acciones"><button data-a="instalar">Instalar pack</button></div>`;
+    const boton = t.querySelector("button");
+    boton.addEventListener("click", () => instalarPackCatalogo(p.slug || p.id, boton));
+    caja.appendChild(t);
+  });
+}
+
+async function buscarPacksCatalogo(evento) {
+  if (evento) evento.preventDefault();
+  const q = ($("pack-q") && $("pack-q").value) || "";
+  const mc = ($("pack-busca-mc") && $("pack-busca-mc").value) || "";
+  const cargador = ($("pack-busca-cargador") && $("pack-busca-cargador").value) || "";
+  const estado = $("pack-busca-estado");
+  if (estado) estado.textContent = "buscando packs…";
+  try {
+    const d = await pedir(
+      `/api/modpacks/buscar?q=${encodeURIComponent(q)}&mc=${encodeURIComponent(mc)}&cargador=${encodeURIComponent(cargador)}`);
+    S.packsCatalogo = d.resultados || [];
+    pintarPacksCatalogo();
+    if (estado) {
+      estado.textContent = S.packsCatalogo.length
+        ? `${S.packsCatalogo.length} packs encontrados`
+        : "sin resultados en Modrinth con esos filtros";
+    }
+  } catch (e) {
+    if (estado) estado.textContent = "";
+    aviso(String(e.message), true);
+  }
+}
+
+async function instalarPackCatalogo(slug, boton) {
+  if (!slug) return;
+  const mc = ($("pack-busca-mc") && $("pack-busca-mc").value.trim()) || "";
+  const cargador = ($("pack-busca-cargador") && $("pack-busca-cargador").value) || "";
+  if (boton) {
+    boton.disabled = true;
+    boton.textContent = "Instalando…";
+  }
+  aviso(`instalando pack ${slug}…`);
+  pintarEstadoTira({ fase: "descargando", detalle: slug });
+  try {
+    const d = await enviar("/api/modpacks/instalar", { slug, mc, cargador });
+    await recargarInstancias();
+    if (d.instancia) await seleccionar(d.instancia.id);
+    aviso(`pack instalado · ${d.instancia.nombre}${d.version ? " " + d.version : ""}`);
+    mostrarDrawer("inicio");
+  } catch (e) {
+    aviso(String(e.message), true);
+  } finally {
+    if (boton) {
+      boton.disabled = false;
+      boton.textContent = "Instalar pack";
+    }
+    pintarEstadoTira();
+  }
+}
+
 async function importarPack(e) {
   const archivo = e.target.files && e.target.files[0];
   e.target.value = "";

@@ -11,6 +11,7 @@ Soporta:
 from __future__ import annotations
 
 import json
+import os
 import re
 import shutil
 import zipfile
@@ -374,3 +375,58 @@ def importar(datos: Path, archivo: Path, instancias: instmod.Instancias,
 
     say("listo", nueva["id"])
     return {"instancia": nueva, "pack": info}
+
+
+def _archivo_mrpack(version: dict) -> dict | None:
+    archivos = [f for f in (version.get("files") or [])
+                if str(f.get("filename") or "").lower().endswith(".mrpack")]
+    for f in archivos:
+        if f.get("primary"):
+            return f
+    return archivos[0] if archivos else None
+
+
+def instalar_modrinth(datos: Path, slug: str, instancias: instmod.Instancias,
+                      mc: str = "", cargador: str = "", nombre: str = "",
+                      decir=None) -> dict:
+    """Descarga el .mrpack mas reciente de un proyecto de Modrinth y lo importa.
+
+    Filtra por version de Minecraft y, si se indica, por cargador. Exige
+    SHA-512 valido y URL permitida por ``modrinth.descargar``.
+    """
+    say = decir or (lambda *a, **k: None)
+    slug = str(slug or "").strip()
+    if not slug or len(slug) > 120 or any(c in slug for c in "/\\?# "):
+        raise FalloModpack("identificador de modpack invalido")
+    mc = str(mc or "").strip()
+    cargador = str(cargador or "").strip().lower()
+    say("buscando", slug)
+    versiones = modrinth.versiones_para(slug, mc)
+    if cargador:
+        compatibles = [v for v in versiones if cargador in (v.get("loaders") or [])]
+        if not compatibles:
+            raise FalloModpack("el modpack no tiene una version para ese cargador")
+        versiones = compatibles
+    elegida = modrinth.elegir(versiones, None)
+    if not elegida:
+        raise FalloModpack("el modpack no tiene una version compatible")
+    archivo = _archivo_mrpack(elegida)
+    if not archivo:
+        raise FalloModpack("el modpack no publica un archivo .mrpack")
+    hashes = archivo.get("hashes") or {}
+    sha = str(hashes.get("sha512") or "")
+    if not _SHA512_RE.match(sha):
+        raise FalloModpack("el .mrpack remoto no trae sha512 valido")
+    cache = Path(datos) / "cache"
+    cache.mkdir(parents=True, exist_ok=True)
+    temporal = cache / f"mrpack-{os.getpid()}-{abs(hash((slug, sha))) % (10 ** 12)}.mrpack"
+    say("descargando", f"{slug} {elegida.get('version_number', '')}".strip())
+    try:
+        modrinth.descargar(str(archivo.get("url") or ""), temporal, sha, limite=300.0)
+        resultado = importar(Path(datos), temporal, instancias, nombre=nombre,
+                             decir=say)
+        resultado["version"] = str(elegida.get("version_number") or "")
+        resultado["proyecto"] = slug
+        return resultado
+    finally:
+        temporal.unlink(missing_ok=True)

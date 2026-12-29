@@ -132,6 +132,23 @@
     </div>
     <input id="buscar" class="buscador campo-buscar" type="search" placeholder="filtrar por nombre o versión…" autocomplete="off">
     <div class="lista-tarjetas lista-instancias" id="lista-instancias"></div>
+    <div class="vista-cabeza">
+      <span class="rotulo">Catálogo de modpacks en Modrinth</span>
+    </div>
+    <form class="fila" id="form-pack-buscar">
+      <input id="pack-q" placeholder="buscar modpack." autocomplete="off" spellcheck="false" aria-label="Buscar modpack">
+      <input id="pack-busca-mc" placeholder="MC, ej. 1.21.1" maxlength="20" autocomplete="off" aria-label="Versión de Minecraft para el pack">
+      <select id="pack-busca-cargador" aria-label="Cargador del pack">
+        <option value="">Cualquier cargador</option>
+        <option value="fabric">Fabric</option>
+        <option value="quilt">Quilt</option>
+        <option value="forge">Forge</option>
+        <option value="neoforge">NeoForge</option>
+      </select>
+      <button type="submit" class="mini" id="pack-buscar">Buscar packs</button>
+    </form>
+    <p class="pista" id="pack-busca-estado"></p>
+    <div class="lista-tarjetas" id="lista-packs-catalogo"></div>
   </section>
 
   <section class="vista" id="vista-mundos">

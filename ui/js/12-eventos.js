@@ -176,6 +176,7 @@ function conectarEventos() {
   if ($("crash-log")) $("crash-log").addEventListener("click", () => mostrarDrawer("registro"));
   if ($("pack-importar")) $("pack-importar").addEventListener("click", () => $("archivo-pack").click());
   if ($("archivo-pack")) $("archivo-pack").addEventListener("change", importarPack);
+  if ($("form-pack-buscar")) $("form-pack-buscar").addEventListener("submit", buscarPacksCatalogo);
   if ($("pack-confirmar")) $("pack-confirmar").addEventListener("click", confirmarPackZip);
   if ($("pack-mc")) $("pack-mc").addEventListener("keydown", (e) => {
     if (e.key === "Enter") { e.preventDefault(); confirmarPackZip(); }

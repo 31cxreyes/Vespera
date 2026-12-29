@@ -16,7 +16,7 @@ Estados: idea, lista, en curso, en revision, hecha, descartada.
 | V11 | P2 | Instalar `gh` y `oxlint` para CI local y lint de JS en `herramientas/` | `gh` autenticado y lint de los JS de `ui/` corriendo limpio | lista |
 | V12 | P3 | Auto-verificacion del instalador al descargar (SHA-256 visible en la web y copiable) | El hash de la ficha coincide con el del release | lista |
 | V13 | P1 | Exportar instancia como `.mrpack` compatible | Round-trip con `modpacks.inspeccionar`, indice valido y boton en Ajustes | hecha |
-| V14 | P1 | Catalogo de modpacks en la UI: buscar en Modrinth e instalar packs en un clic (loader resuelto) | Buscar "modpack" filtrado por MC/cargador devuelve resultados e instalar crea instancia funcional | lista |
+| V14 | P1 | Catalogo de modpacks en la UI: buscar en Modrinth e instalar packs en un clic (loader resuelto) | Buscar "modpack" filtrado por MC/cargador devuelve resultados e instalar crea instancia funcional | hecha |
 | V15 | P1 | Actualizar mods instalados: buscar updates, fijar version (pin) y volver atras (rollback) | Con 3 mods Modrinth, "Buscar actualizaciones" lista solo los que tienen version nueva; pin bloquea; rollback restaura el jar anterior | hecha |
 | V16 | P2 | Gestor de resource packs y shaders: listar, buscar en Modrinth, activar/desactivar y ordenar | Instalar con hash verificado en `resourcepacks/` o `shaderpacks/`, activar en `options.txt`/`iris.properties` y listar instalados con estado | lista |
 | V17 | P3 | Compartir servidor local: manifiesto + codigo de invitacion y sincronizacion de mods/configs del cliente por LAN | "Compartir" genera codigo/manifiesto; "Unirse" en otra PC crea instancia y descarga mods con SHA-512 | lista |
@@ -24,6 +24,7 @@ Estados: idea, lista, en curso, en revision, hecha, descartada.
 
 ## Hechas en la ronda 2026-12-28
 
+- **V14**: `modpacks.instalar_modrinth()` + `GET /api/modpacks/buscar` + `POST /api/modpacks/instalar`; catalogo de modpacks con filtros en la vista Instancias; pruebas en `pruebas/test_mods.py` y `pruebas/test_respaldo_jvm.py`.
 - **V9**: `nucleo/crashes.py` (16 reglas clean-room), `GET /api/log` con `diagnostico`/`causa`, recuadro de diagnostico en la vista Registro y causa automatica en el aviso de crash; pruebas en `pruebas/test_crashes.py` y `pruebas/test_respaldo_jvm.py`.
 - **V19**: import `.mrpack` endurecido (formato 1, `game: minecraft`, cargador unico, capas `overrides` -> `client-overrides`, duplicados por mayusculas, opcionales `.disabled`, `client: unsupported` omitido, limite de descompresion compartido); pruebas en `pruebas/test_mods.py`.
 - **V15**: actualizaciones, pin y rollback de mods con copia local y endpoints `/api/mods/*`; pruebas en `pruebas/test_mods.py` y `pruebas/test_respaldo_jvm.py`.
@@ -65,8 +66,8 @@ Fuentes verificadas: Modrinth App (changelogs 0.12.0, 0.17.1, 0.20.0, 0.23.0; no
 
 ## Siguiente ronda sugerida
 
-1. V14 (catalogo de modpacks en la UI) - el 70% de las piezas ya existe.
-2. V16 (resource packs y shaders) o V17 (compartir servidor) - piezas base ya presentes.
+1. V16 (resource packs y shaders) - piezas base (`shaders.py`, Modrinth) ya presentes.
+2. V17 (compartir servidor local) o V18 (token de telefono rotable / HTTPS).
 3. V20 (opcional): `POST /v2/version_files/update` en lote para buscar actualizaciones de mods.
 4. V18 (P3): token de telIfono rotable por dispositivo + aviso de red de confianza / HTTPS autofirmado.
 5. Verificar `gh`, documentar `ruff`, actualizar `ARSENAL.md`; relanzar agentes si se cortan.

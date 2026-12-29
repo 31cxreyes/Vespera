@@ -453,6 +453,28 @@ class ApiRespaldosYJvm(unittest.TestCase):
         finally:
             self.servidor.instancias.borrar(ident)
 
+    def test_catalogo_de_modpacks_por_api(self):
+        with mock.patch.object(self.servidor.modrinth, "buscar",
+                               return_value=[{"slug": "fabulously-optimized", "titulo": "Fabulously Optimized"}]):
+            d = self._json("/api/modpacks/buscar?q=fabuloso&mc=1.21.1&cargador=fabric")
+        self.assertTrue(d["ok"])
+        self.assertEqual(len(d["resultados"]), 1)
+        self.assertEqual(d["resultados"][0]["slug"], "fabulously-optimized")
+
+        nueva = self.servidor.instancias.crear("Pack API", "1.21.1", mc="1.21.1")
+        ident = nueva["id"]
+        try:
+            falso = {"instancia": nueva, "pack": {"tipo": "mrpack"}, "version": "2.0.0"}
+            with mock.patch.object(self.servidor.modpacks, "instalar_modrinth",
+                                   return_value=falso) as instalar:
+                r = self._json("/api/modpacks/instalar",
+                               {"slug": "fabulously-optimized", "mc": "1.21.1", "cargador": "fabric"})
+            self.assertTrue(r["ok"])
+            self.assertEqual(r["version"], "2.0.0")
+            instalar.assert_called_once()
+        finally:
+            self.servidor.instancias.borrar(ident)
+
     def test_restaurar_nombre_invalido_da_error(self):
         nueva = self.servidor.instancias.crear("Prueba mala", "1.20.1", mc="1.20.1")
         try:

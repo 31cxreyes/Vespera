@@ -341,7 +341,9 @@ sincronizacion de versiones esta en `docs/PUBLICAR.md`.
 | POST | `/api/mods/actualizar` | actualiza en segundo plano y guarda copia en `mods/.vespera-rollback` |
 | POST | `/api/mods/rollback` | vuelve a la versión anterior (copia local con SHA-512 o CDN) |
 | POST | `/api/mods/quitar` | borra un jar |
+| GET | `/api/modpacks/buscar?q=&mc=&cargador=` | busca modpacks en Modrinth con filtros |
 | POST | `/api/modpacks/importar` | crea instancia desde .mrpack o zip |
+| POST | `/api/modpacks/instalar` | descarga e importa el .mrpack mas reciente compatible de un proyecto de Modrinth |
 | POST | `/api/instancias/duplicar` | copia una instancia |
 | POST | `/api/instancias/exportar` | zip de la instancia; con `formato: "mrpack"` genera un `.mrpack` valido |
 

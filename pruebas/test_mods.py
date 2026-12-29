@@ -751,6 +751,71 @@ class MrpackSeguro(unittest.TestCase):
         self.assertFalse((juego / "mods" / "opcional.jar").exists())
         self.assertFalse((juego / "mods" / "servidor.jar").exists())
 
+    def test_instalar_desde_catalogo_modrinth(self):
+        plantilla = self._pack([]).read_bytes()
+        version = {
+            "id": "v1", "version_number": "2.0.0", "version_type": "release",
+            "loaders": ["fabric"], "game_versions": ["1.20.1"],
+            "files": [{
+                "filename": "pack.mrpack", "primary": True,
+                "url": "https://cdn.modrinth.com/data/abc/versions/v1/pack.mrpack",
+                "hashes": {"sha512": self.SHA},
+            }],
+        }
+
+        def descargar_falso(url, destino, esperado=None, limite=120.0):
+            Path(destino).parent.mkdir(parents=True, exist_ok=True)
+            Path(destino).write_bytes(plantilla)
+
+        with mock.patch.object(modpacks.modrinth, "versiones_para", return_value=[version]) as vp, \
+                mock.patch.object(modpacks.modrinth, "descargar", side_effect=descargar_falso), \
+                mock.patch.object(modpacks.catalogo, "existe", return_value=True):
+            r = modpacks.instalar_modrinth(
+                self.datos, "fabulously-optimized", self.lib,
+                mc="1.20.1", cargador="fabric")
+        vp.assert_called_once_with("fabulously-optimized", "1.20.1")
+        self.assertEqual(r["version"], "2.0.0")
+        self.assertEqual(r["instancia"]["mc"], "1.20.1")
+        self.assertEqual(list((self.datos / "cache").glob("*.mrpack")), [])
+
+    def test_catalogo_rechaza_cargador_sin_version(self):
+        version = {"id": "v1", "version_number": "1.0", "version_type": "release",
+                   "loaders": ["forge"], "game_versions": ["1.20.1"],
+                   "files": [{"filename": "pack.mrpack", "primary": True,
+                              "url": "https://cdn.modrinth.com/data/abc/versions/v1/pack.mrpack",
+                              "hashes": {"sha512": self.SHA}}]}
+        with mock.patch.object(modpacks.modrinth, "versiones_para", return_value=[version]):
+            with self.assertRaises(modpacks.FalloModpack):
+                modpacks.instalar_modrinth(self.datos, "abc", self.lib,
+                                           mc="1.20.1", cargador="fabric")
+
+    def test_catalogo_rechaza_version_sin_mrpack(self):
+        version = {"id": "v1", "version_number": "1.0", "version_type": "release",
+                   "loaders": ["fabric"], "game_versions": ["1.20.1"],
+                   "files": [{"filename": "pack.jar", "primary": True,
+                              "url": "https://cdn.modrinth.com/data/abc/versions/v1/pack.jar",
+                              "hashes": {"sha512": self.SHA}}]}
+        with mock.patch.object(modpacks.modrinth, "versiones_para", return_value=[version]):
+            with self.assertRaises(modpacks.FalloModpack):
+                modpacks.instalar_modrinth(self.datos, "abc", self.lib,
+                                           mc="1.20.1", cargador="fabric")
+
+    def test_catalogo_rechaza_slug_invalido(self):
+        for malo in ("", "../evil", "a/b", "abc?x=1"):
+            with self.assertRaises(modpacks.FalloModpack, msg=malo):
+                modpacks.instalar_modrinth(self.datos, malo, self.lib)
+
+    def test_catalogo_exige_sha512_valido(self):
+        version = {"id": "v1", "version_number": "1.0", "version_type": "release",
+                   "loaders": ["fabric"], "game_versions": ["1.20.1"],
+                   "files": [{"filename": "pack.mrpack", "primary": True,
+                              "url": "https://cdn.modrinth.com/data/abc/versions/v1/pack.mrpack",
+                              "hashes": {"sha512": "corta"}}]}
+        with mock.patch.object(modpacks.modrinth, "versiones_para", return_value=[version]):
+            with self.assertRaises(modpacks.FalloModpack):
+                modpacks.instalar_modrinth(self.datos, "abc", self.lib,
+                                           mc="1.20.1", cargador="fabric")
+
     def test_rutas_ads_y_reservadas_se_rechazan(self):
         for malo in ("overrides/config/a.txt:ads", "overrides/CON", "overrides/aux.jar",
                      "overrides/config/trailing.", "overrides/config/trailing ",

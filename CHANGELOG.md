@@ -8,6 +8,14 @@ de GitHub y muestra estas mismas notas con `Ver cambios`.
 
 ### Agregado
 
+- **Catalogo de modpacks en la UI (V14)**: `GET /api/modpacks/buscar` busca
+  modpacks en Modrinth filtrando por version de Minecraft y cargador, y
+  `POST /api/modpacks/instalar` descarga el `.mrpack` mas reciente compatible
+  (con SHA-512 obligatorio y URL permitida), lo importa como instancia nueva y
+  deja instalando el cargador en segundo plano. La vista Instancias suma un
+  buscador de packs con filtros y boton **Instalar pack**; `modrinth.buscar`
+  aplica el filtro de cargador tambien a modpacks y `versiones_para` acepta
+  juego vacio.
 - **Diagnostico de crashes en el registro (V9)**: `nucleo/crashes.py` analiza el
   texto de logs, crash-reports o `hs_err` (clean-room, sin red) y detecta OOM
   de heap/Metaspace, Java equivocado, dependencias faltantes de Fabric/Forge,

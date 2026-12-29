@@ -100,7 +100,7 @@ def buscar(consulta: str, juego: str = "", cargador: str = "",
         facetas.append([f"project_type:{tipo}"])
     if juego:
         facetas.append([f"versions:{juego}"])
-    if cargador and tipo == "mod":
+    if cargador and tipo in ("mod", "modpack"):
         facetas.append([f"categories:{cargador}"])
     params = {
         "query": str(consulta or "").strip(),
@@ -158,6 +158,8 @@ def versiones_para(ident: str, juego: str) -> list[dict]:
     datos = _json(f"{API}/project/{urllib.parse.quote(ident)}/version")
     if not isinstance(datos, list):
         return []
+    if not juego:
+        return [v for v in datos if isinstance(v, dict)]
     return [v for v in datos if juego in v.get("game_versions", [])]
 
 

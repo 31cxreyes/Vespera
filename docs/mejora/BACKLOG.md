@@ -77,9 +77,13 @@ Fuentes verificadas: Modrinth App (changelogs 0.12.0, 0.17.1, 0.20.0, 0.23.0; no
 - V15 hecha en la ronda 2026-12-28 (ver CHANGELOG). `version_files/update` en lote queda como mejora opcional (V20).
 - V9 (analizador de crashes/logs): implementar `nucleo/crashes.py` clean-room con reglas basicas (OOM, mods duplicados por nombre, jar corrupto, Java incompatible, dependencia faltante, Mixin `@Redirect`, hs_err con driver, log sano) y exponer el diagnostico en `/api/registro`.
 
+## Revision semanal automatica
+
+- Automatizacion `Vespera revision semanal` (cron lunes 09:00 America/Mexico_City, id `aut_2c06bf2ff001ZhwLcgdrGSNR1b`): cada semana corre `git fetch`, suite con `VESPERA_DATOS` temporal, `ruff`, `oxlint`, `gitleaks`, `revisar-publicacion.py` y revisa el ultimo run de `verificar.yml` con `gh`; si algo falla lo arregla y pushea a `main` sin tocar releases. Se creo tras `gh auth login` de Verse (2026-12-29).
+
 ## Siguiente ronda sugerida
 
-1. `gh auth login` (lo hace Verse) y comprobar que el workflow `verificar` corre verde con `ruff` y `oxlint` en GitHub Actions.
+1. `gh auth login` (ya hecho) y comprobar que el workflow `verificar` corre verde con `ruff` y `oxlint` en GitHub Actions (run `52460716183` en success).
 2. Opcion de UI para activar `--https` en el backend del escritorio (hoy es flag/entorno al lanzar `servidor.py`).
 3. Compilar el instalador solo si Verse quiere ver la UI nueva (shaders, CurseForge) y el HTTPS en el `.exe`.
 4. Instalar `7z` y `pwsh` 7 si hace falta para inspeccionar jars y correr CI igual que GitHub.

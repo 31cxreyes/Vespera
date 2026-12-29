@@ -14,7 +14,8 @@ de GitHub y muestra estas mismas notas con `Ver cambios`.
   `VESPERA_HTTPS=1`; los enlaces de `/api/telefono*` pasan a `https://` y
   `GET /api/telefono` informa `https` y el estado de TLS. Sin openssl avisa y
   sigue en HTTP; el telefono muestra una advertencia de certificado la primera
-  vez.
+  vez. `escritorio/servidor-telefono-https.bat` lanza el backend en red local
+  con `--https` (la bat normal sigue en HTTP).
 - **Actualizaciones de mods en lote (V20)**: `nucleo/modrinth.py` suma
   `actualizaciones_en_lote`, que hace un solo `POST /v2/version_files/update`
   con los SHA-512 de los jars actuales, el cargador y la version de Minecraft.

@@ -170,7 +170,8 @@ function conectarEventos() {
   if ($("ajuste-respaldo")) $("ajuste-respaldo").addEventListener("click", respaldarInstancia);
   if ($("jvm-usar")) $("jvm-usar").addEventListener("click", usarPresetJvm);
   if ($("ajuste-duplicar")) $("ajuste-duplicar").addEventListener("click", duplicarInstancia);
-  if ($("ajuste-exportar")) $("ajuste-exportar").addEventListener("click", exportarInstancia);
+  if ($("ajuste-exportar")) $("ajuste-exportar").addEventListener("click", () => exportarInstancia());
+  if ($("ajuste-exportar-mrpack")) $("ajuste-exportar-mrpack").addEventListener("click", exportarMrpack);
   if ($("crash-log")) $("crash-log").addEventListener("click", () => mostrarDrawer("registro"));
   if ($("pack-importar")) $("pack-importar").addEventListener("click", () => $("archivo-pack").click());
   if ($("archivo-pack")) $("archivo-pack").addEventListener("change", importarPack);

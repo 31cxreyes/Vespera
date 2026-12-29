@@ -339,12 +339,22 @@ async function duplicarInstancia() {
   } catch (e) { aviso(String(e.message), true); }
 }
 
-async function exportarInstancia() {
+async function exportarInstancia(formato = "zip") {
   if (!S.activa) return;
   try {
-    const d = await enviar("/api/instancias/exportar", { id: S.activa.id });
-    aviso(`exportada · ${d.archivo || "listo"}`);
+    const cuerpo = { id: S.activa.id };
+    if (formato === "mrpack") cuerpo.formato = "mrpack";
+    const d = await enviar("/api/instancias/exportar", cuerpo);
+    if (formato === "mrpack") {
+      aviso(`.mrpack exportado (${d.archivos || 0} mods, ${d.overrides || 0} locales) · ${d.archivo || "listo"}`);
+    } else {
+      aviso(`exportada · ${d.archivo || "listo"}`);
+    }
   } catch (e) { aviso(String(e.message), true); }
+}
+
+async function exportarMrpack() {
+  return exportarInstancia("mrpack");
 }
 
 const PISTA_PACK = "Importá un .mrpack de Modrinth o un .zip con mods. Un zip de CurseForge que solo lista IDs no se puede bajar sin clave de API.";

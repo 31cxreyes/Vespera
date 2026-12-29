@@ -15,14 +15,24 @@ Estados: idea, lista, en curso, en revision, hecha, descartada.
 | V10 | P2 | Servidor local: soporte Quilt y gestor de backups del mundo del servidor | Crear servidor Quilt y respaldar/restaurar world con un boton | lista |
 | V11 | P2 | Instalar `gh` y `oxlint` para CI local y lint de JS en `herramientas/` | `gh` autenticado y lint de los JS de `ui/` corriendo limpio | lista |
 | V12 | P3 | Auto-verificacion del instalador al descargar (SHA-256 visible en la web y copiable) | El hash de la ficha coincide con el del release | lista |
+| V13 | P1 | Exportar instancia como `.mrpack` compatible | Round-trip con `modpacks.inspeccionar`, indice valido y boton en Ajustes | hecha |
+| V14 | P1 | Catalogo de modpacks en la UI: buscar en Modrinth e instalar packs en un clic (loader resuelto) | Buscar "modpack" filtrado por MC/cargador devuelve resultados e instalar crea instancia funcional | lista |
+| V15 | P1 | Actualizar mods instalados: buscar updates, fijar version (pin) y volver atras (rollback) | Con 3 mods Modrinth, "Buscar actualizaciones" lista solo los que tienen version nueva; pin bloquea; rollback restaura el jar anterior | lista |
+| V16 | P2 | Gestor de resource packs y shaders: listar, buscar en Modrinth, activar/desactivar y ordenar | Instalar con hash verificado en `resourcepacks/` o `shaderpacks/`, activar en `options.txt`/`iris.properties` y listar instalados con estado | lista |
+| V17 | P3 | Compartir servidor local: manifiesto + codigo de invitacion y sincronizacion de mods/configs del cliente por LAN | "Compartir" genera codigo/manifiesto; "Unirse" en otra PC crea instancia y descarga mods con SHA-512 | lista |
 
 ## Hechas en la ronda 2026-12-28
 
 - **V6**: `remoto.host_permitido()` + 403 para Host ajeno en GET y POST; pruebas unitarias, HTTP con token y HTTP sin token en `pruebas/test_remoto.py`.
 - **V7**: `web/index.html` con galeria de 3 capturas reales, comparativa honesta, requisitos, aviso de SmartScreen y 10 preguntas frecuentes; `pruebas/test_web.py`.
+- **V13**: `exportar.mrpack()` + `mods.instalar` guarda `version_id`, boton **Exportar .mrpack**, `POST /api/instancias/exportar` con `formato: "mrpack"`; pruebas en `pruebas/test_mods.py` y `pruebas/test_respaldo_jvm.py`.
+
+## Informe de @investigador (2026-12-28)
+
+Fuentes verificadas: Modrinth App (changelogs 0.12.0, 0.17.1, 0.20.0, 0.23.0; noticia server-play 2-nov-2026), Prism Launcher (releases 7.0, 11.0.0, 12.0.0), GDLauncher (guias "Updated: May 2026", comparativa vs Prism). Ideas traidas: catalogo de modpacks (V14), updates/pin/rollback de mods (V15), resource packs y shaders (V16), exportar .mrpack (V13, ya hecha), compartir servidor con sync de cliente (V17). Licencias verificadas: Prism/ATLauncher/Modrinth App/HMCL son GPL-3.0; Vespera no copia codigo de ellas, reimplementa ideas con su propio motor.
 
 ## Siguiente ronda sugerida
 
 1. V9 (analizador de crashes) — alto impacto para jugadores nuevos.
-2. V8 (CurseForge) — lo que mas pide la gente frente a Prism/Modrinth.
-3. V11 (herramientas de CI local) — acelera todas las demas rondas.
+2. V15 (actualizaciones/pin/rollback de mods) — esfuerzo 2, mucho valor.
+3. V14 (catalogo de modpacks en la UI) — el 70% de las piezas ya existe.

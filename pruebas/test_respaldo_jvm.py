@@ -14,6 +14,7 @@ import urllib.request
 import zipfile
 from http.server import ThreadingHTTPServer
 from pathlib import Path
+from unittest import mock
 
 RAIZ = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(RAIZ))
@@ -177,6 +178,42 @@ class ApiRespaldosYJvm(unittest.TestCase):
             self.servidor.instancias.borrar(nueva["id"])
         d2 = self._json("/api/jvm/presets?mc=1.8.9")
         self.assertNotIn("zgc", [p["id"] for p in d2["presets"]])
+
+    def test_exportar_mrpack_por_api(self):
+        from nucleo import exportar as exp
+
+        nueva = self.servidor.instancias.crear("Prueba mrpack", "1.21.1", mc="1.21.1",
+                                                 cargador="fabric", cargador_version="0.16.9")
+        try:
+            juego = self.servidor.instancias.juego(nueva["id"])
+            mods_dir = juego / "mods"
+            mods_dir.mkdir(parents=True, exist_ok=True)
+            (mods_dir / "local.jar").write_bytes(b"jar")
+            (juego / "config").mkdir(exist_ok=True)
+            (juego / "config" / "a.toml").write_text("x=1", encoding="utf-8")
+            with mock.patch.object(exp.modrinth, "version_por_id") as vp:
+                d = self._json("/api/instancias/exportar", {"id": nueva["id"], "formato": "mrpack"})
+            vp.assert_not_called()
+            self.assertTrue(d["ok"])
+            self.assertEqual(d["formato"], "mrpack")
+            self.assertTrue(d["archivo"].endswith(".mrpack"))
+            self.assertTrue(Path(d["archivo"]).is_file())
+            self.assertEqual(d["overrides"], 1)
+            import zipfile
+            with zipfile.ZipFile(d["archivo"]) as z:
+                nombres = z.namelist()
+                self.assertIn("modrinth.index.json", nombres)
+                self.assertIn("overrides/mods/local.jar", nombres)
+                self.assertIn("overrides/config/a.toml", nombres)
+                indice = json.loads(z.read("modrinth.index.json"))
+                self.assertEqual(indice["dependencies"]["fabric-loader"], "0.16.9")
+            d2 = self._json("/api/instancias/exportar", {"id": nueva["id"]})
+            self.assertEqual(d2["formato"] if "formato" in d2 else "zip", "zip")
+            self.assertTrue(d2["archivo"].endswith(".zip"))
+        finally:
+            for ruta in (self.servidor.DATOS / "exportados").glob(f"{nueva['id']}.*"):
+                ruta.unlink(missing_ok=True)
+            self.servidor.instancias.borrar(nueva["id"])
 
     def test_historial_respaldo_y_restaurar_por_api(self):
         nueva = self.servidor.instancias.crear("Prueba historial", "1.20.1", mc="1.20.1")

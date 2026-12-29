@@ -52,6 +52,10 @@ quiera y juegue sin pelearse con carpetas.
   del estado actual).
 - **Presets JVM**: G1GC equilibrado, ZGC de pausas minimas en Java 21+ y
   SerialGC ligero para equipos modestos, aplicables desde Ajustes.
+- **Exportar .mrpack**: ademas del zip propio, Ajustes genera un `.mrpack`
+  valido (indice Modrinth con URLs y hashes del CDN original, overrides con
+  configs y mods locales) que se puede importar en Vespera, Prism o Modrinth
+  App; nunca empaqueta jars de Modrinth.
 - **Tu servidor**: crea y administra servidores locales de Minecraft (Vanilla,
   Fabric, Forge o NeoForge) con RAM, puerto, dificultad, online-mode, consola
   en vivo, comandos, reinicio y vista de `server.properties`.

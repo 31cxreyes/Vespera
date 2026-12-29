@@ -13,7 +13,7 @@ from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from nucleo import desarrollo, instancias, modpacks, mods, shaders
+from nucleo import desarrollo, exportar, instancias, modpacks, modrinth, mods, shaders
 
 
 class ModsLocales(unittest.TestCase):
@@ -187,6 +187,124 @@ class Duplicar(unittest.TestCase):
             self.assertEqual(copia["ram"], 4096)
             self.assertEqual(copia["jvm_args"], "-XX:+UseZGC")
             self.assertTrue((lib.juego(copia["id"]) / "mods" / "a.jar").is_file())
+
+
+class ExportarMrpack(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.juego = Path(self.tmp.name) / "juego"
+        self.juego.mkdir()
+        carpeta = mods.carpeta(self.juego)
+        (carpeta / "sodium.jar").write_bytes(b"jar remoto")
+        (carpeta / "local.jar").write_bytes(b"jar local")
+        (self.juego / "config").mkdir()
+        (self.juego / "config" / "sodium.json").write_text("{}", encoding="utf-8")
+        (self.juego / "saves" / "Mundo").mkdir(parents=True)
+        (self.juego / "saves" / "Mundo" / "level.dat").write_bytes(b"mundo")
+        (self.juego / "logs").mkdir()
+        (self.juego / "logs" / "latest.log").write_text("log", encoding="utf-8")
+        (self.juego / "options.txt").write_text("viejo", encoding="utf-8")
+        (self.juego / "servers.dat").write_bytes(b"servidores")
+        (self.juego / "resourcepacks").mkdir()
+        (self.juego / "resourcepacks" / "pack.zip").write_bytes(b"pack")
+        mods._guardar_manifiesto(self.juego, {"mods": [
+            {"id": "AANobbMI", "slug": "sodium", "version": "0.6.13",
+             "version_id": "abc123", "archivo": "sodium.jar"},
+            {"archivo": "local.jar"},
+        ]})
+        self.version = {
+            "id": "abc123", "version_number": "0.6.13",
+            "files": [{
+                "primary": True, "filename": "sodium-fabric-0.6.13.jar",
+                "url": "https://cdn.modrinth.com/data/AANobbMI/versions/abc123/sodium.jar",
+                "hashes": {"sha1": "aa11", "sha512": "bb22"},
+                "size": 1234,
+            }],
+        }
+        self.inst = {"nombre": "Aventura", "mc": "1.21.1", "cargador": "fabric",
+                     "cargador_version": "0.16.9", "version": "1.0"}
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def _exportar(self):
+        destino = Path(self.tmp.name) / "salida" / "pack.mrpack"
+        with mock.patch.object(exportar.modrinth, "version_por_id", return_value=self.version) as vp:
+            resultado = exportar.mrpack(self.juego, self.inst, destino)
+        return destino, resultado, vp
+
+    def test_indice_valido_y_overrides(self):
+        destino, resultado, vp = self._exportar()
+        vp.assert_called_once_with("abc123")
+        self.assertEqual(resultado["formato"], "mrpack")
+        self.assertEqual(resultado["archivos"], 1)
+        self.assertEqual(resultado["overrides"], 1)
+        with zipfile.ZipFile(destino) as z:
+            nombres = set(z.namelist())
+            indice = json.loads(z.read("modrinth.index.json"))
+            self.assertIn("overrides/config/sodium.json", nombres)
+            self.assertIn("overrides/mods/local.jar", nombres)
+            self.assertNotIn("overrides/mods/sodium.jar", nombres)
+            self.assertNotIn("overrides/saves/Mundo/level.dat", nombres)
+            self.assertNotIn("overrides/logs/latest.log", nombres)
+            self.assertNotIn("overrides/options.txt", nombres)
+            self.assertNotIn("overrides/servers.dat", nombres)
+            self.assertNotIn("overrides/resourcepacks/pack.zip", nombres)
+        self.assertEqual(indice["formatVersion"], 1)
+        self.assertEqual(indice["game"], "minecraft")
+        self.assertEqual(indice["dependencies"], {"minecraft": "1.21.1", "fabric-loader": "0.16.9"})
+        self.assertEqual(len(indice["files"]), 1)
+        archivo = indice["files"][0]
+        self.assertEqual(archivo["path"], "mods/sodium-fabric-0.6.13.jar")
+        self.assertEqual(archivo["hashes"], {"sha1": "aa11", "sha512": "bb22"})
+        self.assertEqual(archivo["downloads"], [self.version["files"][0]["url"]])
+        self.assertEqual(archivo["env"], {"client": "required", "server": "required"})
+        self.assertEqual(archivo["fileSize"], 1234)
+
+    def test_round_trip_lo_reconoce_inspeccionar(self):
+        destino, _, _ = self._exportar()
+        info = modpacks.inspeccionar(destino)
+        self.assertEqual(info["tipo"], "mrpack")
+        self.assertEqual(info["mc"], "1.21.1")
+        self.assertEqual(info["cargador"], "fabric")
+        self.assertEqual(info["cargador_version"], "0.16.9")
+        self.assertEqual(info["archivos"], 1)
+
+    def test_sin_version_id_busca_por_proyecto(self):
+        mods._guardar_manifiesto(self.juego, {"mods": [
+            {"id": "AANobbMI", "slug": "sodium", "version": "0.6.13", "archivo": "sodium.jar"},
+        ]})
+        with mock.patch.object(exportar.modrinth, "versiones", return_value=[self.version]) as vs, \
+                mock.patch.object(exportar.modrinth, "elegir", return_value=self.version) as el:
+            destino = Path(self.tmp.name) / "pack2.mrpack"
+            resultado = exportar.mrpack(self.juego, self.inst, destino)
+        vs.assert_called_once_with("AANobbMI", "1.21.1", "fabric")
+        el.assert_called_once()
+        self.assertEqual(resultado["archivos"], 1)
+
+    def test_sin_resolucion_va_como_override_local(self):
+        with mock.patch.object(exportar.modrinth, "version_por_id", side_effect=modrinth.FalloModrinth("sin red")):
+            destino = Path(self.tmp.name) / "pack3.mrpack"
+            resultado = exportar.mrpack(self.juego, self.inst, destino)
+        self.assertEqual(resultado["archivos"], 0)
+        self.assertEqual(resultado["overrides"], 2)
+        with zipfile.ZipFile(destino) as z:
+            self.assertIn("overrides/mods/sodium.jar", z.namelist())
+
+    def test_vanilla_no_busca_mods_y_solo_pone_minecraft(self):
+        inst = {"nombre": "Vainilla", "mc": "1.21.1", "cargador": "vanilla"}
+        with mock.patch.object(exportar.modrinth, "version_por_id") as vp:
+            destino = Path(self.tmp.name) / "pack4.mrpack"
+            resultado = exportar.mrpack(self.juego, inst, destino)
+        vp.assert_not_called()
+        self.assertEqual(resultado["archivos"], 0)
+        with zipfile.ZipFile(destino) as z:
+            indice = json.loads(z.read("modrinth.index.json"))
+        self.assertEqual(indice["dependencies"], {"minecraft": "1.21.1"})
+
+    def test_sin_version_de_minecraft_falla(self):
+        with self.assertRaises(exportar.FalloExportar):
+            exportar.mrpack(self.juego, {"nombre": "x"}, Path(self.tmp.name) / "x.mrpack")
 
 
 if __name__ == "__main__":

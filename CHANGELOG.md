@@ -41,6 +41,15 @@ de GitHub y muestra estas mismas notas con `Ver cambios`.
 - Pruebas `pruebas/test_servidor_local.py` (CRUD, validaciones, proceso
   simulado, consola y API) y `pruebas/test_respaldo_jvm.py` (restaurar y
   presets), además de los estados visuales `local` y `ajustes-respaldos`.
+- **Exportar instancia como `.mrpack`**: `exportar.mrpack()` arma un pack
+  compatible con Modrinth/Prism (`formatVersion: 1`, `game: minecraft`,
+  `dependencies` con version de Minecraft y cargador, `files` con URL del CDN
+  original y hashes SHA-1/SHA-512) y `overrides/` con configs, scripts y mods
+  locales; excluye `saves`, `logs`, `options.txt`, `servers.dat`, resource
+  packs y shader packs. `mods.instalar` guarda ahora `version_id` para resolver
+  el archivo exacto; si un mod no se puede resolver, va dentro de
+  `overrides/mods/`. Boton **Exportar .mrpack** en Ajustes y
+  `POST /api/instancias/exportar` con `formato: "mrpack"`.
 - **Sitio web completo**: tres capturas nuevas (`servidor-local.png`,
   `respaldos.png` e `instancias.png`), galería con la vista *Tu servidor*,
   comparativa honesta contra Prism Launcher, Modrinth App, CurseForge App y el

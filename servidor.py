@@ -1025,8 +1025,13 @@ class Manejador(BaseHTTPRequestHandler):
         if ruta == "/api/instancias/exportar":
             ident = str(cuerpo.get("id", ""))
             instancia = instancias.obtener(ident)
-            destino = DATOS / "exportados" / f"{ident}.zip"
-            resultado = exportar.instancia(instancias.juego(ident), destino, instancia)
+            formato = str(cuerpo.get("formato", "zip") or "zip").strip().lower()
+            if formato in ("mrpack", "modrinth"):
+                destino = DATOS / "exportados" / f"{ident}.mrpack"
+                resultado = exportar.mrpack(instancias.juego(ident), instancia, destino)
+            else:
+                destino = DATOS / "exportados" / f"{ident}.zip"
+                resultado = exportar.instancia(instancias.juego(ident), destino, instancia)
             return {"ok": True, **resultado}
 
         if ruta == "/api/instancias/respaldo":

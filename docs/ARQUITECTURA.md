@@ -29,6 +29,7 @@
 |    estado.py     procesos vivos y Server List Ping         |
 |    mods.py       mods de Modrinth por instancia            |
 |    modpacks.py   importar .mrpack y zip                    |
+|    exportar.py  exportar instancia a .zip o .mrpack        |
 |    actualizador.py releases de GitHub, SHA-256 y descarga |
 +-----------------------------------------------------------+
 ```
@@ -338,7 +339,7 @@ sincronizacion de versiones esta en `docs/PUBLICAR.md`.
 | POST | `/api/mods/quitar` | borra un jar |
 | POST | `/api/modpacks/importar` | crea instancia desde .mrpack o zip |
 | POST | `/api/instancias/duplicar` | copia una instancia |
-| POST | `/api/instancias/exportar` | zip de la instancia |
+| POST | `/api/instancias/exportar` | zip de la instancia; con `formato: "mrpack"` genera un `.mrpack` valido |
 
 Todo se sirve solo en `127.0.0.1`. Las rutas que abren carpetas se validan
 contra `datos/` para que la interfaz no pueda pedir cualquier ruta del disco.

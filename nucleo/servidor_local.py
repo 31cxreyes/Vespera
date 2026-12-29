@@ -21,7 +21,7 @@ import urllib.request
 from datetime import datetime
 from pathlib import Path
 
-from . import cargadores, catalogo, estado as modulo_estado, java
+from . import cargadores, catalogo, estado as modulo_estado, java, jvm
 from .mojang import traer, traer_json
 
 CARGADORES = ("vanilla", "fabric", "forge", "neoforge")
@@ -328,7 +328,7 @@ class ServidoresLocales:
                     raise FalloServidor("el maximo de jugadores debe estar entre 1 y 100")
                 item["max_jugadores"] = maximo
             if "jvm_args" in cambios:
-                item["jvm_args"] = str(cambios["jvm_args"] or "")[:500]
+                item["jvm_args"] = jvm.limpiar_args(str(cambios["jvm_args"] or ""))[:500]
             self._guardar(datos)
             carpeta = self.base / ident
             props = _leer_propiedades(carpeta / "server.properties")
@@ -556,16 +556,16 @@ class ServidoresLocales:
             raise FalloServidor(f"hace falta Java {mayor} para este servidor")
         java_exe = _exe_java(Path(elegido["ruta"]))
         ram = int(item.get("ram") or 4096)
-        jvm = [f"-Xms{min(1024, ram)}M", f"-Xmx{ram}M", "-XX:+UseG1GC"]
-        extra = [t for t in str(item.get("jvm_args") or "").split() if t]
-        jvm += extra
+        orden_jvm = [f"-Xms{min(1024, ram)}M", f"-Xmx{ram}M", "-XX:+UseG1GC"]
+        extra = jvm.args_seguros(item.get("jvm_args"))
+        orden_jvm += extra
         tipo = info.get("tipo", item.get("cargador", "vanilla"))
         if info.get("args"):
-            jvm += [f"@{info['args']}"]
-            return [str(java_exe), *jvm, "-nogui"], carpeta
+            orden_jvm += [f"@{info['args']}"]
+            return [str(java_exe), *orden_jvm, "-nogui"], carpeta
         if info.get("jar"):
-            jvm += ["-jar", info["jar"], "nogui"]
-            return [str(java_exe), *jvm], carpeta
+            orden_jvm += ["-jar", info["jar"], "nogui"]
+            return [str(java_exe), *orden_jvm], carpeta
         if info.get("run"):
             # run.bat / run.sh: la memoria va en user_jvm_args.txt
             try:
@@ -578,7 +578,7 @@ class ServidoresLocales:
                 return ["cmd", "/c", str(carpeta / info["run"]), "nogui"], carpeta
             return ["sh", str(carpeta / info["run"]), "nogui"], carpeta
         if tipo == "vanilla":
-            return [str(java_exe), *jvm, "-jar", "server.jar", "nogui"], carpeta
+            return [str(java_exe), *orden_jvm, "-jar", "server.jar", "nogui"], carpeta
         raise FalloServidor("no hay lanzador instalado")
 
     def _leer_hilo(self, ident: str, proceso: subprocess.Popen) -> None:

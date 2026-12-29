@@ -13,6 +13,26 @@ class FalloExportar(Exception):
     pass
 
 
+_EXT_SECRETAS = (".pem", ".key", ".p12", ".pfx", ".env", ".jks", ".keystore",
+                 ".kdbx", ".ppk")
+_CARPETAS_SECRETAS = ("secrets", ".ssh", ".gnupg", ".aws")
+_CLAVES_SECRETAS = ("api_key", "apikey", "api-key", "token", "secret",
+                    "password", "passwd", "credential", "creds", "credencial", "auth")
+
+
+def _es_secreto(relativo: str) -> bool:
+    """True si la ruta huele a credenciales que no deben salir en un export."""
+    partes = [p for p in str(relativo).replace("\\", "/").split("/") if p]
+    if not partes:
+        return False
+    nombre = partes[-1].lower()
+    if nombre == ".env" or nombre.startswith(".env.") or nombre.endswith(_EXT_SECRETAS):
+        return True
+    if any(p.lower() in _CARPETAS_SECRETAS for p in partes[:-1]):
+        return True
+    return any(clave in nombre for clave in _CLAVES_SECRETAS)
+
+
 def instancia(juego: Path, destino: Path, meta: dict | None = None) -> dict:
     juego = Path(juego)
     destino = Path(destino)
@@ -27,6 +47,8 @@ def instancia(juego: Path, destino: Path, meta: dict | None = None) -> dict:
                 continue
             relativo = ruta.relative_to(juego).as_posix()
             if relativo.startswith("logs/") or relativo.endswith(".log"):
+                continue
+            if _es_secreto(relativo):
                 continue
             z.write(ruta, f"juego/{relativo}")
     return {"archivo": str(destino), "bytes": destino.stat().st_size}
@@ -150,6 +172,8 @@ def mrpack(juego: Path, instancia: dict, destino: Path, decir=None) -> dict:
             if partes.split("/", 1)[0] in _EXCLUIDOS:
                 continue
             if relativo.name in _EXCLUIDOS_ARCHIVOS:
+                continue
+            if _es_secreto(partes):
                 continue
             z.write(ruta, f"overrides/{partes}")
 

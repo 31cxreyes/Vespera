@@ -7,7 +7,68 @@ SerialGC para equipos con poca memoria.
 
 from __future__ import annotations
 
+import re
+
 from . import catalogo
+
+# Flags que jamás deben viajar desde un ajuste guardado o un JSON editado a mano:
+# cargan código nativo, ejecutan comandos o cambian el classpath.
+_PROHIBIDO_XX = (
+    "javaagent", "onerror", "onoutofmemoryerror", "oninternalerror",
+    "compilecommand", "flags", "vmoptionsfile", "unlockdiagnosticvmoptions",
+    "errorfile", "heapdumppath", "sharedarchivefile", "startflightrecording",
+    "managedvmoptions", "nativeagent",
+)
+_PROHIBIDO_D = (
+    "java.library.path", "java.home", "java.ext.dirs", "jdk.module.path",
+    "java.class.path", "java.system.class.loader", "java.rmi.server.codebase",
+    "javax.management.builder.initial", "java.security.manager",
+    "jdk.attach.allowattachself",
+)
+_PREFIJOS_PROHIBIDOS = (
+    "-javaagent", "-agentpath", "-agentlib", "-xrun", "-xbootclasspath",
+    "-cp", "-classpath", "-jar", "-m", "--module", "@",
+)
+_FORMA_XX = re.compile(r"^-XX:[A-Za-z0-9_+\-=.]+$")
+_FORMA_MEM = re.compile(r"^-x(mx|ms|mn|ss)\d+[kmgt]?$", re.IGNORECASE)
+_FORMA_D = re.compile(r"^-D([A-Za-z_][A-Za-z0-9_.]*)=(.+)$")
+
+
+def token_seguro(token: str) -> bool:
+    """True si el token es un argumento JVM de memoria/GC/propiedad inofensivo."""
+    if not token or len(token) > 160:
+        return False
+    if any(c.isspace() or ord(c) < 32 or ord(c) == 127 for c in token):
+        return False
+    bajo = token.lower()
+    if bajo.startswith(_PREFIJOS_PROHIBIDOS):
+        return False
+    if _FORMA_MEM.match(token):
+        return True
+    if token.startswith("-XX:"):
+        if not _FORMA_XX.match(token):
+            return False
+        cuerpo = bajo[4:]
+        return not any(prohibido in cuerpo for prohibido in _PROHIBIDO_XX)
+    match = _FORMA_D.match(token)
+    if match:
+        clave = match.group(1).lower()
+        if clave in _PROHIBIDO_D or any(clave.startswith(p + ".") for p in _PROHIBIDO_D):
+            return False
+        return True
+    return False
+
+
+def args_seguros(texto: str | None) -> list[str]:
+    """Separa por espacios y descarta cualquier flag que no pase la allowlist."""
+    if not texto:
+        return []
+    return [t for t in str(texto).split() if token_seguro(t)]
+
+
+def limpiar_args(texto: str | None) -> str:
+    """Devuelve solo los argumentos JVM seguros, unidos por un espacio."""
+    return " ".join(args_seguros(texto))
 
 G1 = [
     "-XX:+UseG1GC",

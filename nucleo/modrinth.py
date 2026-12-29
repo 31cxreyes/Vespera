@@ -18,9 +18,57 @@ from pathlib import Path
 API = "https://api.modrinth.com/v2"
 AGENTE = "Vespera/1.0 (contacto: local)"
 
+# Solo se bajan archivos de estos CDN por https. Un .mrpack o un manifiesto
+# modificado no puede apuntar a file://, a la red local ni a un host cualquiera.
+DESCARGA_HOSTS = frozenset({
+    "cdn.modrinth.com",
+    "raw.githubusercontent.com",
+    "github.com",
+    "objects.githubusercontent.com",
+    "edge.forgecdn.net",
+    "mediafilez.forgecdn.net",
+})
+
 
 class FalloModrinth(Exception):
     pass
+
+
+def url_permitida(url: str) -> bool:
+    """Solo https, sin credenciales, puerto 443 y host de la allowlist."""
+    if not isinstance(url, str):
+        return False
+    limpia = url.strip()
+    if not limpia or limpia != url:
+        return False
+    if any(c.isspace() or ord(c) < 32 or ord(c) == 127 for c in limpia):
+        return False
+    try:
+        parsed = urllib.parse.urlparse(limpia)
+        puerto = parsed.port
+    except ValueError:
+        return False
+    if parsed.scheme != "https":
+        return False
+    if parsed.username is not None or parsed.password is not None:
+        return False
+    if puerto not in (None, 443):
+        return False
+    host = (parsed.hostname or "").strip().lower().rstrip(".")
+    if host not in DESCARGA_HOSTS:
+        return False
+    if not parsed.path.startswith("/") or len(parsed.path) < 2:
+        return False
+    return True
+
+
+class _SoloRedireccionSegura(urllib.request.HTTPRedirectHandler):
+    """Revalida cada salto de redireccion antes de seguirlo."""
+
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        if not url_permitida(newurl):
+            raise FalloModrinth(f"redireccion no permitida: {newurl}")
+        return super().redirect_request(req, fp, code, msg, headers, newurl)
 
 
 def _json(url: str, limite: float = 30.0) -> dict | list:
@@ -213,16 +261,22 @@ def sha512(ruta: Path) -> str:
 
 def descargar(url: str, destino: Path, esperado: str | None = None,
               limite: float = 120.0) -> None:
+    if not url_permitida(url):
+        raise FalloModrinth(f"url de descarga no permitida: {url}")
+    esperado = (str(esperado).strip().lower() if esperado else None) or None
+    if esperado and (len(esperado) != 128 or any(c not in "0123456789abcdef" for c in esperado)):
+        raise FalloModrinth("sha512 esperado invalido")
     destino.parent.mkdir(parents=True, exist_ok=True)
     if destino.exists():
         if not esperado or sha512(destino) == esperado:
             return
     temporal = destino.with_suffix(destino.suffix + ".part")
     peticion = urllib.request.Request(url, headers={"User-Agent": AGENTE})
+    abridor = urllib.request.build_opener(_SoloRedireccionSegura)
     ultimo: Exception | None = None
     for intento in range(3):
         try:
-            with urllib.request.urlopen(peticion, timeout=limite) as r, open(temporal, "wb") as f:
+            with abridor.open(peticion, timeout=limite) as r, open(temporal, "wb") as f:
                 while True:
                     bloque = r.read(1 << 18)
                     if not bloque:

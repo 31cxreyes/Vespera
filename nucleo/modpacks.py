@@ -11,6 +11,7 @@ Soporta:
 from __future__ import annotations
 
 import json
+import re
 import shutil
 import zipfile
 from pathlib import Path
@@ -19,16 +20,42 @@ from . import cargadores, catalogo, instancias as instmod, modrinth
 
 LIMITE_ZIP = 1024 * 1024 * 1024
 LIMITE_DESCOMPRIMIDO = 4 * 1024 * 1024 * 1024
+_SHA512_RE = re.compile(r"^[0-9a-fA-F]{128}$")
+_RESERVADOS_WIN = frozenset({
+    "con", "prn", "aux", "nul",
+    "com1", "com2", "com3", "com4", "com5", "com6", "com7", "com8", "com9",
+    "lpt1", "lpt2", "lpt3", "lpt4", "lpt5", "lpt6", "lpt7", "lpt8", "lpt9",
+})
+_MALOS_WIN = frozenset('<>:"|?*')
 
 
 class FalloModpack(Exception):
     pass
 
 
+def _segmento_seguro(segmento: str) -> bool:
+    if not segmento or segmento in (".", ".."):
+        return False
+    if segmento.endswith((" ", ".")):
+        return False
+    if any(c in _MALOS_WIN or ord(c) < 32 for c in segmento):
+        return False
+    base = segmento.split(".", 1)[0].strip().lower()
+    if base in _RESERVADOS_WIN:
+        return False
+    return True
+
+
 def _seguro_miembro(nombre: str) -> str:
     limpio = nombre.replace("\\", "/")
-    if limpio.startswith("/") or ".." in limpio.split("/") or Path(limpio).drive:
+    partes = limpio.split("/")
+    if limpio.startswith("/") or ".." in partes or Path(limpio).drive:
         raise FalloModpack("el pack tiene rutas peligrosas")
+    for parte in partes:
+        if parte in ("", "."):
+            continue
+        if not _segmento_seguro(parte):
+            raise FalloModpack("el pack tiene rutas peligrosas")
     return limpio
 
 
@@ -182,19 +209,26 @@ def _bajar_archivos_mrpack(z_unused, indice: dict, juego: Path, decir) -> int:
         ruta = _seguro_miembro(str(item.get("path") or ""))
         if not ruta:
             continue
+        hashes = item.get("hashes") or {}
+        if not isinstance(hashes, dict) or not hashes.get("sha512"):
+            raise FalloModpack(f"{Path(ruta).name} no declara sha512; se rechaza")
+        esperado = str(hashes.get("sha512") or "").strip()
+        if not _SHA512_RE.match(esperado):
+            raise FalloModpack(f"{Path(ruta).name} trae un sha512 invalido")
         urls = item.get("downloads") or []
-        if not urls:
+        if not isinstance(urls, list) or not urls:
             continue
+        permitidas = [str(u) for u in urls if modrinth.url_permitida(str(u))]
+        if not permitidas:
+            raise FalloModpack(f"{Path(ruta).name} solo trae URLs de descarga no permitidas")
         destino = (juego / ruta).resolve()
         if juego.resolve() not in destino.parents and destino != juego.resolve():
             raise FalloModpack("el pack intenta escribir fuera de la instancia")
-        hashes = item.get("hashes") or {}
-        esperado = hashes.get("sha512")
         decir("descargando", Path(ruta).name)
         ultimo = None
-        for url in urls:
+        for url in permitidas:
             try:
-                modrinth.descargar(str(url), destino, esperado)
+                modrinth.descargar(url, destino, esperado.lower())
                 ultimo = None
                 break
             except Exception as fallo:  # noqa: BLE001

@@ -189,6 +189,42 @@ class PuertaBackend(unittest.TestCase):
         finally:
             con.close()
 
+    def _post_origin(self, origin, host=None, ruta="/api/no-existe"):
+        puerto = self.http.server_address[1]
+        return self._crudo(
+            "POST", ruta, host or f"127.0.0.1:{puerto}",
+            cuerpo=json.dumps({}).encode("utf-8"),
+            cabeceras={
+                "Content-Type": "application/json",
+                "X-Vespera-Token": "clave-de-prueba",
+                "Origin": origin,
+            },
+        )
+
+    def test_origin_propio_pasa(self):
+        puerto = self.http.server_address[1]
+        estado, cuerpo = self._post_origin(f"http://127.0.0.1:{puerto}")
+        self.assertEqual(estado, 200)
+        self.assertEqual(json.loads(cuerpo)["motivo"], "ruta desconocida")
+        estado, cuerpo = self._post_origin(
+            f"http://localhost:{puerto}", host=f"localhost:{puerto}")
+        self.assertEqual(estado, 200)
+
+    def test_origin_de_otro_puerto_local_o_ajeno_bloquea(self):
+        puerto = self.http.server_address[1]
+        for origin in (
+            f"http://127.0.0.1:{puerto + 1}",
+            f"http://localhost:{puerto}",
+            f"http://evil.example:{puerto}",
+            "http://127.0.0.1",
+            "https://127.0.0.1:1",
+            "null",
+            "http://127.0.0.1:" + str(puerto) + "/otro",
+        ):
+            estado, cuerpo = self._post_origin(origin)
+            self.assertEqual(estado, 403, origin)
+            self.assertIn(b"origen no permitido", cuerpo, origin)
+
     def test_host_ajeno_bloquea_get_y_post(self):
         estado, cuerpo = self._crudo("GET", "/api/inicio", "evil.example")
         self.assertEqual(estado, 403)
@@ -234,6 +270,28 @@ class PuertaSinToken(unittest.TestCase):
                 f"http://127.0.0.1:{srv.server_address[1]}/api/inicio")
             with urllib.request.urlopen(peticion, timeout=5) as resp:
                 self.assertEqual(resp.status, 200)
+            puerto = srv.server_address[1]
+            for origin, esperado in (
+                (f"http://127.0.0.1:{puerto}", 200),
+                (f"http://127.0.0.1:{puerto + 1}", 403),
+                (f"http://127.0.0.1:{puerto}/x", 403),
+                ("http://evil.example", 403),
+            ):
+                con = http.client.HTTPConnection("127.0.0.1", puerto, timeout=5)
+                try:
+                    con.request(
+                        "POST", "/api/no-existe", body=b"{}",
+                        headers={"Host": f"127.0.0.1:{puerto}",
+                                 "Content-Type": "application/json",
+                                 "Origin": origin},
+                    )
+                    resp = con.getresponse()
+                    cuerpo = resp.read()
+                    self.assertEqual(resp.status, esperado, origin)
+                    if esperado == 403:
+                        self.assertIn(b"origen no permitido", cuerpo, origin)
+                finally:
+                    con.close()
         finally:
             srv.shutdown()
             srv.server_close()

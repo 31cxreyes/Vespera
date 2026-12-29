@@ -149,6 +149,13 @@ class CrudServidorLocal(ServidorLocalBase):
         self.assertEqual(props["max-players"], "16")
         self.assertEqual(props["difficulty"], "hard")
 
+    def test_ajustar_limpia_jvm_peligroso(self):
+        s = self._crear("Jvm sucio")
+        cambio = self.srv.ajustar(s["id"], {
+            "jvm_args": "-Xmx2G -javaagent:C:\\evil.jar -XX:OnError=calc.exe -XX:+UseG1GC",
+        })
+        self.assertEqual(cambio["jvm_args"], "-Xmx2G -XX:+UseG1GC")
+
     def test_ajustar_rechaza_dificultad_y_max_malos(self):
         s = self._crear("Malos")
         with self.assertRaises(servidor_local.FalloServidor):

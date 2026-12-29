@@ -18,7 +18,7 @@ import threading
 import time
 from pathlib import Path
 
-from . import servidores
+from . import jvm, servidores
 
 RAM_MIN, RAM_MAX = 1024, 32768
 ANCHO_MIN, ANCHO_MAX = 320, 7680
@@ -438,7 +438,7 @@ class Instancias:
             if "graficos" in cambios:
                 instancia["graficos"] = _graficos_limpio(cambios["graficos"], 80)
             if "jvm_args" in cambios:
-                instancia["jvm_args"] = str(cambios["jvm_args"] or "")[:500]
+                instancia["jvm_args"] = jvm.limpiar_args(str(cambios["jvm_args"] or ""))[:500]
 
             self._guardar()
             return self.obtener(ident)

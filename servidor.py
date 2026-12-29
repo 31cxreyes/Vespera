@@ -257,7 +257,7 @@ def _arrancar(ident: str) -> None:
         except OSError:
             pass
 
-        extra_jvm = [t for t in str(instancia.get("jvm_args") or "").split() if t]
+        extra_jvm = jvm.args_seguros(instancia.get("jvm_args"))
         proceso = version.lanzar(
             instancias.ajustes.get("jugador", "Jugador"),
             juego,
@@ -420,17 +420,36 @@ class Manejador(BaseHTTPRequestHandler):
         return remoto.host_permitido(self.headers.get("Host", ""), TOKEN is not None)
 
     def _origen_valido(self) -> bool:
-        """Evita CSRF desde otras webs cuando el servidor corre sin token en loopback."""
+        """Evita CSRF: si hay Origin debe ser este mismo servidor (host y puerto)."""
         origen = (self.headers.get("Origin") or "").strip()
         if not origen:
             return True
-        if TOKEN is not None:
-            host_req = (self.headers.get("Host") or "").split(":", 1)[0].strip().lower()
-            host_orig = (urlparse(origen).hostname or "").strip().lower()
-            return bool(host_orig) and host_orig == host_req
-        parsed = urlparse(origen)
-        host = (parsed.hostname or "").strip().lower()
-        return parsed.scheme in ("http", "https") and remoto.es_local(host)
+        try:
+            parsed = urlparse(origen)
+            puerto_orig = parsed.port
+            req = urlparse("//" + (self.headers.get("Host") or "").strip())
+            puerto_req = req.port
+        except ValueError:
+            return False
+        if parsed.scheme not in ("http", "https"):
+            return False
+        if parsed.username is not None or parsed.password is not None:
+            return False
+        if parsed.path not in ("", "/") or parsed.params or parsed.query or parsed.fragment:
+            return False
+        host_orig = (parsed.hostname or "").strip().lower()
+        host_req = (req.hostname or "").strip().lower()
+        if not host_orig or not host_req or host_orig != host_req:
+            return False
+        try:
+            puerto_srv = int(self.server.server_address[1])
+        except (AttributeError, IndexError, TypeError, ValueError):
+            return False
+        if puerto_orig is None or puerto_orig != puerto_srv:
+            return False
+        if puerto_req is not None and puerto_req != puerto_srv:
+            return False
+        return True
 
     def _entrar(self, token: str, consulta: dict) -> bool:
         """El enlace con ?token= deja la cookie y limpia la URL."""

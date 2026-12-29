@@ -306,6 +306,188 @@ class ExportarMrpack(unittest.TestCase):
         with self.assertRaises(exportar.FalloExportar):
             exportar.mrpack(self.juego, {"nombre": "x"}, Path(self.tmp.name) / "x.mrpack")
 
+    def test_secretos_no_viajan_en_mrpack_ni_zip(self):
+        config = self.juego / "config"
+        secretos = {
+            "api_keys.json": "{}",
+            "api_token.json": "{}",
+            "cert.pem": "clave",
+            "server.env": "A=1",
+            "mi_password.txt": "x",
+            "credenciales.json": "{}",
+            "auth.json": "{}",
+        }
+        for nombre, contenido in secretos.items():
+            (config / nombre).write_text(contenido, encoding="utf-8")
+        (self.juego / "secrets").mkdir()
+        (self.juego / "secrets" / "datos.json").write_text("{}", encoding="utf-8")
+        (self.juego / "config" / "visible.toml").write_text("ok=1", encoding="utf-8")
+        destino_mr, _, _ = self._exportar()
+        with zipfile.ZipFile(destino_mr) as z:
+            nombres = set(z.namelist())
+        self.assertIn("overrides/config/sodium.json", nombres)
+        self.assertIn("overrides/config/visible.toml", nombres)
+        for nombre in secretos:
+            self.assertNotIn(f"overrides/config/{nombre}", nombres)
+        self.assertNotIn("overrides/secrets/datos.json", nombres)
+        destino_zip = Path(self.tmp.name) / "salida" / "pack.zip"
+        exportar.instancia(self.juego, destino_zip, {"nombre": "x"})
+        with zipfile.ZipFile(destino_zip) as z:
+            nombres = set(z.namelist())
+        self.assertIn("juego/config/visible.toml", nombres)
+        for nombre in secretos:
+            self.assertNotIn(f"juego/config/{nombre}", nombres)
+        self.assertNotIn("juego/secrets/datos.json", nombres)
+
+
+class UrlDescarga(unittest.TestCase):
+    def test_permite_cdn_conocidos(self):
+        for url in (
+            "https://cdn.modrinth.com/data/AANobbMI/versions/abc/sodium.jar",
+            "https://raw.githubusercontent.com/x/y/main/mod.jar",
+            "https://github.com/x/y/releases/download/v1/mod.jar",
+            "https://objects.githubusercontent.com/x/y",
+            "https://edge.forgecdn.net/files/1/2/mod.jar",
+            "https://mediafilez.forgecdn.net/files/1/2/mod.jar",
+            "https://cdn.modrinth.com:443/data/x.jar",
+        ):
+            self.assertTrue(modrinth.url_permitida(url), url)
+
+    def test_rechaza_esquemas_y_hosts_ajenos(self):
+        arroba = chr(64)
+        for url in (
+            "file:///C:/Windows/System32/calc.exe",
+            "ftp://cdn.modrinth.com/x.jar",
+            "http://cdn.modrinth.com/x.jar",
+            "data:text/plain,hola",
+            "https://evil.example/x.jar",
+            "https://cdn.modrinth.com.evil.example/x.jar",
+            "https://127.0.0.1/x.jar",
+            "https://localhost/x.jar",
+            "https://cdn.modrinth.com:8443/x.jar",
+            "https://cdn.modrinth.com" + arroba + "evil.example/x.jar",
+            "https://cdn.modrinth.com/",
+            "https://cdn.modrinth.com/x.jar\n",
+            " https://cdn.modrinth.com/x.jar",
+            "https://cdn.modrinth.com/x y.jar",
+            "",
+            "no-es-una-url",
+        ):
+            self.assertFalse(modrinth.url_permitida(url), url)
+
+    def test_redireccion_a_host_ajeno_se_bloquea(self):
+        manejador = modrinth._SoloRedireccionSegura()
+        with self.assertRaises(modrinth.FalloModrinth):
+            manejador.redirect_request(None, None, 302, "Found", {}, "https://127.0.0.1/x.jar")
+        with self.assertRaises(modrinth.FalloModrinth):
+            manejador.redirect_request(None, None, 302, "Found", {}, "file:///etc/passwd")
+
+    def test_descargar_rechaza_url_antes_de_tocar_disco(self):
+        with tempfile.TemporaryDirectory() as caja:
+            destino = Path(caja) / "x.jar"
+            with self.assertRaises(modrinth.FalloModrinth):
+                modrinth.descargar("file:///C:/x.jar", destino)
+            self.assertFalse(destino.exists())
+
+    def test_descargar_rechaza_sha512_invalido(self):
+        with tempfile.TemporaryDirectory() as caja:
+            with self.assertRaises(modrinth.FalloModrinth):
+                modrinth.descargar(
+                    "https://cdn.modrinth.com/data/x.jar", Path(caja) / "x.jar", "abc")
+
+
+class MrpackSeguro(unittest.TestCase):
+    SHA = "a" * 128
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.raiz = Path(self.tmp.name)
+        self.datos = self.raiz / "datos"
+        self.datos.mkdir()
+        self.lib = instancias.Instancias(self.datos)
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def _pack(self, archivos: list[dict]) -> Path:
+        ruta = self.raiz / "pack.mrpack"
+        indice = {
+            "formatVersion": 1, "game": "minecraft", "name": "Pack",
+            "dependencies": {"minecraft": "1.20.1", "fabric-loader": "0.16.0"},
+            "files": archivos,
+        }
+        with zipfile.ZipFile(ruta, "w") as z:
+            z.writestr("modrinth.index.json", json.dumps(indice))
+        return ruta
+
+    def _importar(self, archivos: list[dict]):
+        ruta = self._pack(archivos)
+        with mock.patch.object(modpacks.catalogo, "existe", return_value=True):
+            return modpacks.importar(self.datos, ruta, self.lib)
+
+    def test_rechaza_url_file(self):
+        ruta = self._pack([{
+            "path": "mods/x.jar", "hashes": {"sha512": self.SHA},
+            "downloads": ["file:///C:/evil.jar"],
+        }])
+        with mock.patch.object(modpacks.modrinth, "descargar") as desc, \
+                mock.patch.object(modpacks.catalogo, "existe", return_value=True):
+            with self.assertRaises(modpacks.FalloModpack):
+                modpacks.importar(self.datos, ruta, self.lib)
+        desc.assert_not_called()
+
+    def test_rechaza_sin_sha512(self):
+        with self.assertRaises(modpacks.FalloModpack):
+            self._importar([{
+                "path": "mods/x.jar",
+                "downloads": ["https://cdn.modrinth.com/data/x.jar"],
+            }])
+
+    def test_rechaza_sha512_invalido(self):
+        with self.assertRaises(modpacks.FalloModpack):
+            self._importar([{
+                "path": "mods/x.jar", "hashes": {"sha512": "abc"},
+                "downloads": ["https://cdn.modrinth.com/data/x.jar"],
+            }])
+
+    def test_rechaza_host_ajeno(self):
+        with self.assertRaises(modpacks.FalloModpack):
+            self._importar([{
+                "path": "mods/x.jar", "hashes": {"sha512": self.SHA},
+                "downloads": ["https://evil.example/x.jar", "https://127.0.0.1/x.jar"],
+            }])
+
+    def test_descarga_valida_de_cdn(self):
+        llamadas = []
+
+        def falso_descargar(url, destino, esperado):
+            llamadas.append((url, esperado))
+            Path(destino).parent.mkdir(parents=True, exist_ok=True)
+            Path(destino).write_bytes(b"jar")
+
+        sha_mayus = self.SHA.upper()
+        with mock.patch.object(modpacks.modrinth, "descargar", side_effect=falso_descargar):
+            resultado = self._importar([{
+                "path": "mods/fabric-api.jar", "hashes": {"sha512": sha_mayus},
+                "downloads": [
+                    "https://evil.example/x.jar",
+                    "https://cdn.modrinth.com/data/fabric-api.jar",
+                ],
+            }])
+        self.assertEqual(llamadas, [("https://cdn.modrinth.com/data/fabric-api.jar", self.SHA)])
+        juego = self.lib.juego(resultado["instancia"]["id"])
+        self.assertEqual((juego / "mods" / "fabric-api.jar").read_bytes(), b"jar")
+
+    def test_rutas_ads_y_reservadas_se_rechazan(self):
+        for malo in ("overrides/config/a.txt:ads", "overrides/CON", "overrides/aux.jar",
+                     "overrides/config/trailing.", "overrides/config/trailing ",
+                     "overrides/config/a|b.txt"):
+            ruta = self._pack([])
+            with zipfile.ZipFile(ruta, "a") as z:
+                z.writestr(malo, "x")
+            with self.assertRaises(modpacks.FalloModpack, msg=malo):
+                modpacks.inspeccionar(ruta)
+
 
 if __name__ == "__main__":
     unittest.main()

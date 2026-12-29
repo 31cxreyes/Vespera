@@ -614,6 +614,19 @@ class Manejador(BaseHTTPRequestHandler):
                 self._json({"ok": True, "resultados": resultados})
                 return
 
+            if ruta == "/api/mods/actualizaciones":
+                ident = (consulta.get("instancia") or [""])[0]
+                instancia = instancias.obtener(ident)
+                try:
+                    info = mods.buscar_actualizaciones(
+                        instancias.juego(ident), _mc_de(instancia),
+                        str(instancia.get("cargador") or "vanilla"))
+                except mods.FalloMods as fallo:
+                    self._json({"ok": False, "motivo": str(fallo)})
+                    return
+                self._json({"ok": True, **info})
+                return
+
             if ruta == "/api/shaders/requisito":
                 ident = (consulta.get("instancia") or [""])[0]
                 instancia = instancias.obtener(ident)
@@ -1173,6 +1186,43 @@ class Manejador(BaseHTTPRequestHandler):
             instancias.obtener(ident)
             mods.quitar(instancias.juego(ident), str(cuerpo.get("archivo", "")))
             return {"ok": True}
+
+        if ruta == "/api/mods/fijar":
+            ident = str(cuerpo.get("instancia", ""))
+            instancias.obtener(ident)
+            return {"ok": True, **mods.fijar(
+                instancias.juego(ident), str(cuerpo.get("archivo", "")),
+                bool(cuerpo.get("fijado", True)))}
+
+        if ruta in ("/api/mods/actualizar", "/api/mods/rollback"):
+            ident = str(cuerpo.get("instancia", ""))
+            instancia = instancias.obtener(ident)
+            archivo = str(cuerpo.get("archivo", ""))
+            version_id = str(cuerpo.get("version_id") or "").strip() or None
+            clave = f"mods-{ident}"
+            if not _reservar_fase(clave, ("instalando",), "instalando", archivo):
+                return {"ok": False, "motivo": "ya hay una instalacion de mods en curso"}
+            es_rollback = ruta == "/api/mods/rollback"
+
+            def trabajo() -> None:
+                try:
+                    if es_rollback:
+                        r = mods.rollback(instancias.juego(ident), archivo, version_id=version_id,
+                                          decir=lambda etapa, detalle="": _fase(clave, "instalando", f"{etapa} {detalle}".strip()))
+                        _fase(clave, "listo", f"volvio a {r.get('version') or archivo}")
+                    else:
+                        r = mods.actualizar(
+                            instancias.juego(ident), archivo, _mc_de(instancia),
+                            str(instancia.get("cargador") or "vanilla"), version_id=version_id,
+                            decir=lambda etapa, detalle="": _fase(clave, "instalando", f"{etapa} {detalle}".strip()))
+                        _fase(clave, "listo", f"actualizado a {r.get('version') or archivo}"
+                              if r.get("actualizado") else (r.get("motivo") or "al dia"))
+                except Exception as fallo:  # noqa: BLE001
+                    traceback.print_exc()
+                    _fase(clave, "error", f"{type(fallo).__name__}: {fallo}")
+
+            threading.Thread(target=trabajo, daemon=True).start()
+            return {"ok": True, "instancia": ident}
 
         if ruta == "/api/java/instalar":
             try:

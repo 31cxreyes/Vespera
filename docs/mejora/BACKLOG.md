@@ -17,7 +17,7 @@ Estados: idea, lista, en curso, en revision, hecha, descartada.
 | V12 | P3 | Auto-verificacion del instalador al descargar (SHA-256 visible en la web y copiable) | El hash de la ficha coincide con el del release | lista |
 | V13 | P1 | Exportar instancia como `.mrpack` compatible | Round-trip con `modpacks.inspeccionar`, indice valido y boton en Ajustes | hecha |
 | V14 | P1 | Catalogo de modpacks en la UI: buscar en Modrinth e instalar packs en un clic (loader resuelto) | Buscar "modpack" filtrado por MC/cargador devuelve resultados e instalar crea instancia funcional | lista |
-| V15 | P1 | Actualizar mods instalados: buscar updates, fijar version (pin) y volver atras (rollback) | Con 3 mods Modrinth, "Buscar actualizaciones" lista solo los que tienen version nueva; pin bloquea; rollback restaura el jar anterior | lista |
+| V15 | P1 | Actualizar mods instalados: buscar updates, fijar version (pin) y volver atras (rollback) | Con 3 mods Modrinth, "Buscar actualizaciones" lista solo los que tienen version nueva; pin bloquea; rollback restaura el jar anterior | hecha |
 | V16 | P2 | Gestor de resource packs y shaders: listar, buscar en Modrinth, activar/desactivar y ordenar | Instalar con hash verificado en `resourcepacks/` o `shaderpacks/`, activar en `options.txt`/`iris.properties` y listar instalados con estado | lista |
 | V17 | P3 | Compartir servidor local: manifiesto + codigo de invitacion y sincronizacion de mods/configs del cliente por LAN | "Compartir" genera codigo/manifiesto; "Unirse" en otra PC crea instancia y descarga mods con SHA-512 | lista |
 
@@ -35,14 +35,34 @@ Estados: idea, lista, en curso, en revision, hecha, descartada.
 - **Informe @critico**: respaldo m�s viejo ya no se poda al restaurar; colisi�n de nombres `mc`/`mc-2` cerrada con regex estricta; inyecci�n de l�neas en `server.properties` bloqueada; `detener(forzar=True)` mata el �rbol de procesos; GET con Origin ajeno bloqueado; mods desactivados no se reactivan en `.mrpack`; contador de overrides real y manifiesto excluido; cerrojo de arranque, log con rotaci�n y carga de solo 256 KB; sin loader inventado en `.mrpack`; botones Exportar deshabilitados sin instancia.
 - Pendiente P3-11 (token en URL HTTP plano en modo tel�fono): requiere HTTPS/rotaci�n de token por dispositivo.
 
+## Informe de @cazador (2026-12-28)
+
+- **`.mrpack` (Prism/Modrinth App/spec, solo comportamiento)**: validar `formatVersion == 1` y `game == "minecraft"`; orden de overrides `overrides` antes que `client-overrides` (hoy un `client-overrides` primero puede ser pisado); opcionales como `.disabled`; duplicados por mayusculas (`sodium.jar` vs `SODIUM.jar`). -> V19 (endurecer import).
+- **Modrinth API**: `POST /v2/version_files` (lookup por SHA-512) y `POST /v2/version_files/update` (update en lote) para V15; ignorar dependencias `optional`/`incompatible`; detectar "ya instalado" por nombre laxo.
+- **Crashes/logs (V9)**: Crash-Assistant (referencia, all rights reserved) y mcla (AGPL, solo patron) inspiran 14 reglas clean-room: OOM heap, mods duplicados, conflicto Mixin `@Redirect`, Java 17 vs clase Java 21, jar corrupto, hs_err con driver, dependencia faltante, log sano sin falsos positivos. -> V9.
+- **Host/Origin**: confirmadas las brechas ya corregidas en `fcabdef`/`7b23cc6` (Origin de otro puerto local y split IPv6 con token); revisar `[::1]` en modo token con la nueva `_origen_valido`.
+
+## Informe de @arsenal (2026-12-28)
+
+- Instalado `ruff 0.17.8` via `uv tool` en `~/.local/bin/ruff.exe` (no conectado aun a CI).
+- `gh` (GitHub CLI 2.108.0) instalacion winget iniciada, sin verificar; `oxlint` y `pwsh` 7 ausentes; `npm`/`npx` solo funcionan como `npm.cmd`/`npx.cmd` (ExecutionPolicy bloquea `.ps1`).
+- CI usa `shell: pwsh` pero la PC solo tiene PowerShell 5.1.
+- Recomendado: verificar `gh`, instalar `gitleaks` + `ripgrep`, `oxlint`, documentar `ruff` y actualizar `docs/mejora/ARSENAL.md`.
+- `revisar-publicacion.py` sigue siendo el control de secretos; no sustituye a `gitleaks`.
+
 ## Informe de @investigador (2026-12-28)
 
 Fuentes verificadas: Modrinth App (changelogs 0.12.0, 0.17.1, 0.20.0, 0.23.0; noticia server-play 2-nov-2026), Prism Launcher (releases 7.0, 11.0.0, 12.0.0), GDLauncher (guias "Updated: May 2026", comparativa vs Prism). Ideas traidas: catalogo de modpacks (V14), updates/pin/rollback de mods (V15), resource packs y shaders (V16), exportar .mrpack (V13, ya hecha), compartir servidor con sync de cliente (V17). Licencias verificadas: Prism/ATLauncher/Modrinth App/HMCL son GPL-3.0; Vespera no copia codigo de ellas, reimplementa ideas con su propio motor.
 
+## Informe de @cazador: detalle V15 y V9
+
+- V15 hecha en la ronda 2026-12-28 (ver CHANGELOG). `version_files/update` en lote queda como mejora opcional (V20).
+- V9 (analizador de crashes/logs): implementar `nucleo/crashes.py` clean-room con reglas basicas (OOM, mods duplicados por nombre, jar corrupto, Java incompatible, dependencia faltante, Mixin `@Redirect`, hs_err con driver, log sano) y exponer el diagnostico en `/api/registro`.
+
 ## Siguiente ronda sugerida
 
-1. V15 (actualizaciones/pin/rollback de mods) - esfuerzo 2, mucho valor.
-2. V9 (analizador de crashes) - alto impacto para jugadores nuevos.
+1. V9 (analizador de crashes) - alto impacto para jugadores nuevos; ideas de @cazador listas.
+2. V19 (endurecer import `.mrpack`: formatVersion/game, orden de overrides, duplicados por mayusculas, opcionales `.disabled`).
 3. V14 (catalogo de modpacks en la UI) - el 70% de las piezas ya existe.
-4. V18 (P3): token de tel�fono rotable por dispositivo + aviso de red de confianza / HTTPS autofirmado.
-5. Procesar informes de @arsenal y @cazador cuando terminen; relanzarlos si se cortan.
+4. V18 (P3): token de telIfono rotable por dispositivo + aviso de red de confianza / HTTPS autofirmado.
+5. Verificar `gh`, documentar `ruff`, actualizar `ARSENAL.md`; relanzar agentes si se cortan.

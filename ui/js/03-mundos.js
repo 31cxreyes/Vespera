@@ -72,8 +72,22 @@ function pintarMundos() {
   });
 }
 
+let modsInstancia = "";
+
 async function cargarMods() {
-  if (!S.activa) { S.mods = []; pintarMods(); return; }
+  if (!S.activa) {
+    S.mods = [];
+    S.actualizacionesMods = [];
+    S.fijadosMods = [];
+    modsInstancia = "";
+    pintarMods();
+    return;
+  }
+  if (modsInstancia !== S.activa.id) {
+    modsInstancia = S.activa.id;
+    S.actualizacionesMods = [];
+    S.fijadosMods = [];
+  }
   try {
     const d = await pedir(`/api/mods?instancia=${encodeURIComponent(S.activa.id)}`);
     S.mods = d.mods || [];
@@ -84,6 +98,57 @@ async function cargarMods() {
   pintarMods();
 }
 
+function pintarActualizacionesMods() {
+  const caja = $("lista-mods-actualizaciones");
+  const cabeza = $("mods-actualizaciones-cabeza");
+  if (!caja || !cabeza) return;
+  caja.innerHTML = "";
+  const lista = S.actualizacionesMods || [];
+  if (!S.activa || !lista.length) {
+    cabeza.classList.add("oculto");
+    return;
+  }
+  const fijados = (S.fijadosMods || []).length;
+  $("mods-actualizaciones-cuenta").textContent =
+    `${lista.length} actualizacion${lista.length === 1 ? "" : "es"}${fijados ? ` · ${fijados} fijado${fijados === 1 ? "" : "s"}` : ""}`;
+  cabeza.classList.remove("oculto");
+  lista.forEach((a) => {
+    const t = document.createElement("div");
+    t.className = "tarjeta";
+    t.innerHTML = `
+      <div>
+        <div class="tarjeta-nombre">${esc(a.titulo)}</div>
+        <div class="tarjeta-meta">${esc(a.version_actual || "sin versión")} → ${esc(a.version_nueva || "nueva")}${a.archivo_nuevo ? " · " + esc(a.archivo_nuevo) : ""}</div>
+      </div>
+      <div class="tarjeta-acciones">
+        <button data-a="actualizar">Actualizar</button>
+      </div>`;
+    t.querySelector("[data-a=actualizar]").addEventListener("click", () => actualizarMod(a));
+    caja.appendChild(t);
+  });
+}
+
+async function cargarActualizacionesMods() {
+  if (!S.activa) { aviso("elegí una instancia", true); return; }
+  const boton = $("mods-actualizaciones");
+  if (boton) boton.disabled = true;
+  if ($("mods-estado")) $("mods-estado").textContent = "buscando actualizaciones en Modrinth...";
+  try {
+    const d = await pedir(`/api/mods/actualizaciones?instancia=${encodeURIComponent(S.activa.id)}`);
+    if (!d.ok) {
+      aviso(String(d.motivo || "no se pudieron buscar actualizaciones"), true);
+      return;
+    }
+    S.actualizacionesMods = d.actualizaciones || [];
+    S.fijadosMods = d.fijados || [];
+    pintarActualizacionesMods();
+    const n = S.actualizacionesMods.length;
+    const fij = S.fijadosMods.length;
+    aviso(n ? `${n} mod${n === 1 ? "" : "s"} con actualización${fij ? ` · ${fij} fijado${fij === 1 ? "" : "s"}` : ""}` : "todos los mods están al día");
+  } catch (e) { aviso(String(e.message), true); }
+  finally { if (boton) boton.disabled = false; }
+}
+
 function pintarMods() {
   const caja = $("lista-mods");
   const estado = $("mods-estado");
@@ -92,13 +157,14 @@ function pintarMods() {
   if (!S.activa) {
     $("mods-cuenta").textContent = "Mods";
     estado.textContent = "elegí una instancia para ver sus mods.";
+    pintarActualizacionesMods();
     return;
   }
   const cargador = String(S.activa.cargador || "vanilla").toLowerCase();
   $("mods-cuenta").textContent = `${S.mods.length} mods`;
   if (cargador === "vanilla") {
     estado.textContent = "esta instancia es Vanilla. Creá una con Fabric, Forge, NeoForge o Quilt para usar mods.";
-  } else if (!estado.textContent || estado.textContent.startsWith("esta instancia")) {
+  } else if (!estado.textContent || estado.textContent.startsWith("esta instancia") || estado.textContent.startsWith("buscando actualizaciones")) {
     estado.textContent = `${S.activa.mc || S.activa.version} · ${NOMBRE_CARGADOR[cargador] || cargador} · búsqueda filtrada por versión y cargador`;
   }
   if (!S.mods.length) {
@@ -110,13 +176,18 @@ function pintarMods() {
   S.mods.forEach((m) => {
     const t = document.createElement("div");
     t.className = "tarjeta";
+    const deModrinth = m.origen === "modrinth" && m.id;
+    const extra = `${m.pin ? " · fijado" : ""}${m.historial ? ` · ${m.historial} versión${m.historial === 1 ? "" : "es"} anterior${m.historial === 1 ? "" : "es"}` : ""}`;
     t.innerHTML = `
       <div>
         <div class="tarjeta-nombre">${esc(m.titulo)}${m.activo ? "" : " · apagado"}</div>
-        <div class="tarjeta-meta">${esc(m.archivo)}${m.version ? " · " + esc(m.version) : ""}</div>
+        <div class="tarjeta-meta">${esc(m.archivo)}${m.version ? " · " + esc(m.version) : ""}${esc(extra)}</div>
       </div>
       <div class="tarjeta-acciones">
         <button data-a="toggle">${m.activo ? "Apagar" : "Prender"}</button>
+        ${deModrinth ? `<button data-a="pin">${m.pin ? "Soltar" : "Fijar"}</button>` : ""}
+        ${deModrinth ? `<button data-a="actualizar">Actualizar</button>` : ""}
+        ${m.historial ? `<button data-a="volver">Volver</button>` : ""}
         <button data-a="quitar" class="peligro">Quitar</button>
       </div>`;
     t.querySelector("[data-a=toggle]").addEventListener("click", async () => {
@@ -125,6 +196,28 @@ function pintarMods() {
         await cargarMods();
       } catch (e) { aviso(String(e.message), true); }
     });
+    const bPin = t.querySelector("[data-a=pin]");
+    if (bPin) {
+      bPin.title = m.pin ? "Permitir que se actualice de nuevo" : "No actualizar automáticamente";
+      bPin.addEventListener("click", async () => {
+        try {
+          await enviar("/api/mods/fijar", { instancia: S.activa.id, archivo: m.archivo, fijado: !m.pin });
+          await cargarMods();
+          if (S.actualizacionesMods.length) await cargarActualizacionesMods();
+        } catch (e) { aviso(String(e.message), true); }
+      });
+    }
+    const bAct = t.querySelector("[data-a=actualizar]");
+    if (bAct) {
+      bAct.addEventListener("click", () => actualizarMod({
+        archivo: m.archivo, titulo: m.titulo, version_nueva: "última", archivo_nuevo: "",
+      }));
+    }
+    const bVolver = t.querySelector("[data-a=volver]");
+    if (bVolver) {
+      bVolver.title = "Volver a la versión anterior";
+      bVolver.addEventListener("click", () => volverVersionMod(m));
+    }
     t.querySelector("[data-a=quitar]").addEventListener("click", async () => {
       if (!confirm(`¿Quitar ${m.titulo}?`)) return;
       try {
@@ -134,7 +227,55 @@ function pintarMods() {
     });
     caja.appendChild(t);
   });
+  pintarActualizacionesMods();
   pintarBusquedaMods();
+}
+
+async function esperarMods(etiqueta) {
+  for (let paso = 0; paso < 180; paso += 1) {
+    await new Promise((listo) => setTimeout(listo, 1000));
+    const d = await pedir(`/api/mods?instancia=${encodeURIComponent(S.activa.id)}`);
+    const fase = d.fase || {};
+    if (fase.fase === "instalando") {
+      $("mods-estado").textContent = fase.detalle || "instalando";
+      pintarEstadoTira(fase);
+    }
+    if (fase.fase === "listo") {
+      aviso(`listo · ${fase.detalle || etiqueta}`);
+      await cargarMods();
+      pintarEstadoTira();
+      return true;
+    }
+    if (fase.fase === "error") {
+      aviso(String(fase.detalle), true);
+      pintarEstadoTira();
+      return false;
+    }
+  }
+  aviso("la instalación tarda demasiado", true);
+  return false;
+}
+
+async function actualizarMod(m) {
+  if (!S.activa || !m || !m.archivo) return;
+  try {
+    const cuerpo = { instancia: S.activa.id, archivo: m.archivo };
+    if (m.version_id_nueva) cuerpo.version_id = m.version_id_nueva;
+    await enviar("/api/mods/actualizar", cuerpo);
+    aviso(`actualizando ${m.titulo}${m.version_nueva ? " a " + m.version_nueva : ""}`);
+    pintarEstadoTira({ fase: "descargando", detalle: m.titulo || m.archivo });
+    if (await esperarMods(m.titulo || m.archivo)) await cargarActualizacionesMods();
+  } catch (e) { aviso(String(e.message), true); }
+}
+
+async function volverVersionMod(m) {
+  if (!S.activa || !m || !m.archivo) return;
+  if (!confirm(`¿Volver ${m.titulo} a la versión anterior?`)) return;
+  try {
+    await enviar("/api/mods/rollback", { instancia: S.activa.id, archivo: m.archivo });
+    aviso(`volviendo ${m.titulo} a la versión anterior`);
+    if (await esperarMods(m.titulo || m.archivo)) await cargarActualizacionesMods();
+  } catch (e) { aviso(String(e.message), true); }
 }
 
 function pintarBusquedaMods() {

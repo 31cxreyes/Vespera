@@ -9,12 +9,15 @@ from __future__ import annotations
 
 import json
 import re
+import shutil
 from pathlib import Path
 
 from . import modrinth
 
 MANIFIESTO = "vespera-mods.json"
-_NOMBRE_OK = re.compile(r"^[\w.\- ()\[\]]+\.jar(?:\.disabled)?$", re.IGNORECASE)
+CARPETA_ROLLBACK = ".vespera-rollback"
+MAX_HISTORIAL = 5
+_NOMBRE_OK = re.compile(r"^[\w.\-+ ()\[\],]+\.jar(?:\.disabled)?$", re.IGNORECASE)
 
 
 class FalloMods(Exception):
@@ -95,6 +98,8 @@ def listar(juego: Path) -> list[dict]:
             "activo": activo,
             "bytes": ruta.stat().st_size,
             "origen": extra.get("origen") or "local",
+            "pin": bool(extra.get("pin")),
+            "historial": len(extra.get("historial") or []),
         })
     return salida
 
@@ -203,3 +208,293 @@ def instalar(juego: Path, slug: str, mc: str, cargador: str, decir=None) -> dict
 
 def buscar(consulta: str, mc: str, cargador: str, limite: int = 20) -> list[dict]:
     return modrinth.buscar(consulta, juego=mc, cargador=cargador, limite=limite, tipo="mod")
+
+
+def _clave_registro(nombre: str) -> str:
+    base = str(nombre or "")
+    if base.lower().endswith(".disabled"):
+        base = base[: -len(".disabled")]
+    return base
+
+
+def _registro_para(datos: dict, archivo: str) -> dict | None:
+    clave = _clave_registro(archivo)
+    for m in datos.get("mods", []):
+        if isinstance(m, dict) and _clave_registro(str(m.get("archivo", ""))) == clave:
+            return m
+    return None
+
+
+def _item_por_archivo(juego: Path, archivo: str) -> dict:
+    clave = _clave_registro(_seguro(archivo))
+    for m in listar(juego):
+        if _clave_registro(m["archivo"]) == clave:
+            return m
+    raise FalloMods(f"no esta el mod {archivo}")
+
+
+def _version_resuelta(mod: dict, version_id: str | None, mc: str, cargador: str) -> dict:
+    if version_id:
+        try:
+            return modrinth.version_por_id(version_id)
+        except modrinth.FalloModrinth as fallo:
+            raise FalloMods(f"no se pudo consultar esa version: {fallo}") from fallo
+    if not mc or not cargador or cargador == "vanilla":
+        raise FalloMods("la instancia no tiene version o cargador para buscar actualizaciones")
+    try:
+        lista = modrinth.versiones(mod["id"], mc, cargador)
+    except modrinth.FalloModrinth as fallo:
+        raise FalloMods(f"no se pudo consultar Modrinth: {fallo}") from fallo
+    elegida = modrinth.elegir(lista)
+    if not elegida:
+        raise FalloMods(f"{mod['titulo']} no tiene versiones para {mc} {cargador}")
+    return elegida
+
+
+def _nombre_rollback(archivo: str, version_id: str) -> str:
+    base = _clave_registro(archivo)
+    if base.lower().endswith(".jar"):
+        base = base[: -4]
+    limpio = re.sub(r"[^\w.\-]+", "_", base)[:80] or "mod"
+    sello = re.sub(r"[^\w.\-]+", "_", str(version_id or "anterior"))[:40]
+    return f"{limpio}__{sello}.jar"
+
+
+def fijar(juego: Path, archivo: str, fijado: bool = True) -> dict:
+    """Fija un mod de Modrinth a su version actual: no se actualiza hasta soltarlo."""
+    juego = Path(juego)
+    item = _item_por_archivo(juego, archivo)
+    datos = _leer_manifiesto(juego)
+    reg = _registro_para(datos, item["archivo"])
+    if reg is None or not reg.get("id") or reg.get("origen") != "modrinth":
+        raise FalloMods("solo los mods instalados desde Modrinth se pueden fijar")
+    reg["pin"] = bool(fijado)
+    _guardar_manifiesto(juego, datos)
+    return {"archivo": item["archivo"], "pin": bool(fijado), "version_id": reg.get("version_id", "")}
+
+
+def buscar_actualizaciones(juego: Path, mc: str, cargador: str, decir=None) -> dict:
+    """Compara cada mod de Modrinth con la ultima version compatible.
+
+    Los mods fijados (pin) se informan aparte y nunca se actualizan solos.
+    """
+    say = decir or (lambda *a, **k: None)
+    juego = Path(juego)
+    mc = str(mc or "").strip()
+    cargador = str(cargador or "").strip().lower()
+    datos = _leer_manifiesto(juego)
+    actualizaciones: list[dict] = []
+    fijados: list[str] = []
+    revisados = 0
+    for m in listar(juego):
+        if not m.get("id") or m.get("origen") != "modrinth":
+            continue
+        revisados += 1
+        reg = _registro_para(datos, m["archivo"])
+        if reg and reg.get("pin"):
+            fijados.append(m["archivo"])
+            continue
+        if not mc or not cargador or cargador == "vanilla":
+            continue
+        say("consultando", m["titulo"])
+        try:
+            lista = modrinth.versiones(m["id"], mc, cargador)
+        except modrinth.FalloModrinth:
+            continue
+        nueva = modrinth.elegir(lista)
+        if not nueva:
+            continue
+        id_nuevo = str(nueva.get("id") or "")
+        numero_nuevo = str(nueva.get("version_number") or "")
+        if id_nuevo and id_nuevo == m.get("version_id"):
+            continue
+        if not id_nuevo and numero_nuevo == m.get("version"):
+            continue
+        try:
+            archivo = modrinth.archivo(nueva)
+        except modrinth.FalloModrinth:
+            continue
+        actualizaciones.append({
+            "archivo": m["archivo"],
+            "id": m["id"],
+            "slug": m.get("slug") or "",
+            "titulo": m["titulo"],
+            "version_actual": m.get("version") or "",
+            "version_nueva": numero_nuevo,
+            "version_id_actual": m.get("version_id") or "",
+            "version_id_nueva": id_nuevo,
+            "archivo_nuevo": Path(str(archivo.get("filename") or "mod.jar")).name,
+        })
+    return {"actualizaciones": actualizaciones, "fijados": fijados, "revisados": revisados}
+
+
+def _copiar_a_rollback(juego: Path, ruta: Path, version_id: str) -> dict | None:
+    """Guarda una copia del jar actual para poder volver atras."""
+    try:
+        texto = ruta.read_bytes()
+    except OSError:
+        return None
+    carpeta_rb = carpeta(juego) / CARPETA_ROLLBACK
+    carpeta_rb.mkdir(parents=True, exist_ok=True)
+    copia = _nombre_rollback(ruta.name, version_id or "anterior")
+    destino = carpeta_rb / copia
+    try:
+        destino.write_bytes(texto)
+    except OSError:
+        return None
+    return {"copia": copia, "bytes": len(texto)}
+
+
+def actualizar(juego: Path, archivo: str, mc: str, cargador: str,
+               version_id: str | None = None, decir=None) -> dict:
+    """Actualiza un mod de Modrinth a la ultima version (o a una version_id).
+
+    Antes de reemplazar el jar guarda una copia del anterior en
+    mods/.vespera-rollback y apunta la version vieja en el manifiesto.
+    """
+    say = decir or (lambda *a, **k: None)
+    juego = Path(juego)
+    item = _item_por_archivo(juego, archivo)
+    datos = _leer_manifiesto(juego)
+    reg = _registro_para(datos, item["archivo"])
+    if reg is None or not reg.get("id") or reg.get("origen") != "modrinth":
+        raise FalloMods("solo los mods instalados desde Modrinth se pueden actualizar")
+    if reg.get("pin"):
+        raise FalloMods(f"{item['titulo']} esta fijado: soltalo antes de actualizar")
+    nueva = _version_resuelta(item, version_id, mc, cargador)
+    id_nuevo = str(nueva.get("id") or "")
+    numero_nuevo = str(nueva.get("version_number") or "")
+    if id_nuevo and id_nuevo == str(reg.get("version_id") or ""):
+        return {"actualizado": False, "motivo": "ya esta en la ultima version",
+                "version": reg.get("version", "")}
+    archivo_nuevo = modrinth.archivo(nueva)
+    nombre = Path(str(archivo_nuevo.get("filename") or "mod.jar")).name
+    if not nombre.lower().endswith(".jar"):
+        raise FalloMods("la version nueva no trae un .jar")
+    nombre = _seguro(nombre)
+    esperado = (archivo_nuevo.get("hashes") or {}).get("sha512")
+    ruta_vieja = _ruta_mod(juego, item["archivo"])
+    activo = not ruta_vieja.name.lower().endswith(".disabled")
+    carpeta_mods = carpeta(juego)
+    destino = carpeta_mods / (nombre if activo else f"{nombre}.disabled")
+
+    historial = [h for h in (reg.get("historial") or []) if isinstance(h, dict)]
+    copia = _copiar_a_rollback(juego, ruta_vieja, str(reg.get("version_id") or "anterior"))
+    if copia:
+        historial.append({
+            "version": reg.get("version", ""),
+            "version_id": reg.get("version_id", ""),
+            "archivo": _clave_registro(ruta_vieja.name),
+            "sha512": reg.get("sha512", ""),
+            "copia": copia["copia"],
+        })
+        historial = historial[-MAX_HISTORIAL:]
+
+    say("descargando", item["titulo"])
+    temporal = carpeta_mods / (nombre + ".nuevo")
+    modrinth.descargar(str(archivo_nuevo["url"]), temporal, esperado)
+    if not activo:
+        temporal.replace(destino)
+        if ruta_vieja != destino and ruta_vieja.exists():
+            ruta_vieja.unlink()
+    else:
+        if ruta_vieja != destino and ruta_vieja.exists():
+            ruta_vieja.unlink()
+        temporal.replace(destino)
+        apagado = carpeta_mods / f"{destino.name}.disabled"
+        if apagado != destino and apagado.exists():
+            apagado.unlink()
+
+    registro = {
+        "id": reg.get("id", ""),
+        "slug": reg.get("slug", ""),
+        "titulo": reg.get("titulo") or item["titulo"],
+        "version": numero_nuevo,
+        "version_id": id_nuevo,
+        "archivo": nombre,
+        "sha512": esperado or "",
+        "origen": "modrinth",
+        "activo": True,
+        "pin": False,
+        "historial": historial,
+    }
+    datos["mods"] = [m for m in datos.get("mods", [])
+                     if not (isinstance(m, dict)
+                             and _clave_registro(str(m.get("archivo", ""))) == _clave_registro(item["archivo"]))]
+    datos["mods"].append(registro)
+    _guardar_manifiesto(juego, datos)
+    return {"actualizado": True, "anterior": reg.get("version", ""),
+            "version": numero_nuevo, "version_id": id_nuevo, "archivo": destino.name}
+
+
+def rollback(juego: Path, archivo: str, version_id: str | None = None,
+             decir=None) -> dict:
+    """Vuelve a una version anterior guardada en el historial del mod."""
+    say = decir or (lambda *a, **k: None)
+    juego = Path(juego)
+    item = _item_por_archivo(juego, archivo)
+    datos = _leer_manifiesto(juego)
+    reg = _registro_para(datos, item["archivo"])
+    if reg is None:
+        raise FalloMods("este mod no tiene historial de versiones")
+    historial = [h for h in (reg.get("historial") or []) if isinstance(h, dict)]
+    if not historial:
+        raise FalloMods("no hay version anterior para volver")
+    indice = len(historial) - 1
+    if version_id:
+        encontrado = [i for i, h in enumerate(historial)
+                      if str(h.get("version_id") or "") == version_id]
+        if not encontrado:
+            raise FalloMods("esa version no esta en el historial")
+        indice = encontrado[-1]
+    anterior = historial[indice]
+    ruta_actual = _ruta_mod(juego, item["archivo"])
+    activo = not ruta_actual.name.lower().endswith(".disabled")
+    nombre = _seguro(str(anterior.get("archivo") or item["archivo"]))
+    carpeta_mods = carpeta(juego)
+    destino = carpeta_mods / (nombre if activo else f"{nombre}.disabled")
+    temporal = carpeta_mods / (nombre + ".volviendo")
+
+    say("restaurando", item["titulo"])
+    copia = None
+    if anterior.get("copia"):
+        candidata = carpeta_mods / CARPETA_ROLLBACK / Path(str(anterior["copia"])).name
+        if candidata.is_file():
+            copia = candidata
+    if copia is not None:
+        sha = str(anterior.get("sha512") or "").strip().lower()
+        if sha and modrinth.sha512(copia) != sha:
+            copia = None
+    if copia is not None:
+        shutil.copyfile(copia, temporal)
+    else:
+        id_viejo = str(anterior.get("version_id") or "")
+        if not id_viejo:
+            raise FalloMods("no se puede recuperar la version anterior")
+        try:
+            vieja = modrinth.version_por_id(id_viejo)
+        except modrinth.FalloModrinth as fallo:
+            raise FalloMods(f"no se pudo consultar la version anterior: {fallo}") from fallo
+        archivo_viejo = modrinth.archivo(vieja)
+        sha = (archivo_viejo.get("hashes") or {}).get("sha512")
+        modrinth.descargar(str(archivo_viejo["url"]), temporal, sha)
+        anterior["sha512"] = sha or anterior.get("sha512", "")
+
+    if ruta_actual != destino and ruta_actual.exists():
+        ruta_actual.unlink()
+    temporal.replace(destino)
+    if not activo:
+        otro = carpeta_mods / nombre
+        if otro.exists() and otro != destino:
+            otro.unlink()
+
+    nuevo_historial = [h for i, h in enumerate(historial) if i != indice]
+    reg["version"] = str(anterior.get("version") or "")
+    reg["version_id"] = str(anterior.get("version_id") or "")
+    reg["archivo"] = nombre
+    reg["sha512"] = anterior.get("sha512", "")
+    reg["historial"] = nuevo_historial
+    _guardar_manifiesto(juego, datos)
+    return {"restaurado": True, "version": reg["version"],
+            "version_id": reg["version_id"], "archivo": destino.name,
+            "historial": len(nuevo_historial)}

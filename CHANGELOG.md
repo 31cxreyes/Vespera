@@ -8,6 +8,16 @@ de GitHub y muestra estas mismas notas con `Ver cambios`.
 
 ### Agregado
 
+- **Actualizaciones, pin y rollback de mods (V15)**: `mods.buscar_actualizaciones()`
+  consulta Modrinth por cada mod instalado desde ahí y respeta los fijados;
+  `mods.actualizar()` baja la última versión compatible (o una `version_id`),
+  guarda una copia del jar anterior en `mods/.vespera-rollback` y anota hasta
+  5 versiones en el historial del manifiesto; `mods.rollback()` vuelve a la
+  anterior usando la copia local (verificando SHA-512) o el CDN si no está.
+  `mods.fijar()` marca/desmarca el pin. Endpoints `GET /api/mods/actualizaciones`,
+  `POST /api/mods/fijar`, `/api/mods/actualizar` y `/api/mods/rollback`.
+  La pestaña Mods muestra botón **Buscar actualizaciones**, tarjetas de
+  actualización y acciones **Fijar/Soltar**, **Actualizar** y **Volver**.
 - **RAM recomendada por versión y cargador**: `ram_recomendada()` calcula una
   sugerencia según el peso de la versión de Minecraft y el cargador (Fabric,
   Quilt, Forge, NeoForge o Vanilla). Ajustes y el asistente muestran la pista

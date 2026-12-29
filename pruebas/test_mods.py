@@ -386,6 +386,139 @@ class ExportarMrpack(unittest.TestCase):
         self.assertNotIn("overrides/config/vespera-mods.json", nombres)
 
 
+class PinActualizarRollback(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.juego = Path(self.tmp.name) / "juego"
+        self.juego.mkdir()
+        carpeta = mods.carpeta(self.juego)
+        self.viejo = b"jar-v1"
+        (carpeta / "sodium.jar").write_bytes(self.viejo)
+        self.sha_viejo = modrinth.sha512(carpeta / "sodium.jar")
+        mods._guardar_manifiesto(self.juego, {"mods": [{
+            "id": "AANobbMI", "slug": "sodium", "titulo": "Sodium",
+            "version": "0.5.0", "version_id": "v1", "archivo": "sodium.jar",
+            "sha512": self.sha_viejo, "origen": "modrinth", "activo": True,
+        }]})
+        self.v2 = {
+            "id": "v2", "version_number": "0.6.0",
+            "files": [{
+                "primary": True, "filename": "sodium-0.6.0+mc1.21.1.jar",
+                "url": "https://cdn.modrinth.com/data/AANobbMI/versions/v2/sodium.jar",
+                "hashes": {"sha512": "b" * 128},
+            }],
+        }
+        self.v1 = {
+            "id": "v1", "version_number": "0.5.0",
+            "files": [{
+                "primary": True, "filename": "sodium-0.5.0.jar",
+                "url": "https://cdn.modrinth.com/data/AANobbMI/versions/v1/sodium.jar",
+                "hashes": {"sha512": self.sha_viejo},
+            }],
+        }
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def _descargar_falso(self, url, destino, esperado=None, limite=120.0):
+        Path(destino).parent.mkdir(parents=True, exist_ok=True)
+        if url.endswith("/v2/sodium.jar"):
+            Path(destino).write_bytes(b"jar-v2")
+        else:
+            Path(destino).write_bytes(self.viejo)
+
+    def test_listar_expone_pin_e_historial(self):
+        item = mods.listar(self.juego)[0]
+        self.assertFalse(item["pin"])
+        self.assertEqual(item["historial"], 0)
+
+    def test_buscar_actualizaciones_detecta_y_respeta_pin(self):
+        with mock.patch.object(modrinth, "versiones", return_value=[self.v2, self.v1]) as vs:
+            info = mods.buscar_actualizaciones(self.juego, "1.21.1", "fabric")
+        self.assertEqual(info["revisados"], 1)
+        self.assertEqual(len(info["actualizaciones"]), 1)
+        a = info["actualizaciones"][0]
+        self.assertEqual(a["version_actual"], "0.5.0")
+        self.assertEqual(a["version_nueva"], "0.6.0")
+        self.assertEqual(a["version_id_nueva"], "v2")
+        self.assertEqual(a["archivo_nuevo"], "sodium-0.6.0+mc1.21.1.jar")
+        self.assertEqual(info["fijados"], [])
+        mods.fijar(self.juego, "sodium.jar", True)
+        with mock.patch.object(modrinth, "versiones", return_value=[self.v2, self.v1]):
+            info = mods.buscar_actualizaciones(self.juego, "1.21.1", "fabric")
+        self.assertEqual(info["actualizaciones"], [])
+        self.assertEqual(info["fijados"], ["sodium.jar"])
+        with self.assertRaises(mods.FalloMods):
+            mods.actualizar(self.juego, "sodium.jar", "1.21.1", "fabric")
+
+    def test_actualizar_y_volver_sin_red(self):
+        with mock.patch.object(modrinth, "versiones", return_value=[self.v2]), \
+                mock.patch.object(modrinth, "descargar", side_effect=self._descargar_falso) as desc:
+            r = mods.actualizar(self.juego, "sodium.jar", "1.21.1", "fabric")
+        self.assertTrue(r["actualizado"])
+        self.assertEqual(r["version"], "0.6.0")
+        self.assertEqual(r["archivo"], "sodium-0.6.0+mc1.21.1.jar")
+        desc.assert_called_once()
+        juego_mods = mods.carpeta(self.juego)
+        self.assertFalse((juego_mods / "sodium.jar").exists())
+        self.assertEqual((juego_mods / "sodium-0.6.0+mc1.21.1.jar").read_bytes(), b"jar-v2")
+        item = mods.listar(self.juego)[0]
+        self.assertEqual(item["version"], "0.6.0")
+        self.assertEqual(item["historial"], 1)
+        copias = list((juego_mods / mods.CARPETA_ROLLBACK).glob("*.jar"))
+        self.assertEqual(len(copias), 1)
+        self.assertEqual(copias[0].read_bytes(), self.viejo)
+        # mods.listar ignora la carpeta de rollback
+        self.assertEqual(len(mods.listar(self.juego)), 1)
+
+        # volver usa la copia local, sin tocar la red
+        with mock.patch.object(modrinth, "descargar", side_effect=AssertionError("no debe bajar")), \
+                mock.patch.object(modrinth, "version_por_id", side_effect=AssertionError("no debe consultar")):
+            r2 = mods.rollback(self.juego, "sodium-0.6.0+mc1.21.1.jar")
+        self.assertTrue(r2["restaurado"])
+        self.assertEqual(r2["version"], "0.5.0")
+        self.assertEqual(r2["archivo"], "sodium.jar")
+        self.assertEqual((juego_mods / "sodium.jar").read_bytes(), self.viejo)
+        self.assertFalse((juego_mods / "sodium-0.6.0+mc1.21.1.jar").exists())
+        self.assertEqual(mods.listar(self.juego)[0]["historial"], 0)
+
+    def test_actualizar_al_dia_no_baja_nada(self):
+        with mock.patch.object(modrinth, "versiones", return_value=[self.v1]), \
+                mock.patch.object(modrinth, "descargar", side_effect=AssertionError("no debe bajar")):
+            r = mods.actualizar(self.juego, "sodium.jar", "1.21.1", "fabric")
+        self.assertFalse(r["actualizado"])
+        self.assertEqual(mods.listar(self.juego)[0]["historial"], 0)
+
+    def test_rollback_sin_copia_baja_del_cdn(self):
+        datos = mods._leer_manifiesto(self.juego)
+        datos["mods"][0]["historial"] = [{
+            "version": "0.4.0", "version_id": "v0", "archivo": "sodium-0.4.0.jar",
+            "sha512": "c" * 128, "copia": "",
+        }]
+        mods._guardar_manifiesto(self.juego, datos)
+        with mock.patch.object(modrinth, "version_por_id", return_value=self.v2), \
+                mock.patch.object(modrinth, "descargar", side_effect=self._descargar_falso) as desc:
+            r = mods.rollback(self.juego, "sodium.jar")
+        self.assertTrue(r["restaurado"])
+        self.assertEqual(r["version"], "0.4.0")
+        self.assertTrue(desc.called)
+        self.assertTrue((mods.carpeta(self.juego) / "sodium-0.4.0.jar").is_file())
+
+    def test_rollback_con_copia_corrupta_se_rechaza(self):
+        datos = mods._leer_manifiesto(self.juego)
+        rb = mods.carpeta(self.juego) / mods.CARPETA_ROLLBACK
+        rb.mkdir(parents=True, exist_ok=True)
+        (rb / "sodium__v0.jar").write_bytes(b"alterado")
+        datos["mods"][0]["historial"] = [{
+            "version": "0.4.0", "version_id": "v0", "archivo": "sodium-0.4.0.jar",
+            "sha512": "c" * 128, "copia": "sodium__v0.jar",
+        }]
+        mods._guardar_manifiesto(self.juego, datos)
+        with mock.patch.object(modrinth, "version_por_id", side_effect=modrinth.FalloModrinth("sin red")):
+            with self.assertRaises(mods.FalloMods):
+                mods.rollback(self.juego, "sodium.jar")
+
+
 class UrlDescarga(unittest.TestCase):
     def test_permite_cdn_conocidos(self):
         for url in (

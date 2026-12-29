@@ -334,8 +334,12 @@ sincronizacion de versiones esta en `docs/PUBLICAR.md`.
 | POST | `/api/abrir` | abre carpeta de juego, mundos o mods |
 | GET | `/api/mods?instancia=` | mods instalados |
 | GET | `/api/mods/buscar?instancia=&q=` | búsqueda Modrinth |
+| GET | `/api/mods/actualizaciones?instancia=` | compara los mods de Modrinth con la última versión; separa los fijados (pin) |
 | POST | `/api/mods/instalar` | instala un mod y dependencias |
 | POST | `/api/mods/activar` | prende o apaga un jar |
+| POST | `/api/mods/fijar` | fija o suelta un mod para que no se actualice |
+| POST | `/api/mods/actualizar` | actualiza en segundo plano y guarda copia en `mods/.vespera-rollback` |
+| POST | `/api/mods/rollback` | vuelve a la versión anterior (copia local con SHA-512 o CDN) |
 | POST | `/api/mods/quitar` | borra un jar |
 | POST | `/api/modpacks/importar` | crea instancia desde .mrpack o zip |
 | POST | `/api/instancias/duplicar` | copia una instancia |

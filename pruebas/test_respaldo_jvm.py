@@ -360,6 +360,83 @@ class ApiRespaldosYJvm(unittest.TestCase):
         finally:
             self.servidor.instancias.borrar(ident)
 
+    def test_mods_pin_actualizar_rollback_por_api(self):
+        from nucleo import mods as modulos_mods, modrinth
+
+        nueva = self.servidor.instancias.crear("Prueba mods", "1.21.1", mc="1.21.1",
+                                                 cargador="fabric", cargador_version="0.16.9")
+        ident = nueva["id"]
+        try:
+            juego = self.servidor.instancias.juego(ident)
+            carpeta = modulos_mods.carpeta(juego)
+            (carpeta / "sodium.jar").write_bytes(b"jar-v1")
+            sha_v1 = modrinth.sha512(carpeta / "sodium.jar")
+            modulos_mods._guardar_manifiesto(juego, {"mods": [{
+                "id": "AANobbMI", "slug": "sodium", "titulo": "Sodium",
+                "version": "0.5.0", "version_id": "v1", "archivo": "sodium.jar",
+                "sha512": sha_v1, "origen": "modrinth", "activo": True,
+            }]})
+            v2 = {"id": "v2", "version_number": "0.6.0", "files": [{
+                "primary": True, "filename": "sodium-0.6.0.jar",
+                "url": "https://cdn.modrinth.com/data/AANobbMI/versions/v2/sodium.jar",
+                "hashes": {"sha512": "b" * 128},
+            }]}
+
+            def descargar_falso(url, destino, esperado=None, limite=120.0):
+                Path(destino).parent.mkdir(parents=True, exist_ok=True)
+                Path(destino).write_bytes(b"jar-v2")
+
+            with mock.patch.object(modrinth, "versiones", return_value=[v2]):
+                d = self._json(f"/api/mods/actualizaciones?instancia={ident}")
+            self.assertTrue(d["ok"])
+            self.assertEqual(len(d["actualizaciones"]), 1)
+            self.assertEqual(d["actualizaciones"][0]["version_nueva"], "0.6.0")
+
+            r = self._json("/api/mods/fijar", {"instancia": ident, "archivo": "sodium.jar", "fijado": True})
+            self.assertTrue(r["pin"])
+            with mock.patch.object(modrinth, "versiones", return_value=[v2]):
+                d = self._json(f"/api/mods/actualizaciones?instancia={ident}")
+            self.assertEqual(d["actualizaciones"], [])
+            self.assertEqual(d["fijados"], ["sodium.jar"])
+
+            self._json("/api/mods/fijar", {"instancia": ident, "archivo": "sodium.jar", "fijado": False})
+            parche_vid = mock.patch.object(modrinth, "version_por_id", return_value=v2)
+            parche_desc = mock.patch.object(modrinth, "descargar", side_effect=descargar_falso)
+            parche_vid.start()
+            parche_desc.start()
+            try:
+                r = self._json("/api/mods/actualizar", {
+                    "instancia": ident, "archivo": "sodium.jar", "version_id": "v2"})
+                self.assertTrue(r["ok"])
+                limite = time.time() + 20
+                while time.time() < limite:
+                    mods_ahora = self._json(f"/api/mods?instancia={ident}")["mods"]
+                    actual = mods_ahora[0]
+                    if actual["version"] == "0.6.0":
+                        break
+                    time.sleep(0.05)
+            finally:
+                parche_vid.stop()
+                parche_desc.stop()
+            self.assertEqual(actual["version"], "0.6.0")
+            self.assertEqual(actual["historial"], 1)
+            self.assertTrue((carpeta / "sodium-0.6.0.jar").is_file())
+
+            r = self._json("/api/mods/rollback", {"instancia": ident, "archivo": "sodium-0.6.0.jar"})
+            self.assertTrue(r["ok"])
+            limite = time.time() + 10
+            while time.time() < limite:
+                actual = self._json(f"/api/mods?instancia={ident}")["mods"][0]
+                if actual["version"] == "0.5.0":
+                    break
+                time.sleep(0.05)
+            self.assertEqual(actual["version"], "0.5.0")
+            self.assertEqual(actual["archivo"], "sodium.jar")
+            self.assertEqual((carpeta / "sodium.jar").read_bytes(), b"jar-v1")
+            self.assertFalse((carpeta / "sodium-0.6.0.jar").exists())
+        finally:
+            self.servidor.instancias.borrar(ident)
+
     def test_restaurar_nombre_invalido_da_error(self):
         nueva = self.servidor.instancias.crear("Prueba mala", "1.20.1", mc="1.20.1")
         try:

@@ -92,6 +92,7 @@ function conectarEventos() {
   });
 
   if ($("form-mods")) $("form-mods").addEventListener("submit", buscarMods);
+  if ($("mods-actualizaciones")) $("mods-actualizaciones").addEventListener("click", cargarActualizacionesMods);
   $("mods-carpeta").addEventListener("click", async () => {
     if (!S.activa) return;
     try {

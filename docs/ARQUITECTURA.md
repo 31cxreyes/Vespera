@@ -302,7 +302,7 @@ sincronizacion de versiones esta en `docs/PUBLICAR.md`.
 | POST | `/api/shaders` | prende/apaga y baja el pack si falta |
 | GET | `/api/gpu?instancia=` | placas detectadas, preferida y nivel actual |
 | POST | `/api/gpu` | escribe la preferencia (`gpu` vacío = automático) |
-| GET | `/api/log?instancia=&fuente=&lineas=` | cola del registro, solo lectura |
+| GET | `/api/log?instancia=&fuente=&lineas=` | cola del registro, solo lectura; incluye `diagnostico` y `causa` de `nucleo/crashes.py` |
 | GET | `/api/servidores?instancia=` | servidores guardados |
 | GET | `/api/servidor?host=&puerto=` | latido real |
 | POST | `/api/jugar` | prepara y arranca en un hilo |

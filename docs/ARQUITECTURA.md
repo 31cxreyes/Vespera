@@ -353,7 +353,7 @@ sincronizacion de versiones esta en `docs/PUBLICAR.md`.
 | GET | `/api/mods/buscar?instancia=&q=&fuente=` | búsqueda Modrinth (por defecto) o CurseForge con clave |
 | GET | `/api/curseforge/clave` | estado de la clave de CurseForge (nunca la devuelve) |
 | POST | `/api/curseforge/clave` | guarda o borra la clave de CurseForge |
-| GET | `/api/mods/actualizaciones?instancia=` | compara los mods de Modrinth con la última versión; separa los fijados (pin) |
+| GET | `/api/mods/actualizaciones?instancia=` | compara los mods de Modrinth con la última versión en un solo POST a `/v2/version_files/update` (cae a consulta por mod si falla); separa los fijados (pin) |
 | POST | `/api/mods/instalar` | instala un mod y dependencias (Modrinth o CurseForge con `origen`) |
 | POST | `/api/mods/activar` | prende o apaga un jar |
 | POST | `/api/mods/fijar` | fija o suelta un mod para que no se actualice |

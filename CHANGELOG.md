@@ -8,6 +8,11 @@ de GitHub y muestra estas mismas notas con `Ver cambios`.
 
 ### Agregado
 
+- **Actualizaciones de mods en lote (V20)**: `nucleo/modrinth.py` suma
+  `actualizaciones_en_lote`, que hace un solo `POST /v2/version_files/update`
+  con los SHA-512 de los jars actuales, el cargador y la version de Minecraft.
+  `mods.buscar_actualizaciones` lo usa primero y solo cae a la consulta por mod
+  si el lote falla o el hash no aparece; los mods fijados (pin) siguen aparte.
 - **Selector y busqueda de shaders en Ajustes (V16)**: el bloque Shaders suma
   un selector con los packs instalados (`GET /api/shaders`) y boton **Usar
   pack** (`POST /api/shaders` con `pack`), mas una busqueda en Modrinth

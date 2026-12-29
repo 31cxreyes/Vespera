@@ -91,6 +91,52 @@ def _json(url: str, limite: float = 30.0) -> dict | list:
     raise FalloModrinth(f"sin respuesta de Modrinth: {ultimo}")
 
 
+def _post_json(url: str, cuerpo: dict, limite: float = 30.0) -> dict | list:
+    datos = json.dumps(cuerpo).encode("utf-8")
+    peticion = urllib.request.Request(url, data=datos, headers={
+        "User-Agent": AGENTE,
+        "Accept": "application/json",
+        "Content-Type": "application/json",
+    }, method="POST")
+    ultimo: Exception | None = None
+    for intento in range(3):
+        try:
+            with urllib.request.urlopen(peticion, timeout=limite) as r:
+                return json.loads(r.read().decode("utf-8", "replace"))
+        except urllib.error.HTTPError as fallo:
+            if fallo.code in (400, 404, 422):
+                raise FalloModrinth(f"Modrinth rechazo la consulta ({fallo.code}): {url}") from fallo
+            ultimo = fallo
+        except (urllib.error.URLError, TimeoutError, OSError) as fallo:
+            ultimo = fallo
+        time.sleep(1.2 * (intento + 1))
+    raise FalloModrinth(f"sin respuesta de Modrinth: {ultimo}")
+
+
+def actualizaciones_en_lote(hashes: list[str], juego: str, cargador: str) -> dict[str, dict]:
+    """POST /v2/version_files/update: un solo pedido para varios mods.
+
+    Devuelve {sha512: version} solo para los hashes que tienen una version
+    compatible con ese juego y cargador. Un hash desconocido no es error.
+    """
+    validos = []
+    for h in hashes or []:
+        texto = str(h or "").strip().lower()
+        if len(texto) == 128 and texto not in validos:
+            validos.append(texto)
+    if not validos or not juego or not cargador or cargador == "vanilla":
+        return {}
+    datos = _post_json(f"{API}/version_files/update", {
+        "hashes": validos[:256],
+        "algorithm": "sha512",
+        "loaders": [cargador],
+        "game_versions": [juego],
+    })
+    if not isinstance(datos, dict):
+        return {}
+    return {str(k).lower(): v for k, v in datos.items() if isinstance(v, dict)}
+
+
 def buscar(consulta: str, juego: str = "", cargador: str = "",
            limite: int = 20, tipo: str = "mod") -> list[dict]:
     """Busqueda publica de Modrinth, filtrada por version y cargador."""

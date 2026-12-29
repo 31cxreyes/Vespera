@@ -13,7 +13,7 @@ Estados: idea, lista, en curso, en revision, hecha, descartada.
 | V8 | P2 | CurseForge: explorar API oficial para buscar e instalar mods y modpacks | Buscar e instalar un mod de CurseForge con clave opcional; si no hay clave, mensaje claro | hecha |
 | V9 | P2 | Analizador de crashes: leer latest.log/crash-report y sugerir causa probable | Endpoint que devuelve causas probables y sugerencia; recuadro en Registro | hecha |
 | V10 | P2 | Servidor local: soporte Quilt y gestor de backups del mundo del servidor | Crear servidor Quilt y respaldar/restaurar world con un boton | hecha |
-| V11 | P2 | Instalar `gh` y `oxlint` para CI local y lint de JS en `herramientas/` | `gh` autenticado y lint de los JS de `ui/` corriendo limpio | lista |
+| V11 | P2 | Instalar `gh` y `oxlint` para CI local y lint de JS en `herramientas/` | `gh` autenticado y lint de los JS de `ui/` corriendo limpio | en curso (`gh` 2.108.0 y `oxlint` 1.100.0 instalados; falta `gh auth login` de Verse y limpiar avisos `no-unused-vars`) |
 | V12 | P3 | Auto-verificacion del instalador al descargar (SHA-256 visible en la web y copiable) | El hash de la ficha coincide con el del release | lista |
 | V13 | P1 | Exportar instancia como `.mrpack` compatible | Round-trip con `modpacks.inspeccionar`, indice valido y boton en Ajustes | hecha |
 | V14 | P1 | Catalogo de modpacks en la UI: buscar en Modrinth e instalar packs en un clic (loader resuelto) | Buscar "modpack" filtrado por MC/cargador devuelve resultados e instalar crea instancia funcional | hecha |
@@ -22,9 +22,12 @@ Estados: idea, lista, en curso, en revision, hecha, descartada.
 | V17 | P3 | Compartir servidor local: manifiesto + codigo de invitacion y sincronizacion de mods/configs del cliente por LAN | "Compartir" genera codigo/manifiesto; "Unirse" en otra PC crea instancia y descarga mods con SHA-512 | hecha |
 | V18 | P3 | Token de telefono rotable por dispositivo + aviso de red de confianza / HTTPS | Rotar o revocar un dispositivo corta su cookie al instante sin afectar a los demas; hay aviso claro de red/HTTP | hecha (HTTP con aviso; HTTPS autofirmado queda como mejora futura) |
 | V19 | P1 | Endurecer import `.mrpack`: `formatVersion`/`game`, cargador unico, orden de capas, duplicados por mayusculas y opcionales `.disabled` | Pack con `client-overrides` pisa a `overrides`, duplicados se rechazan y opcional queda `.disabled` | hecha |
+| V20 | P2 | `POST /v2/version_files/update` en lote para buscar actualizaciones de mods | Una sola peticion con todos los SHA-512 de los mods no fijados; si falla, cae a la consulta por mod | hecha |
 
 ## Hechas en la ronda 2026-12-28
 
+- **V20**: `modrinth.actualizaciones_en_lote` (`POST /v2/version_files/update` con hash SHA-512 de cada jar, cargador y version de Minecraft) integrado en `mods.buscar_actualizaciones` con caida automatica a la consulta por mod; pruebas en `pruebas/test_mods.py`.
+- **V11 (en curso)**: `gh` 2.108.0 y `oxlint` 1.100.0 quedaron instalados y documentados en `docs/mejora/ARSENAL.md`; `npm.cmd`/`npx.cmd` verificados y `ruff` 0.17.8 anotado. Falta `gh auth login` (lo hace Verse) y limpiar los avisos `no-unused-vars` de `oxlint` para cerrar del todo.
 - **V8**: `nucleo/curseforge.py` con clave API opcional (entorno `VESPERA_CURSEFORGE_KEY`/`CURSEFORGE_API_KEY` o `datos/curseforge-key.txt`): busqueda filtrada por Minecraft y cargador, instalacion con dependencias obligatorias/incluidas, verificacion SHA-1/MD5 y allowlist de CDN, y descarga de archivos de manifiestos de modpacks de CurseForge cuando hay clave; sin clave avisa claro y no pide red. Endpoints `GET|POST /api/curseforge/clave` y `GET /api/mods/buscar?fuente=curseforge`; `POST /api/mods/instalar` acepta `origen: "curseforge"`; selector de fuente en Mods y campo de clave en Ajustes; pruebas en `pruebas/test_curseforge.py`.
 - **V17**: compartir servidor local por LAN en `nucleo/compartir.py`: manifiesto validado de `mods/` y `config/` sin credenciales, SHA-512 por archivo, URLs de Modrinth solo si coinciden con el hash local, codigo `VSP1-` comprimido con id/IP/puerto/clave (registro guarda solo SHA-256 de la clave), endpoints `GET /api/compartir/manifiesto|archivo` y `POST /api/servidores-locales/compartir|unirse`, instancia creada y revertida si falla la sincronizacion; UI en Servidor local para generar/copiar invitacion y unirse; pruebas en `pruebas/test_compartir.py`.
 - **V10**: servidor local Quilt con instalador oficial en `servidor_local._descargar_quilt`; respaldos del mundo (`respaldar_mundo`, `listar_respaldos`, `restaurar_mundo`) con poda a 5, `save-off`/`save-all` si esta vivo y restauracion validada; endpoints `/api/servidores-locales/respaldos|respaldar|restaurar`; UI en Servidor local con Quilt y tarjetas de respaldo; pruebas en `pruebas/test_servidor_local.py`.
@@ -53,13 +56,14 @@ Estados: idea, lista, en curso, en revision, hecha, descartada.
 - **Crashes/logs (V9)**: Crash-Assistant (referencia, all rights reserved) y mcla (AGPL, solo patron) inspiran 14 reglas clean-room: OOM heap, mods duplicados, conflicto Mixin `@Redirect`, Java 17 vs clase Java 21, jar corrupto, hs_err con driver, dependencia faltante, log sano sin falsos positivos. -> V9.
 - **Host/Origin**: confirmadas las brechas ya corregidas en `fcabdef`/`7b23cc6` (Origin de otro puerto local y split IPv6 con token); revisar `[::1]` en modo token con la nueva `_origen_valido`.
 
-## Informe de @arsenal (2026-12-28)
+## Informe de @arsenal (2026-12-29, V11)
 
-- Instalado `ruff 0.17.8` via `uv tool` en `~/.local/bin/ruff.exe` (no conectado aun a CI).
-- `gh` (GitHub CLI 2.108.0) instalacion winget iniciada, sin verificar; `oxlint` y `pwsh` 7 ausentes; `npm`/`npx` solo funcionan como `npm.cmd`/`npx.cmd` (ExecutionPolicy bloquea `.ps1`).
-- CI usa `shell: pwsh` pero la PC solo tiene PowerShell 5.1.
-- Recomendado: verificar `gh`, instalar `gitleaks` + `ripgrep`, `oxlint`, documentar `ruff` y actualizar `docs/mejora/ARSENAL.md`.
-- `revisar-publicacion.py` sigue siendo el control de secretos; no sustituye a `gitleaks`.
+- `gh` 2.108.0 confirmado en `C:\Program Files\GitHub CLI\gh.exe` (winget), sin sesion (`gh auth status` -> not logged in); requiere `gh auth login` de Verse.
+- `oxlint` 1.100.0 instalado global con `npm.cmd install -g oxlint`; corre como `& "$env:APPDATA\npm\oxlint.cmd" ui\js web\app.js`. Da avisos `no-unused-vars` (funciones de arranque de `ui/js/`, catch `e` sin usar, `wzRamSugerida` en `08-asistente.js`) y `prefer-string-starts-ends-with` en `web/app.js`; aun no corre limpio.
+- `npm.cmd`/`npx.cmd` 11.21.3 funcionan; los `.ps1` siguen bloqueados por ExecutionPolicy.
+- `ruff 0.17.8` en `~/.local/bin/ruff.exe`, con avisos preexistentes en `modpacks.py`, `servidor.py`, `mods.py`; no conectado a CI.
+- `ripgrep`, `7z` y `gitleaks` siguen ausentes. `revisar-publicacion.py` sigue siendo el control de secretos.
+- Actualizado `docs/mejora/ARSENAL.md`; pendiente enchufar `ruff` y `oxlint` a CI y limpiar avisos.
 
 ## Informe de @investigador (2026-12-28)
 
@@ -72,7 +76,7 @@ Fuentes verificadas: Modrinth App (changelogs 0.12.0, 0.17.1, 0.20.0, 0.23.0; no
 
 ## Siguiente ronda sugerida
 
-1. V20 (opcional): `POST /v2/version_files/update` en lote para buscar actualizaciones de mods.
-2. Selector de shaders en UI y HTTPS autofirmado (mejoras opcionales de V16/V18).
-3. V11 (verificar `gh`, `oxlint`, `gitleaks`, `ripgrep`) y actualizar `ARSENAL.md`; documentar `ruff`.
-4. HTTPS autofirmado para el telefono (mejora futura de V18); relanzar agentes si se cortan.
+1. Cerrar V11: limpiar avisos de `oxlint` en `ui/js/` y CI (nota: las funciones se llaman desde `index.html` por `onclick`, revisar antes de tocarlas); enchufar `ruff` y `oxlint` a `.github/workflows/`; `gh auth login` queda en manos de Verse.
+2. HTTPS autofirmado para el telefono (mejora futura de V18).
+3. Instalar `gitleaks` y `ripgrep` si Verse aprueba; mientras tanto sigue `revisar-publicacion.py`.
+4. Compilar el instalador solo si Verse quiere ver la UI nueva (shaders, CurseForge) en el `.exe`.

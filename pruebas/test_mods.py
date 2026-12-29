@@ -433,7 +433,8 @@ class PinActualizarRollback(unittest.TestCase):
         self.assertEqual(item["historial"], 0)
 
     def test_buscar_actualizaciones_detecta_y_respeta_pin(self):
-        with mock.patch.object(modrinth, "versiones", return_value=[self.v2, self.v1]) as vs:
+        with mock.patch.object(modrinth, "actualizaciones_en_lote", return_value={}), \
+                mock.patch.object(modrinth, "versiones", return_value=[self.v2, self.v1]) as vs:
             info = mods.buscar_actualizaciones(self.juego, "1.21.1", "fabric")
         self.assertEqual(info["revisados"], 1)
         self.assertEqual(len(info["actualizaciones"]), 1)
@@ -444,12 +445,30 @@ class PinActualizarRollback(unittest.TestCase):
         self.assertEqual(a["archivo_nuevo"], "sodium-0.6.0+mc1.21.1.jar")
         self.assertEqual(info["fijados"], [])
         mods.fijar(self.juego, "sodium.jar", True)
-        with mock.patch.object(modrinth, "versiones", return_value=[self.v2, self.v1]):
+        with mock.patch.object(modrinth, "actualizaciones_en_lote", return_value={}), \
+                mock.patch.object(modrinth, "versiones", return_value=[self.v2, self.v1]):
             info = mods.buscar_actualizaciones(self.juego, "1.21.1", "fabric")
         self.assertEqual(info["actualizaciones"], [])
         self.assertEqual(info["fijados"], ["sodium.jar"])
         with self.assertRaises(mods.FalloMods):
             mods.actualizar(self.juego, "sodium.jar", "1.21.1", "fabric")
+
+    def test_buscar_actualizaciones_usa_lote_sin_pedir_versiones(self):
+        with mock.patch.object(modrinth, "actualizaciones_en_lote",
+                               return_value={self.sha_viejo: self.v2}) as lote, \
+                mock.patch.object(modrinth, "versiones", side_effect=AssertionError("no debe pedir por mod")):
+            info = mods.buscar_actualizaciones(self.juego, "1.21.1", "fabric")
+        lote.assert_called_once_with([self.sha_viejo], "1.21.1", "fabric")
+        self.assertEqual(len(info["actualizaciones"]), 1)
+        self.assertEqual(info["actualizaciones"][0]["version_id_nueva"], "v2")
+
+    def test_buscar_actualizaciones_cae_a_por_mod_si_lote_falla(self):
+        with mock.patch.object(modrinth, "actualizaciones_en_lote",
+                               side_effect=modrinth.FalloModrinth("sin red")), \
+                mock.patch.object(modrinth, "versiones", return_value=[self.v2]) as vs:
+            info = mods.buscar_actualizaciones(self.juego, "1.21.1", "fabric")
+        self.assertTrue(vs.called)
+        self.assertEqual(len(info["actualizaciones"]), 1)
 
     def test_actualizar_y_volver_sin_red(self):
         with mock.patch.object(modrinth, "versiones", return_value=[self.v2]), \
@@ -825,6 +844,45 @@ class MrpackSeguro(unittest.TestCase):
                 z.writestr(malo, "x")
             with self.assertRaises(modpacks.FalloModpack, msg=malo):
                 modpacks.inspeccionar(ruta)
+
+
+class ActualizacionesEnLote(unittest.TestCase):
+    def test_post_agrupa_hashes_y_filtra_respuesta(self):
+        h1 = "a" * 128
+        visto = {}
+
+        class Respuesta:
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *a):
+                return False
+
+            def read(self):
+                return json.dumps({h1: {"id": "v2", "version_number": "2.0"}, "x": "no"}).encode()
+
+        def falso_urlopen(peticion, timeout=0):
+            visto["url"] = peticion.full_url
+            visto["metodo"] = peticion.get_method()
+            visto["cuerpo"] = json.loads(peticion.data.decode())
+            return Respuesta()
+
+        with mock.patch.object(modrinth.urllib.request, "urlopen", side_effect=falso_urlopen):
+            res = modrinth.actualizaciones_en_lote([h1.upper(), "corta", h1], "1.21.1", "fabric")
+        self.assertEqual(visto["url"], f"{modrinth.API}/version_files/update")
+        self.assertEqual(visto["metodo"], "POST")
+        self.assertEqual(visto["cuerpo"]["hashes"], [h1])
+        self.assertEqual(visto["cuerpo"]["algorithm"], "sha512")
+        self.assertEqual(visto["cuerpo"]["loaders"], ["fabric"])
+        self.assertEqual(visto["cuerpo"]["game_versions"], ["1.21.1"])
+        self.assertEqual(list(res), [h1])
+        self.assertEqual(res[h1]["id"], "v2")
+
+    def test_sin_hashes_validos_no_pide_red(self):
+        with mock.patch.object(modrinth.urllib.request, "urlopen",
+                               side_effect=AssertionError("no debe pedir red")):
+            self.assertEqual(modrinth.actualizaciones_en_lote([], "1.21.1", "fabric"), {})
+            self.assertEqual(modrinth.actualizaciones_en_lote(["x"], "1.21.1", "fabric"), {})
 
 
 if __name__ == "__main__":

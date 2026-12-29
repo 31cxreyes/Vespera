@@ -286,6 +286,8 @@ def buscar_actualizaciones(juego: Path, mc: str, cargador: str, decir=None) -> d
     actualizaciones: list[dict] = []
     fijados: list[str] = []
     revisados = 0
+    pendientes: list[tuple[dict, str]] = []
+    carpeta_mods = carpeta(juego)
     for m in listar(juego):
         if not m.get("id") or m.get("origen") != "modrinth":
             continue
@@ -296,12 +298,32 @@ def buscar_actualizaciones(juego: Path, mc: str, cargador: str, decir=None) -> d
             continue
         if not mc or not cargador or cargador == "vanilla":
             continue
-        say("consultando", m["titulo"])
+        huella = ""
+        ruta = carpeta_mods / m["archivo"]
         try:
-            lista = modrinth.versiones(m["id"], mc, cargador)
+            if ruta.is_file():
+                huella = modrinth.sha512(ruta)
+        except OSError:
+            huella = ""
+        if not huella:
+            huella = str((reg or {}).get("sha512") or "").strip().lower()
+        pendientes.append((m, huella))
+    lote: dict[str, dict] = {}
+    hashes = [h for _, h in pendientes if h]
+    if hashes:
+        try:
+            lote = modrinth.actualizaciones_en_lote(hashes, mc, cargador)
         except modrinth.FalloModrinth:
-            continue
-        nueva = modrinth.elegir(lista)
+            lote = {}
+    for m, huella in pendientes:
+        say("consultando", m["titulo"])
+        nueva = lote.get(huella) if huella else None
+        if nueva is None:
+            try:
+                lista = modrinth.versiones(m["id"], mc, cargador)
+            except modrinth.FalloModrinth:
+                continue
+            nueva = modrinth.elegir(lista)
         if not nueva:
             continue
         id_nuevo = str(nueva.get("id") or "")

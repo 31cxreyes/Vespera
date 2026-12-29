@@ -8,6 +8,21 @@ de GitHub y muestra estas mismas notas con `Ver cambios`.
 
 ### Agregado
 
+- **Compartir servidor local por LAN (V17)**: nuevo `nucleo/compartir.py`. La
+  vista Servidor local suma **Compartir por LAN**: arma un manifiesto con los
+  mods (activos y apagados) y `config/` del servidor, omitiendo archivos con
+  pinta de credenciales, lo guarda bajo una clave aleatoria (solo se almacena
+  su SHA-256) y entrega un codigo `VSP1-...` con id, IP, puerto y clave. Los
+  mods que existen en Modrinth se comparten por URL de su CDN solo si el
+  SHA-512 coincide con el jar local; el resto y los configs salen del backend
+  anfitrion. **Unirse a un servidor por LAN** lee el manifiesto, crea una
+  instancia con el mismo Minecraft/cargador, descarga cada archivo verificando
+  SHA-512 (con fallback a LAN si el CDN falla), registra los mods y agrega el
+  servidor a la lista; si algo falla, borra la instancia a medio crear.
+  Endpoints `GET /api/compartir/manifiesto`, `GET /api/compartir/archivo`,
+  `POST /api/servidores-locales/compartir` y
+  `POST /api/servidores-locales/unirse`; pruebas en
+  `pruebas/test_compartir.py`.
 - **Servidor local con Quilt y respaldos del mundo (V10)**: `nucleo/servidor_local.py`
   acepta `cargador="quilt"`: baja el `quilt-installer` oficial a `datos/cache` y
   corre `install server <mc> <loader> --install-dir --download-server` con el

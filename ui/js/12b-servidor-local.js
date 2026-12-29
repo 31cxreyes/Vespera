@@ -10,6 +10,7 @@ const SL = {
   props: {},
   propsAbiertas: false,
   respaldos: [],
+  invitacion: null,
 };
 
 const SL_ESTADOS = {
@@ -200,7 +201,10 @@ function seleccionarLocal(ident) {
   const cambio = SL.sel !== ident;
   SL.sel = ident;
   SL.propsAbiertas = false;
+  SL.invitacion = null;
   if ($("local-propiedades-pista")) $("local-propiedades-pista").textContent = "";
+  if ($("local-invitacion-caja")) $("local-invitacion-caja").classList.add("oculto");
+  if ($("local-invitacion-pista")) $("local-invitacion-pista").textContent = "";
   pintarPanelLocal(s, cambio);
   cargarLogLocal(true);
   cargarRespaldosLocal();
@@ -459,6 +463,53 @@ function refrescarRelojLocal() {
   }, 2600);
 }
 
+async function compartirServidorLocal() {
+  if (!SL.sel) return;
+  const boton = $("local-compartir");
+  const pista = $("local-invitacion-pista");
+  if (boton) boton.disabled = true;
+  if (pista) { pista.textContent = "armando manifiesto de mods y configs…"; pista.classList.remove("pista-error"); }
+  try {
+    const d = await enviar("/api/servidores-locales/compartir", { id: SL.sel });
+    SL.invitacion = d;
+    if ($("local-codigo")) $("local-codigo").value = d.codigo || "";
+    if ($("local-invitacion-caja")) $("local-invitacion-caja").classList.remove("oculto");
+    const r = d.resumen || {};
+    const texto = `invitación lista: ${r.mods || 0} mods, ${r.configs || 0} configs (${r.mb || 0} MB)`;
+    if (pista) pista.textContent = d.aviso ? `${texto}. ${d.aviso}` : `${texto}. Comparte el código VSP1- con quien se une.`;
+    if (d.aviso) slPista(d.aviso, true);
+  } catch (e) {
+    if (pista) { pista.textContent = String(e.message); pista.classList.add("pista-error"); }
+  } finally {
+    if (boton) boton.disabled = false;
+  }
+}
+
+async function unirseServidorLocal() {
+  const campo = $("local-unirse-codigo");
+  const pista = $("local-unirse-pista");
+  const boton = $("local-unirse");
+  const codigo = campo ? campo.value.trim() : "";
+  if (!codigo) {
+    if (pista) { pista.textContent = "pega primero el código VSP1- del anfitrión"; pista.classList.add("pista-error"); }
+    return;
+  }
+  if (boton) boton.disabled = true;
+  if (pista) { pista.textContent = "conectando con el anfitrión y bajando archivos…"; pista.classList.remove("pista-error"); }
+  try {
+    const d = await enviar("/api/servidores-locales/unirse", { codigo });
+    const r = d.resumen || {};
+    const s = d.servidor || {};
+    if (campo) campo.value = "";
+    if (typeof recargarInstancias === "function") await recargarInstancias();
+    if (pista) pista.textContent = `instancia "${d.instancia.nombre}" creada: ${r.mods || 0} mods, ${r.configs || 0} configs (${r.mb || 0} MB). Servidor ${s.direccion || ""} agregado a tu lista.`;
+  } catch (e) {
+    if (pista) { pista.textContent = String(e.message); pista.classList.add("pista-error"); }
+  } finally {
+    if (boton) boton.disabled = false;
+  }
+}
+
 async function abrirServidorLocal() {
   await cargarVersionesLocal();
   await cargarServidoresLocales();
@@ -490,6 +541,19 @@ function conectarServidorLocal() {
   al("local-e-ram", "input", (e) => { $("local-e-ram-valor").textContent = `${(e.target.value / 1024).toFixed(1)} GB`; });
   al("local-e-propiedades", "click", verPropiedadesLocal);
   al("local-respaldo-crear", "click", crearRespaldoLocal);
+  al("local-compartir", "click", compartirServidorLocal);
+  al("local-copiar-codigo", "click", async () => {
+    const texto = ($("local-codigo") && $("local-codigo").value) || "";
+    if (!texto) return;
+    try {
+      await navigator.clipboard.writeText(texto);
+      if ($("local-invitacion-pista")) $("local-invitacion-pista").textContent = "código copiado al portapapeles";
+    } catch {
+      if ($("local-codigo")) $("local-codigo").select();
+      if ($("local-invitacion-pista")) $("local-invitacion-pista").textContent = "selecciona y copia el código manualmente";
+    }
+  });
+  al("local-unirse", "click", unirseServidorLocal);
   al("local-log-refrescar", "click", () => cargarLogLocal(true));
   al("local-comando-form", "submit", enviarComandoLocal);
   al("local-copiar-dir", "click", async () => {

@@ -19,12 +19,13 @@ Estados: idea, lista, en curso, en revision, hecha, descartada.
 | V14 | P1 | Catalogo de modpacks en la UI: buscar en Modrinth e instalar packs en un clic (loader resuelto) | Buscar "modpack" filtrado por MC/cargador devuelve resultados e instalar crea instancia funcional | hecha |
 | V15 | P1 | Actualizar mods instalados: buscar updates, fijar version (pin) y volver atras (rollback) | Con 3 mods Modrinth, "Buscar actualizaciones" lista solo los que tienen version nueva; pin bloquea; rollback restaura el jar anterior | hecha |
 | V16 | P2 | Gestor de resource packs y shaders: listar, buscar en Modrinth, activar/desactivar y ordenar | Instalar con hash verificado en `resourcepacks/` o `shaderpacks/`, activar en `options.txt`/`iris.properties` y listar instalados con estado | hecha (resource packs completos; shaders: instalar/buscar y activar pack por nombre, falta selector en UI) |
-| V17 | P3 | Compartir servidor local: manifiesto + codigo de invitacion y sincronizacion de mods/configs del cliente por LAN | "Compartir" genera codigo/manifiesto; "Unirse" en otra PC crea instancia y descarga mods con SHA-512 | lista |
+| V17 | P3 | Compartir servidor local: manifiesto + codigo de invitacion y sincronizacion de mods/configs del cliente por LAN | "Compartir" genera codigo/manifiesto; "Unirse" en otra PC crea instancia y descarga mods con SHA-512 | hecha |
 | V18 | P3 | Token de telefono rotable por dispositivo + aviso de red de confianza / HTTPS | Rotar o revocar un dispositivo corta su cookie al instante sin afectar a los demas; hay aviso claro de red/HTTP | hecha (HTTP con aviso; HTTPS autofirmado queda como mejora futura) |
 | V19 | P1 | Endurecer import `.mrpack`: `formatVersion`/`game`, cargador unico, orden de capas, duplicados por mayusculas y opcionales `.disabled` | Pack con `client-overrides` pisa a `overrides`, duplicados se rechazan y opcional queda `.disabled` | hecha |
 
 ## Hechas en la ronda 2026-12-28
 
+- **V17**: compartir servidor local por LAN en `nucleo/compartir.py`: manifiesto validado de `mods/` y `config/` sin credenciales, SHA-512 por archivo, URLs de Modrinth solo si coinciden con el hash local, codigo `VSP1-` comprimido con id/IP/puerto/clave (registro guarda solo SHA-256 de la clave), endpoints `GET /api/compartir/manifiesto|archivo` y `POST /api/servidores-locales/compartir|unirse`, instancia creada y revertida si falla la sincronizacion; UI en Servidor local para generar/copiar invitacion y unirse; pruebas en `pruebas/test_compartir.py`.
 - **V10**: servidor local Quilt con instalador oficial en `servidor_local._descargar_quilt`; respaldos del mundo (`respaldar_mundo`, `listar_respaldos`, `restaurar_mundo`) con poda a 5, `save-off`/`save-all` si esta vivo y restauracion validada; endpoints `/api/servidores-locales/respaldos|respaldar|restaurar`; UI en Servidor local con Quilt y tarjetas de respaldo; pruebas en `pruebas/test_servidor_local.py`.
 - **V18**: `nucleo/remoto.py` con dispositivos en `datos/telefonos.json` (alta, lista, rotar, revocar), token principal rotable en modo automatico, gate multi-clave que relee claves en cada peticion, endpoints `/api/telefono*` y bloque **Telefono en la red local** en Ajustes (experto) con aviso de red de confianza; pruebas unitarias y HTTP en `pruebas/test_remoto.py`.
 - **V16**: `nucleo/recursos.py` (listar/activar/importar/buscar/instalar resource packs), `shaders.instalar_modrinth` y `shaders.activar` por nombre, endpoints `/api/recursos*`, seccion Resource packs en Ajustes; pruebas en `pruebas/test_recursos.py` y `pruebas/test_respaldo_jvm.py`.
@@ -70,8 +71,8 @@ Fuentes verificadas: Modrinth App (changelogs 0.12.0, 0.17.1, 0.20.0, 0.23.0; no
 
 ## Siguiente ronda sugerida
 
-1. V17 (compartir servidor local) - manifiesto + sincronizacion de mods por LAN.
-2. V8 (CurseForge con clave opcional).
-3. V20 (opcional): `POST /v2/version_files/update` en lote para buscar actualizaciones de mods.
+1. V8 (CurseForge con clave opcional).
+2. V20 (opcional): `POST /v2/version_files/update` en lote para buscar actualizaciones de mods.
+3. Selector de shaders en UI y HTTPS autofirmado (mejoras opcionales de V16/V18).
 4. V11 (verificar `gh`, `oxlint`, `gitleaks`, `ripgrep`) y actualizar `ARSENAL.md`; documentar `ruff`.
 5. HTTPS autofirmado para el telefono (mejora futura de V18); relanzar agentes si se cortan.

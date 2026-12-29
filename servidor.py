@@ -16,6 +16,7 @@ import json
 import mimetypes
 import os
 import re
+import shutil
 import subprocess
 import sys
 import threading
@@ -32,9 +33,10 @@ if getattr(sys, "frozen", False):
         RAIZ = Path(_meipass)
 sys.path.insert(0, str(RAIZ))
 
-from nucleo import (actualizador, cargadores, catalogo, crashes, desarrollo, estado, exportar,
-                    fondo, gpu, java, jvm, modrinth, mods, modpacks, mundos, musica, recursos,
-                    registro, remoto, respaldo, servidor_local, servidores, shaders, spotify)
+from nucleo import (actualizador, cargadores, catalogo, compartir, crashes, desarrollo, estado,
+                    exportar, fondo, gpu, java, jvm, modrinth, mods, modpacks, mundos, musica,
+                    recursos, registro, remoto, respaldo, servidor_local, servidores, shaders,
+                    spotify)
 from nucleo.cuenta import Cuenta
 from nucleo.estado import Procesos, latido, modalidad
 from nucleo.instancias import Instancias, ram_recomendada
@@ -535,6 +537,40 @@ class Manejador(BaseHTTPRequestHandler):
         self._descartar_cuerpo_corto()
         self._json({"error": "clave requerida"}, 401)
 
+    def _get_compartir(self, ruta: str, consulta: dict) -> None:
+        """Manifiesto o archivo de una invitacion LAN (clave propia, sin sesion)."""
+        clave = (self.headers.get("X-Vespera-Compartir")
+                 or (consulta.get("clave") or [""])[0])
+        ident = (consulta.get("id") or [""])[0]
+        try:
+            if ruta == "/api/compartir/manifiesto":
+                registro = compartir.cargar_recurso(DATOS, ident, clave)
+                self._json({"ok": True, "manifiesto": registro["manifiesto"]})
+                return
+            indice = (consulta.get("indice") or ["-1"])[0]
+            archivo, sha, tamano = compartir.resolver_archivo(DATOS, ident, clave, indice)
+            if not archivo.is_file() or modrinth.sha512(archivo) != sha:
+                raise compartir.FalloCompartir("archivo no disponible")
+            self._enviar_binario(archivo, tamano)
+        except compartir.FalloCompartir as fallo:
+            self._json({"ok": False, "motivo": str(fallo)}, 404)
+        except (ValueError, OSError) as fallo:
+            self._json({"ok": False, "motivo": str(fallo)}, 400)
+
+    def _enviar_binario(self, archivo: Path, tamano: int) -> None:
+        self.send_response(200)
+        self.send_header("Content-Type", "application/octet-stream")
+        self.send_header("Content-Length", str(tamano))
+        self.send_header("Cache-Control", "no-store")
+        self.send_header("X-Content-Type-Options", "nosniff")
+        self.end_headers()
+        with open(archivo, "rb") as f:
+            while True:
+                bloque = f.read(1 << 18)
+                if not bloque:
+                    break
+                self.wfile.write(bloque)
+
     # ------------------------------------------------------------------ GET
     def do_GET(self) -> None:  # noqa: N802
         url = urlparse(self.path)
@@ -547,6 +583,9 @@ class Manejador(BaseHTTPRequestHandler):
             self._json({"error": "origen no permitido"}, 403)
             return
         if ruta in ("/", "/index.html") and self._entrar(self._tokens_gate(), consulta):
+            return
+        if ruta in ("/api/compartir/manifiesto", "/api/compartir/archivo"):
+            self._get_compartir(ruta, consulta)
             return
         if not self._autorizado(consulta):
             self._sin_clave()
@@ -1135,6 +1174,8 @@ class Manejador(BaseHTTPRequestHandler):
             self._json(respuesta or {"ok": True})
         except _Prohibido as fallo:
             self._json({"ok": False, "motivo": str(fallo)}, 403)
+        except compartir.FalloCompartir as fallo:
+            self._json({"ok": False, "motivo": str(fallo)}, 400)
         except KeyError as fallo:
             self._json({"ok": False, "motivo": f"no existe: {fallo}"}, 404)
         except (ValueError, FileNotFoundError, PermissionError, mods.FalloMods,
@@ -1308,6 +1349,81 @@ class Manejador(BaseHTTPRequestHandler):
         if ruta == "/api/servidores-locales/restaurar":
             return servidores_locales.restaurar_mundo(
                 str(cuerpo.get("id", "")), str(cuerpo.get("nombre", "")))
+
+        if ruta == "/api/servidores-locales/compartir":
+            ident = str(cuerpo.get("id", ""))
+            info = servidores_locales.obtener(ident)
+            puerto_launcher = int(self.server.server_address[1])
+            host_bind = str(self.server.server_address[0])
+            with cerrojo:
+                datos = compartir.crear_invitacion(
+                    DATOS, ident, servidores_locales.carpeta(ident), info,
+                    host_bind, puerto_launcher)
+            return {"ok": True, **datos}
+
+        if ruta == "/api/servidores-locales/unirse":
+            codigo = str(cuerpo.get("codigo", "") or "")
+            conexion, manifiesto = compartir.leer_invitacion(DATOS, codigo)
+            mc = manifiesto["mc"]
+            cargador = manifiesto["cargador"]
+            cargador_version = manifiesto.get("cargador_version") or ""
+            if not catalogo.existe(DATOS, mc):
+                raise compartir.FalloCompartir(f"version de Minecraft desconocida: {mc}")
+            if cargador == "vanilla":
+                version_final = mc
+            else:
+                version_final = cargadores.ident(mc, cargador, cargador_version)
+            puerto_mc = int(manifiesto["servidor"]["puerto"])
+            host_juego = conexion["host"]
+            visible = f"[{host_juego}]" if ":" in host_juego else host_juego
+            direccion = f"{visible}:{puerto_mc}"
+            nota = f"Compartido por LAN: {direccion}"
+            nueva = instancias.crear(
+                manifiesto["nombre"], version_final, cargador=cargador,
+                cargador_version=cargador_version, mc=mc, nota=nota)
+            ident = nueva["id"]
+            try:
+                resumen = compartir.sincronizar(instancias.juego(ident), manifiesto, conexion)
+            except Exception:
+                try:
+                    instancias.borrar(ident, a_papelera=False)
+                except Exception:  # noqa: BLE001
+                    traceback.print_exc()
+                carpetas = instancias.datos / "instancias" / ident
+                shutil.rmtree(carpetas, ignore_errors=True)
+                raise
+            clave = f"cargador-{ident}"
+            if cargador != "vanilla":
+                _instalar_cargador_en_fondo(ident, mc, cargador, cargador_version)
+            else:
+                _fase(clave, "listo", mc)
+            try:
+                jugadores = int(manifiesto["servidor"].get("max_jugadores") or 8)
+            except (TypeError, ValueError):
+                jugadores = 8
+            juego_nuevo = instancias.juego(ident)
+            entradas = list(servidores.leer(juego_nuevo))
+            nombre_srv = (f"{manifiesto['nombre']} (LAN)")[:30]
+            if not any((s.get("ip") or "") == direccion for s in entradas):
+                try:
+                    servidores.agregar(juego_nuevo, nombre_srv, direccion)
+                except Exception:  # noqa: BLE001
+                    traceback.print_exc()
+            return {
+                "ok": True,
+                "instancia": _con_java(instancias.obtener(ident)),
+                "instalacion": clave,
+                "resumen": resumen,
+                "servidor": {
+                    "nombre": manifiesto["nombre"],
+                    "direccion": direccion,
+                    "puerto": puerto_mc,
+                    "online_mode": bool(manifiesto["servidor"].get("online_mode", False)),
+                    "dificultad": manifiesto["servidor"].get("dificultad") or "normal",
+                    "max_jugadores": jugadores,
+                },
+                "nota": nota,
+            }
 
         if ruta == "/api/ajustes":
             return {"ok": True, "ajustes": instancias.cambiar_ajustes(cuerpo)}

@@ -251,6 +251,15 @@
       <p class="pista" id="local-pista"></p>
     </div>
     <div class="lista-tarjetas" id="local-lista"></div>
+    <div class="aj-bloque panel-vidrio" id="local-unirse-caja">
+      <div class="aj-titulo">Unirse a un servidor por LAN</div>
+      <p class="pista">Pega el código de invitación VSP1- que te pasó el anfitrión. Se crea una instancia con su mismo cargador y se bajan sus mods y configs verificados por SHA-512.</p>
+      <div class="fila">
+        <input id="local-unirse-codigo" class="buscador" placeholder="VSP1-…" maxlength="4096" autocomplete="off" spellcheck="false">
+        <button type="button" class="mini" id="local-unirse">Unirse</button>
+      </div>
+      <p class="pista" id="local-unirse-pista"></p>
+    </div>
     <div class="aj-bloque panel-vidrio oculto" id="local-panel">
       <div class="vista-cabeza">
         <div>
@@ -327,6 +336,18 @@
         <button type="submit" class="mini" id="local-enviar" disabled>Enviar</button>
       </form>
       <p class="pista" id="local-propiedades-pista"></p>
+      <div class="campo">
+        <div class="fila-entre">
+          <span class="rotulo">Compartir por LAN</span>
+          <button type="button" class="mini" id="local-compartir">Generar invitación</button>
+        </div>
+        <p class="pista">El código incluye la IP de esta PC, el puerto del launcher y una clave temporal. Los mods de Modrinth se bajan de su CDN y el resto sale de esta PC por la red local.</p>
+        <div class="fila oculto" id="local-invitacion-caja">
+          <input id="local-codigo" class="buscador" readonly maxlength="4096" aria-label="Código de invitación">
+          <button type="button" class="mini" id="local-copiar-codigo">Copiar código</button>
+        </div>
+        <p class="pista" id="local-invitacion-pista"></p>
+      </div>
     </div>
   </section>
 

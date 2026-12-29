@@ -126,6 +126,7 @@ datos/
     instancias/           respaldo liviano por instancia (mundo, config, options, servers)
   servidores-locales.json registro de servidores locales
   servidores-locales/     una carpeta por servidor local (server.jar, server.properties, mods, world, logs/vespera.log, respaldos/mundo-*.zip)
+  compartidos/            invitaciones LAN: <id>.json con manifiesto y SHA-256 de la clave (no la clave)
   actualizaciones/        instaladores verificados por SHA-256
   cache/                  manifiesto, Java detectado, descargas temporales
   token-telefono.txt      clave principal de la red local (modo --host 0.0.0.0)
@@ -333,6 +334,10 @@ sincronizacion de versiones esta en `docs/PUBLICAR.md`.
 | POST | `/api/servidores-locales/{iniciar,detener,reiniciar,reinstalar}` | control del proceso |
 | POST | `/api/servidores-locales/comando` | envía una línea a la consola |
 | POST | `/api/servidores-locales/{borrar,abrir}` | papelera o abrir carpeta |
+| GET | `/api/compartir/manifiesto?id=` | manifiesto LAN (cabecera `X-Vespera-Compartir`, sin sesión) |
+| GET | `/api/compartir/archivo?id=&indice=` | archivo del manifiesto servido solo con la clave de la invitación |
+| POST | `/api/servidores-locales/compartir` | arma manifiesto, guarda clave y devuelve código `VSP1-` |
+| POST | `/api/servidores-locales/unirse` | lee invitación, crea instancia y sincroniza mods/configs con SHA-512 |
 | POST | `/api/ajustes` | nombre de jugador, última instancia |
 | POST | `/api/java/instalar` | baja un Temurin en segundo plano |
 | POST | `/api/mundos/subir?instancia=` | importa un .zip como cuerpo crudo |

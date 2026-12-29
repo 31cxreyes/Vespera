@@ -56,7 +56,7 @@ async function guardarAjustesGlobales() {
 function pintarAjustesInstancia() {
   const i = S.activa;
   const sin = !i;
-  ["ajuste-nombre", "ajuste-version", "ajuste-ram", "ajuste-ancho", "ajuste-alto", "ajuste-guardar", "ajuste-borrar", "ajuste-respaldo"].forEach((id) => {
+  ["ajuste-nombre", "ajuste-version", "ajuste-ram", "ajuste-ancho", "ajuste-alto", "ajuste-guardar", "ajuste-borrar", "ajuste-respaldo", "ajuste-exportar", "ajuste-exportar-mrpack"].forEach((id) => {
     if ($(id)) $(id).disabled = sin;
   });
   if (sin) {
@@ -340,13 +340,13 @@ async function duplicarInstancia() {
 }
 
 async function exportarInstancia(formato = "zip") {
-  if (!S.activa) return;
+  if (!S.activa) { aviso("elegí una instancia", true); return; }
   try {
     const cuerpo = { id: S.activa.id };
     if (formato === "mrpack") cuerpo.formato = "mrpack";
     const d = await enviar("/api/instancias/exportar", cuerpo);
     if (formato === "mrpack") {
-      aviso(`.mrpack exportado (${d.archivos || 0} mods, ${d.overrides || 0} locales) · ${d.archivo || "listo"}`);
+      aviso(`.mrpack exportado (${d.archivos || 0} mods, ${d.overrides || 0} archivos) · ${d.archivo || "listo"}`);
     } else {
       aviso(`exportada · ${d.archivo || "listo"}`);
     }

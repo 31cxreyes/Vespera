@@ -92,11 +92,31 @@ def _leer_propiedades(ruta: Path) -> dict:
     return datos
 
 
+_CLAVE_PROPIEDAD = re.compile(r"^[A-Za-z0-9_.-]+$")
+_BOOLEANOS_PROPIEDAD = ("pvp", "allow-flight", "white-list", "enable-command-block")
+_ENTEROS_PROPIEDAD = {"view-distance": (2, 32), "simulation-distance": (2, 32)}
+
+
+def _escapar_valor(valor) -> str:
+    """Escapa un valor al estilo java.util.Properties (sin saltos reales)."""
+    texto = str(valor)
+    texto = texto.replace("\\", "\\\\").replace("\n", "\\n").replace("\r", "\\r")
+    texto = texto.replace("\t", "\\t").replace("\f", "\\f")
+    return "".join(c for c in texto if ord(c) >= 32 or c == " ")
+
+
 def _escribir_propiedades(ruta: Path, datos: dict) -> None:
     ruta.parent.mkdir(parents=True, exist_ok=True)
     lineas = ["#Minecraft server properties", f"#Creado por Vespera {datetime.now().isoformat(timespec='seconds')}"]
-    lineas.extend(f"{clave}={valor}" for clave, valor in datos.items())
+    for clave, valor in datos.items():
+        if not _CLAVE_PROPIEDAD.match(str(clave)):
+            continue
+        lineas.append(f"{clave}={_escapar_valor(valor)}")
     ruta.write_text("\n".join(lineas) + "\n", encoding="utf-8")
+
+
+def _sin_control(texto: str) -> bool:
+    return not any(ord(c) < 32 or ord(c) == 127 for c in texto)
 
 
 class ServidoresLocales:
@@ -221,6 +241,8 @@ class ServidoresLocales:
         nombre = str(nombre or "").strip()
         if not nombre or len(nombre) > 40:
             raise FalloServidor("el nombre debe tener entre 1 y 40 caracteres")
+        if not _sin_control(nombre):
+            raise FalloServidor("el nombre no puede tener saltos de linea ni caracteres de control")
         mc = str(mc or "").strip()
         if not re.fullmatch(r"[A-Za-z0-9._+-]{1,40}", mc):
             raise FalloServidor("elige una version de Minecraft valida")
@@ -298,6 +320,8 @@ class ServidoresLocales:
                 nombre = str(cambios["nombre"] or "").strip()
                 if not nombre or len(nombre) > 40:
                     raise FalloServidor("el nombre debe tener entre 1 y 40 caracteres")
+                if not _sin_control(nombre):
+                    raise FalloServidor("el nombre no puede tener saltos de linea ni caracteres de control")
                 item["nombre"] = nombre
             if "ram" in cambios:
                 if self._vivo(ident):
@@ -339,12 +363,30 @@ class ServidoresLocales:
                 "max-players": str(item["max_jugadores"]),
             })
             if "motd" in cambios and str(cambios["motd"]).strip():
-                props["motd"] = str(cambios["motd"]).strip()[:120]
+                motd = str(cambios["motd"]).strip()
+                if not _sin_control(motd):
+                    raise FalloServidor("el motd no puede tener saltos de linea ni caracteres de control")
+                props["motd"] = motd[:120]
                 item["nombre"] = item["nombre"] or props["motd"]
-            for clave in ("pvp", "allow-flight", "white-list", "enable-command-block", "view-distance", "simulation-distance"):
+            for clave in _BOOLEANOS_PROPIEDAD:
                 if clave in cambios:
-                    valor = str(cambios[clave]).lower()
-                    props[clave] = "true" if valor in ("true", "1", "on", "si") else ("false" if valor in ("false", "0", "off", "no") else str(cambios[clave])[:40])
+                    valor = cambios[clave]
+                    if isinstance(valor, bool):
+                        props[clave] = "true" if valor else "false"
+                        continue
+                    texto = str(valor).strip().lower()
+                    if texto not in ("true", "1", "on", "si", "yes", "false", "0", "off", "no"):
+                        raise FalloServidor(f"valor invalido para {clave}")
+                    props[clave] = "true" if texto in ("true", "1", "on", "si", "yes") else "false"
+            for clave, (minimo, maximo) in _ENTEROS_PROPIEDAD.items():
+                if clave in cambios:
+                    try:
+                        numero = int(str(cambios[clave]).strip())
+                    except (TypeError, ValueError) as fallo:
+                        raise FalloServidor(f"valor invalido para {clave}") from fallo
+                    if not minimo <= numero <= maximo:
+                        raise FalloServidor(f"{clave} debe estar entre {minimo} y {maximo}")
+                    props[clave] = str(numero)
             _escribir_propiedades(carpeta / "server.properties", props)
         return self.obtener(ident)
 

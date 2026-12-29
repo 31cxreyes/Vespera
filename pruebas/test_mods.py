@@ -238,9 +238,11 @@ class ExportarMrpack(unittest.TestCase):
         vp.assert_called_once_with("abc123")
         self.assertEqual(resultado["formato"], "mrpack")
         self.assertEqual(resultado["archivos"], 1)
-        self.assertEqual(resultado["overrides"], 1)
+        self.assertEqual(resultado["overrides"], 2)
         with zipfile.ZipFile(destino) as z:
             nombres = set(z.namelist())
+            self.assertEqual(len([n for n in nombres if n.startswith("overrides/")]),
+                             resultado["overrides"])
             indice = json.loads(z.read("modrinth.index.json"))
             self.assertIn("overrides/config/sodium.json", nombres)
             self.assertIn("overrides/mods/local.jar", nombres)
@@ -287,9 +289,11 @@ class ExportarMrpack(unittest.TestCase):
             destino = Path(self.tmp.name) / "pack3.mrpack"
             resultado = exportar.mrpack(self.juego, self.inst, destino)
         self.assertEqual(resultado["archivos"], 0)
-        self.assertEqual(resultado["overrides"], 2)
+        self.assertEqual(resultado["overrides"], 3)
         with zipfile.ZipFile(destino) as z:
             self.assertIn("overrides/mods/sodium.jar", z.namelist())
+            self.assertEqual(len([n for n in z.namelist() if n.startswith("overrides/")]),
+                             resultado["overrides"])
 
     def test_vanilla_no_busca_mods_y_solo_pone_minecraft(self):
         inst = {"nombre": "Vainilla", "mc": "1.21.1", "cargador": "vanilla"}
@@ -338,6 +342,39 @@ class ExportarMrpack(unittest.TestCase):
         for nombre in secretos:
             self.assertNotIn(f"juego/config/{nombre}", nombres)
         self.assertNotIn("juego/secrets/datos.json", nombres)
+
+    def test_mod_desactivado_sigue_desactivado_al_exportar(self):
+        carpeta = mods.carpeta(self.juego)
+        (carpeta / "lithium.jar.disabled").write_bytes(b"jar apagado")
+        datos = json.loads((carpeta / "vespera-mods.json").read_text(encoding="utf-8"))
+        datos["mods"].append({"id": "LITIO1", "slug": "lithium", "version": "1.0",
+                              "version_id": "zzz999", "archivo": "lithium.jar"})
+        (carpeta / "vespera-mods.json").write_text(json.dumps(datos), encoding="utf-8")
+        with mock.patch.object(exportar.modrinth, "version_por_id", return_value=self.version) as vp:
+            destino = Path(self.tmp.name) / "salida" / "apagado.mrpack"
+            resultado = exportar.mrpack(self.juego, self.inst, destino)
+        llamadas = [c.args[0] for c in vp.call_args_list]
+        self.assertEqual(llamadas, ["abc123"])
+        self.assertEqual(resultado["archivos"], 1)
+        with zipfile.ZipFile(destino) as z:
+            nombres = set(z.namelist())
+            indice = json.loads(z.read("modrinth.index.json"))
+        self.assertIn("overrides/mods/lithium.jar.disabled", nombres)
+        self.assertNotIn("overrides/mods/lithium.jar", nombres)
+        self.assertEqual([f["path"] for f in indice["files"]],
+                         ["mods/sodium-fabric-0.6.13.jar"])
+
+    def test_manifiesto_interno_no_viaja_en_el_pack(self):
+        (self.juego / "vespera-mods.json").write_text("{}", encoding="utf-8")
+        (self.juego / "config" / "vespera-mods.json").write_text("{}", encoding="utf-8")
+        destino, resultado, _ = self._exportar()
+        with zipfile.ZipFile(destino) as z:
+            nombres = set(z.namelist())
+            self.assertEqual(len([n for n in nombres if n.startswith("overrides/")]),
+                             resultado["overrides"])
+        self.assertNotIn("overrides/vespera-mods.json", nombres)
+        self.assertNotIn("overrides/mods/vespera-mods.json", nombres)
+        self.assertNotIn("overrides/config/vespera-mods.json", nombres)
 
 
 class UrlDescarga(unittest.TestCase):

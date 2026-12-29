@@ -210,6 +210,25 @@ class PuertaBackend(unittest.TestCase):
             f"http://localhost:{puerto}", host=f"localhost:{puerto}")
         self.assertEqual(estado, 200)
 
+    def test_get_con_origin_o_sitio_ajeno_bloquea(self):
+        puerto = self.http.server_address[1]
+        cabeceras = {"X-Vespera-Token": "clave-de-prueba", "Origin": "http://evil.example"}
+        estado, cuerpo = self._crudo("GET", "/api/inicio", f"127.0.0.1:{puerto}",
+                                     cabeceras=cabeceras)
+        self.assertEqual(estado, 403, cuerpo)
+        cabeceras = {"X-Vespera-Token": "clave-de-prueba", "Sec-Fetch-Site": "cross-site"}
+        estado, cuerpo = self._crudo("GET", "/api/inicio", f"127.0.0.1:{puerto}",
+                                     cabeceras=cabeceras)
+        self.assertEqual(estado, 403, cuerpo)
+        estado, _ = self._crudo("GET", "/api/inicio", f"127.0.0.1:{puerto}",
+                                cabeceras={"X-Vespera-Token": "clave-de-prueba",
+                                           "Sec-Fetch-Site": "same-origin"})
+        self.assertEqual(estado, 200)
+        # la portada se puede abrir sin Origin (navegacion normal)
+        estado, _ = self._crudo("GET", "/", f"127.0.0.1:{puerto}",
+                                cabeceras={"Sec-Fetch-Site": "cross-site"})
+        self.assertIn(estado, (200, 302, 401))
+
     def test_origin_de_otro_puerto_local_o_ajeno_bloquea(self):
         puerto = self.http.server_address[1]
         for origin in (

@@ -149,6 +149,28 @@ class CrudServidorLocal(ServidorLocalBase):
         self.assertEqual(props["max-players"], "16")
         self.assertEqual(props["difficulty"], "hard")
 
+    def test_saltos_de_linea_no_inyectan_propiedades(self):
+        with self.assertRaises(servidor_local.FalloServidor):
+            self._crear("T\nenable-rcon=true\nrcon.password=x")
+        s = self._crear("Inyeccion")
+        with self.assertRaises(servidor_local.FalloServidor):
+            self.srv.ajustar(s["id"], {"motd": "Hola\nenable-rcon=true\nrcon.password=hack"})
+        archivo = self.srv.base / s["id"] / "server.properties"
+        if archivo.is_file():
+            texto = archivo.read_text(encoding="utf-8")
+            self.assertNotIn("enable-rcon=true\n", texto)
+            self.assertNotIn("\nrcon.password", texto)
+        for malo in ({"pvp": "quizas"}, {"view-distance": "999"}, {"view-distance": "abc"},
+                     {"simulation-distance": "0"}, {"allow-flight": "maybe\nenable-rcon=true"}):
+            with self.assertRaises(servidor_local.FalloServidor, msg=str(malo)):
+                self.srv.ajustar(s["id"], malo)
+        cambio = self.srv.ajustar(s["id"], {"pvp": "false", "view-distance": "8"})
+        self.assertEqual(cambio["puerto"], s["puerto"])
+        self.assertEqual(cambio["nombre"], s["nombre"])
+        props = servidor_local._leer_propiedades(self.srv.base / s["id"] / "server.properties")
+        self.assertEqual(props["pvp"], "false")
+        self.assertEqual(props["view-distance"], "8")
+
     def test_ajustar_limpia_jvm_peligroso(self):
         s = self._crear("Jvm sucio")
         cambio = self.srv.ajustar(s["id"], {

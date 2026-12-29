@@ -422,6 +422,9 @@ class Manejador(BaseHTTPRequestHandler):
     def _origen_valido(self) -> bool:
         """Evita CSRF: si hay Origin debe ser este mismo servidor (host y puerto)."""
         origen = (self.headers.get("Origin") or "").strip()
+        sitio = (self.headers.get("Sec-Fetch-Site") or "").strip().lower()
+        if sitio and sitio not in ("same-origin", "none"):
+            return False
         if not origen:
             return True
         try:
@@ -487,6 +490,9 @@ class Manejador(BaseHTTPRequestHandler):
 
         if not self._host_valido():
             self._json({"error": "host no permitido"}, 403)
+            return
+        if ruta.startswith("/api/") and not self._origen_valido():
+            self._json({"error": "origen no permitido"}, 403)
             return
         if TOKEN and ruta in ("/", "/index.html") and self._entrar(TOKEN, consulta):
             return
@@ -1070,9 +1076,11 @@ class Manejador(BaseHTTPRequestHandler):
             carpeta = DATOS / "respaldos" / "instancias"
             try:
                 respaldo.ruta_respaldo(carpeta, ident, str(cuerpo.get("nombre", "")))
-                # copia de seguridad antes de sobrescribir lo actual (si hay algo que guardar)
+                # copia de seguridad antes de sobrescribir lo actual (si hay algo que guardar);
+                # se conserva una de mas para no podar el respaldo que el usuario pidio
                 try:
-                    respaldo.respaldar(instancias.juego(ident), carpeta, ident)
+                    respaldo.respaldar(instancias.juego(ident), carpeta, ident,
+                                       conservar=respaldo.MAX_RESPALDOS + 1)
                 except respaldo.FalloRespaldo:
                     pass
                 resultado = respaldo.restaurar(instancias.juego(ident), carpeta, ident, str(cuerpo.get("nombre", "")))

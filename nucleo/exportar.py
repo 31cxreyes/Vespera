@@ -59,7 +59,8 @@ _EXCLUIDOS = ("saves", "logs", "crash-reports", "versions", "libraries", "native
               ".cache", "downloads", "screenshots", "mods", "resourcepacks",
               "shaderpacks", "datapacks")
 _EXCLUIDOS_ARCHIVOS = ("options.txt", "optionsof.txt", "servers.dat", "servers.dat_old",
-                        "usercache.json", "usernamecache.json", "realms_persistence.json")
+                        "usercache.json", "usernamecache.json", "realms_persistence.json",
+                        "vespera-mods.json")
 
 
 def _dependencias(instancia: dict) -> dict:
@@ -125,6 +126,10 @@ def mrpack(juego: Path, instancia: dict, destino: Path, decir=None) -> dict:
     resueltos = 0
     for item in mods.listar(juego):
         ruta = mods.carpeta(juego) / item["archivo"]
+        if not item.get("activo", True) or str(item["archivo"]).lower().endswith(".disabled"):
+            # Un mod apagado debe seguir apagado al importar el pack.
+            locales.append((ruta, f"overrides/mods/{item['archivo']}"))
+            continue
         version = _version_resuelta(item, mc, cargador) if cargador not in ("", "vanilla") else None
         if version is None:
             locales.append((ruta, f"overrides/mods/{item['archivo']}"))
@@ -161,9 +166,11 @@ def mrpack(juego: Path, instancia: dict, destino: Path, decir=None) -> dict:
     destino.parent.mkdir(parents=True, exist_ok=True)
     with zipfile.ZipFile(destino, "w", compression=zipfile.ZIP_DEFLATED) as z:
         z.writestr("modrinth.index.json", json.dumps(indice, indent=2, ensure_ascii=False))
+        overrides_reales = 0
         for ruta, dentro in locales:
             if ruta.is_file():
                 z.write(ruta, dentro)
+                overrides_reales += 1
         for ruta in juego.rglob("*"):
             if not ruta.is_file():
                 continue
@@ -176,11 +183,12 @@ def mrpack(juego: Path, instancia: dict, destino: Path, decir=None) -> dict:
             if _es_secreto(partes):
                 continue
             z.write(ruta, f"overrides/{partes}")
+            overrides_reales += 1
 
     return {
         "archivo": str(destino),
         "bytes": destino.stat().st_size,
         "formato": "mrpack",
         "archivos": len(archivos),
-        "overrides": sum(1 for _ in locales),
+        "overrides": overrides_reales,
     }

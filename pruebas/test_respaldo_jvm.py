@@ -178,6 +178,34 @@ class RespaldoListarYRestaurar(unittest.TestCase):
                 with self.assertRaises(respaldo.FalloRespaldo):
                     respaldo.restaurar(self.juego, self.carpeta, "vespera", nombre)
 
+    def test_respaldos_de_mc_y_mc_2_no_se_mezclan(self):
+        r_corto = respaldo.respaldar(self.juego, self.carpeta, "mc-2")
+        r_largo = respaldo.respaldar(self.juego, self.carpeta, "mc")
+        self.assertEqual([x["nombre"] for x in respaldo.listar(self.carpeta, "mc")],
+                         [r_largo["nombre"]])
+        self.assertEqual([x["nombre"] for x in respaldo.listar(self.carpeta, "mc-2")],
+                         [r_corto["nombre"]])
+        with self.assertRaises(respaldo.FalloRespaldo):
+            respaldo.ruta_respaldo(self.carpeta, "mc", r_corto["nombre"])
+        with self.assertRaises(respaldo.FalloRespaldo):
+            respaldo.restaurar(self.juego, self.carpeta, "mc", r_corto["nombre"])
+        for _ in range(4):
+            respaldo.respaldar(self.juego, self.carpeta, "mc")
+        self.assertTrue((self.carpeta / r_corto["nombre"]).is_file())
+
+    def test_restaurar_no_poda_el_respaldo_elegido(self):
+        elegido = respaldo.respaldar(self.juego, self.carpeta, "vespera")
+        time.sleep(0.02)
+        respaldo.respaldar(self.juego, self.carpeta, "vespera")
+        time.sleep(0.02)
+        respaldo.respaldar(self.juego, self.carpeta, "vespera")
+        # el endpoint conserva MAX+1 antes de restaurar: el elegido debe seguir vivo
+        respaldo.respaldar(self.juego, self.carpeta, "vespera",
+                            conservar=respaldo.MAX_RESPALDOS + 1)
+        self.assertTrue((self.carpeta / elegido["nombre"]).is_file())
+        resultado = respaldo.restaurar(self.juego, self.carpeta, "vespera", elegido["nombre"])
+        self.assertTrue(resultado["ok"])
+
     def test_zip_con_ruta_maliciosa_se_rechaza(self):
         carpeta = self.tmp / "malos"
         carpeta.mkdir()
@@ -259,7 +287,7 @@ class ApiRespaldosYJvm(unittest.TestCase):
             self.assertEqual(d["formato"], "mrpack")
             self.assertTrue(d["archivo"].endswith(".mrpack"))
             self.assertTrue(Path(d["archivo"]).is_file())
-            self.assertEqual(d["overrides"], 1)
+            self.assertEqual(d["overrides"], 2)
             import zipfile
             with zipfile.ZipFile(d["archivo"]) as z:
                 nombres = z.namelist()
@@ -303,6 +331,32 @@ class ApiRespaldosYJvm(unittest.TestCase):
             # antes de restaurar se guardo una copia de seguridad de lo actual (max 3 en total)
             self.assertEqual(len(res["respaldos"]), 2)
             self.assertTrue(any(p.name == nombre for p in (self.servidor.DATOS / "respaldos" / "instancias").glob(f"{ident}-*.zip")))
+        finally:
+            self.servidor.instancias.borrar(ident)
+
+    def test_restaurar_el_respaldo_mas_viejo_con_tres_no_lo_borra(self):
+        nueva = self.servidor.instancias.crear("Prueba viejo", "1.20.1", mc="1.20.1")
+        ident = nueva["id"]
+        try:
+            carpeta_resp = self.servidor.DATOS / "respaldos" / "instancias"
+            for viejo in carpeta_resp.glob(f"{ident}-*.zip"):
+                viejo.unlink()
+            juego = self.servidor.instancias.juego(ident)
+            (juego / "saves" / "Mundo").mkdir(parents=True)
+            level = juego / "saves" / "Mundo" / "level.dat"
+            for marca in (b"v0", b"v1", b"v2"):
+                level.write_bytes(marca)
+                self.assertTrue(self._json("/api/instancias/respaldo", {"id": ident})["ok"])
+                time.sleep(0.05)
+            lista = self._json(f"/api/instancias/respaldos?id={ident}")["respaldos"]
+            self.assertEqual(len(lista), 3)
+            viejo = lista[-1]["nombre"]
+            level.write_bytes(b"v3")
+            res = self._json("/api/instancias/restaurar", {"id": ident, "nombre": viejo})
+            self.assertTrue(res["ok"], res)
+            self.assertTrue((carpeta_resp / viejo).is_file())
+            self.assertEqual(level.read_bytes(), b"v0")
+            self.assertIn(viejo, [r["nombre"] for r in res["respaldos"]])
         finally:
             self.servidor.instancias.borrar(ident)
 

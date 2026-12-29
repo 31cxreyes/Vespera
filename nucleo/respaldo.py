@@ -26,6 +26,15 @@ def _nombre_seguro(texto: str) -> str:
     return limpio[:40] or "instancia"
 
 
+def _nombre_valido(nombre: str, prefijo: str) -> bool:
+    """Solo acepta <prefijo>-AAAAMMDD-HHMMSS[-n].zip de esa misma instancia.
+
+    Evita que respaldos de 'mc-2' cuenten como de 'mc' (el prefijo se confunde).
+    """
+    patron = rf"^{re.escape(prefijo)}-\d{{8}}-\d{{6}}(?:-\d+)?\.zip$"
+    return re.match(patron, str(nombre or "")) is not None
+
+
 def _archivos_a_copiar(juego: Path) -> list[Path]:
     salida: list[Path] = []
     saves = juego / "saves"
@@ -73,7 +82,7 @@ def respaldar(juego: Path, carpeta: Path, ident: str, conservar: int = MAX_RESPA
                 # Un archivo bloqueado por el juego no cancela el respaldo.
                 continue
     temporal.replace(archivo)
-    _podar(carpeta, prefijo, conservar)
+    _podar(carpeta, prefijo, conservar, protegido=archivo.name)
     return {
         "archivo": str(archivo),
         "nombre": archivo.name,
@@ -90,6 +99,8 @@ def listar(carpeta: Path, ident: str) -> list[dict]:
     prefijo = _nombre_seguro(ident)
     salida = []
     for ruta in carpeta.glob(f"{prefijo}-*.zip"):
+        if not _nombre_valido(ruta.name, prefijo):
+            continue
         try:
             st = ruta.stat()
         except OSError:
@@ -113,7 +124,7 @@ def ruta_respaldo(carpeta: Path, ident: str, nombre: str) -> Path:
     nombre = str(nombre or "")
     if not nombre or Path(nombre).name != nombre or not nombre.endswith(".zip"):
         raise FalloRespaldo("nombre de respaldo invalido")
-    if not nombre.startswith(_nombre_seguro(ident) + "-"):
+    if not _nombre_valido(nombre, _nombre_seguro(ident)):
         raise FalloRespaldo("ese respaldo no pertenece a esta instancia")
     archivo = (carpeta / nombre).resolve()
     if archivo.parent != carpeta.resolve() or not archivo.is_file():
@@ -152,15 +163,25 @@ def restaurar(juego: Path, carpeta: Path, ident: str, nombre: str) -> dict:
     return {"ok": True, "nombre": nombre, "archivos": restaurados}
 
 
-def _podar(carpeta: Path, prefijo: str, conservar: int) -> None:
-    if conservar <= 0:
+def _podar(carpeta: Path, prefijo: str, conservar: int,
+           protegido: str | None = None) -> None:
+    if conservar <= 0 and not protegido:
         return
-    copias = sorted(
-        carpeta.glob(f"{prefijo}-*.zip"),
-        key=lambda p: p.stat().st_mtime,
-        reverse=True,
-    )
-    for viejo in copias[conservar:]:
+    copias: list[tuple[float, Path]] = []
+    for ruta in carpeta.glob(f"{prefijo}-*.zip"):
+        if not _nombre_valido(ruta.name, prefijo):
+            continue
+        try:
+            copias.append((ruta.stat().st_mtime, ruta))
+        except OSError:
+            continue
+    copias.sort(key=lambda par: (par[0], par[1].name), reverse=True)
+    conservar_nombres = {ruta.name for _, ruta in copias[:max(0, conservar)]}
+    if protegido:
+        conservar_nombres.add(protegido)
+    for _, viejo in copias:
+        if viejo.name in conservar_nombres:
+            continue
         try:
             viejo.unlink()
         except OSError:

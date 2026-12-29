@@ -10,12 +10,15 @@ de GitHub y muestra estas mismas notas con `Ver cambios`.
 
 - **HTTPS autofirmado para el telefono (V18)**: `nucleo/tls.py` genera
   `datos/tls/vespera.crt` y `vespera.key` con el `openssl` de Git o del PATH y
-  envuelve el socket del backend cuando se arranca con `--https` o
-  `VESPERA_HTTPS=1`; los enlaces de `/api/telefono*` pasan a `https://` y
-  `GET /api/telefono` informa `https` y el estado de TLS. Sin openssl avisa y
-  sigue en HTTP; el telefono muestra una advertencia de certificado la primera
-  vez. `escritorio/servidor-telefono-https.bat` lanza el backend en red local
-  con `--https` (la bat normal sigue en HTTP).
+  envuelve el socket del backend cuando se arranca con `--https`; el handshake
+  TLS corre en el hilo de cada conexion (un cliente TCP mudo no bloquea al
+  resto) y un par cert/clave invalido se regenera. Los enlaces de
+  `/api/telefono*` y Ajustes pasan a `https://`, la cookie lleva `Secure` y
+  `GET /api/telefono` informa `https` y el estado de TLS. Si `--https` no logra
+  activar TLS, el backend no arranca en HTTP. El telefono (navegador) muestra
+  una advertencia de certificado la primera vez; la app Android aun no acepta
+  el autofirmado. `escritorio/servidor-telefono-https.bat` lanza el backend en
+  red local con `--https` (la bat normal sigue en HTTP).
 - **Actualizaciones de mods en lote (V20)**: `nucleo/modrinth.py` suma
   `actualizaciones_en_lote`, que hace un solo `POST /v2/version_files/update`
   con los SHA-512 de los jars actuales, el cargador y la version de Minecraft.

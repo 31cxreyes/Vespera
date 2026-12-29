@@ -76,7 +76,8 @@ function pintarTelefonos() {
   const lista = S.telefonos || [];
   if (info.modo_red) {
     const donde = info.ip ? `${info.ip}:${info.puerto}` : `puerto ${info.puerto || ""}`;
-    estado.textContent = `red local activa en http://${donde} · ${lista.length} ${lista.length === 1 ? "teléfono" : "teléfonos"}`;
+    const esquema = info.https ? "https" : "http";
+    estado.textContent = `red local activa en ${esquema}://${donde} · ${lista.length} ${lista.length === 1 ? "teléfono" : "teléfonos"}`;
   } else {
     estado.textContent = "modo local: iniciá el backend con --host 0.0.0.0 para entrar desde el teléfono";
   }

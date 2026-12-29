@@ -8,6 +8,7 @@ El certificado y la clave viven solo en datos/tls/, nunca en el repositorio.
 
 from __future__ import annotations
 
+import os
 import shutil
 import socket
 import ssl
@@ -56,10 +57,22 @@ def _correr(openssl: str, args: list[str], timeout: float = 30.0) -> subprocess.
     )
 
 
-def vigente(datos: Path) -> bool:
-    """True si el certificado existe y aun no vence."""
-    cert, clave = rutas(datos)
+def _par_valido(cert: Path, clave: Path) -> bool:
+    """True si el certificado y la clave existen, casan entre si y son TLS validos."""
     if not cert.is_file() or not clave.is_file():
+        return False
+    try:
+        ctx = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+        ctx.load_cert_chain(certfile=str(cert), keyfile=str(clave))
+    except (ssl.SSLError, OSError):
+        return False
+    return True
+
+
+def vigente(datos: Path) -> bool:
+    """True si el par cert/clave carga y el certificado aun no vence."""
+    cert, clave = rutas(datos)
+    if not _par_valido(cert, clave):
         return False
     openssl = buscar_openssl()
     if not openssl:
@@ -96,9 +109,10 @@ def crear(datos: Path, dias: int = DIAS) -> dict:
         return {"ok": False, "motivo": "no encontre openssl (instala Git para Windows o agrega openssl al PATH)"}
     cert, clave = rutas(datos)
     cert.parent.mkdir(parents=True, exist_ok=True)
-    temporal_cert = cert.with_suffix(".crt.tmp")
-    temporal_clave = clave.with_suffix(".key.tmp")
-    for ruta in (temporal_cert, temporal_clave, cert, clave):
+    sufijo = f".{os.getpid()}.tmp"
+    temporal_cert = cert.with_name(cert.name + sufijo)
+    temporal_clave = clave.with_name(clave.name + sufijo)
+    for ruta in (temporal_cert, temporal_clave):
         ruta.unlink(missing_ok=True)
     try:
         r = _correr(openssl, [
@@ -108,14 +122,25 @@ def crear(datos: Path, dias: int = DIAS) -> dict:
             "-addext", f"subjectAltName={_alt_names(datos)}",
         ])
     except (OSError, subprocess.SubprocessError) as fallo:
+        for ruta in (temporal_cert, temporal_clave):
+            ruta.unlink(missing_ok=True)
         return {"ok": False, "motivo": f"openssl fallo: {fallo}"}
     if r.returncode != 0 or not temporal_cert.is_file() or not temporal_clave.is_file():
         for ruta in (temporal_cert, temporal_clave):
             ruta.unlink(missing_ok=True)
         detalle = (r.stderr or r.stdout or "").strip().splitlines()
         return {"ok": False, "motivo": detalle[-1][:200] if detalle else "openssl no genero el certificado"}
-    temporal_cert.replace(cert)
-    temporal_clave.replace(clave)
+    if not _par_valido(temporal_cert, temporal_clave):
+        for ruta in (temporal_cert, temporal_clave):
+            ruta.unlink(missing_ok=True)
+        return {"ok": False, "motivo": "el certificado generado no valida con su clave"}
+    try:
+        temporal_clave.replace(clave)
+        temporal_cert.replace(cert)
+    except OSError as fallo:
+        for ruta in (temporal_cert, temporal_clave):
+            ruta.unlink(missing_ok=True)
+        return {"ok": False, "motivo": f"no pude guardar el certificado: {fallo}"}
     return {"ok": True, "cert": str(cert), "clave": str(clave), "dias": int(dias), "openssl": openssl}
 
 
@@ -156,9 +181,14 @@ def contexto(datos: Path) -> ssl.SSLContext | None:
 
 
 def activar(servidor, datos: Path) -> ssl.SSLContext | None:
-    """Envuelve el socket de un HTTPServer ya creado. Devuelve el contexto o None."""
+    """Envuelve el socket de un HTTPServer ya creado sin bloquear accept().
+
+    El handshake TLS queda diferido al hilo de cada conexion (Manejador.setup),
+    asi un cliente TCP mudo no congela al resto del servidor.
+    """
     ctx = contexto(datos)
     if ctx is None:
         return None
-    servidor.socket = ctx.wrap_socket(servidor.socket, server_side=True)
+    servidor.socket = ctx.wrap_socket(servidor.socket, server_side=True,
+                                      do_handshake_on_connect=False)
     return ctx

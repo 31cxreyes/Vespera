@@ -17,6 +17,7 @@ import mimetypes
 import os
 import re
 import shutil
+import ssl
 import subprocess
 import sys
 import threading
@@ -346,6 +347,29 @@ class _Prohibido(Exception):
 
 class Manejador(BaseHTTPRequestHandler):
     server_version = "Vespera/1.0"
+    timeout = 15
+
+    def setup(self) -> None:
+        # Con TLS diferido (do_handshake_on_connect=False) el handshake se hace
+        # aqui, en el hilo de la conexion y con timeout, no en accept().
+        if isinstance(self.request, ssl.SSLSocket):
+            try:
+                self.timeout = self.timeout or 15
+                self.request.settimeout(self.timeout)
+                self.request.do_handshake()
+            except (ssl.SSLError, OSError):
+                self._tls_rota = True
+                try:
+                    self.request.close()
+                except OSError:
+                    pass
+                return
+        super().setup()
+
+    def handle(self) -> None:
+        if getattr(self, "_tls_rota", False):
+            return
+        super().handle()
 
     def log_message(self, formato: str, *args) -> None:
         pass
@@ -540,7 +564,7 @@ class Manejador(BaseHTTPRequestHandler):
         if not valido:
             return False
         self.send_response(302)
-        self.send_header("Set-Cookie", remoto.cookie_para(valido))
+        self.send_header("Set-Cookie", remoto.cookie_para(valido, secure=HTTPS))
         self.send_header("Location", "/")
         self.send_header("Cache-Control", "no-store")
         self.send_header("Content-Length", "0")
@@ -1223,7 +1247,8 @@ class Manejador(BaseHTTPRequestHandler):
             self._json({"ok": False, "motivo": f"no existe: {fallo}"}, 404)
         except (ValueError, FileNotFoundError, PermissionError, mods.FalloMods,
                 exportar.FalloExportar, actualizador.FalloActualizador,
-                servidor_local.FalloServidor) as fallo:
+                servidor_local.FalloServidor, shaders.FalloShaders,
+                recursos.FalloRecursos) as fallo:
             self._json({"ok": False, "motivo": str(fallo)}, 400)
         except Exception as fallo:  # noqa: BLE001
             traceback.print_exc()
@@ -1665,6 +1690,11 @@ class Manejador(BaseHTTPRequestHandler):
                 req = shaders.requisito(instancia.get("cargador") or "vanilla", _mc_de(instancia))
                 if not req.get("ok"):
                     return {"ok": False, "motivo": req.get("texto") or "shaders no disponibles"}
+                try:
+                    shaders.asegurar_motor(
+                        juego, str(instancia.get("cargador") or ""), _mc_de(instancia))
+                except Exception as fallo:  # noqa: BLE001
+                    return {"ok": False, "motivo": f"no se pudo instalar el motor de shaders: {fallo}"}
                 estado_pack = shaders.activar_pack(juego, str(cuerpo.get("pack")))
                 instancias.ajustar(ident, {"shaders": True})
                 return {"ok": True, **estado_pack, "resumen": shaders.resumen(juego),
@@ -1871,7 +1901,7 @@ def main() -> int:
     ap.add_argument("--dev", action="store_true",
                     help="muestra herramientas de desarrollo (no visibles para jugadores)")
     ap.add_argument("--https", action="store_true",
-                    help="HTTPS autofirmado (certificado en datos/tls/; tambien con VESPERA_HTTPS=1)")
+                    help="HTTPS autofirmado (certificado en datos/tls/; solo por linea de comandos)")
     args = ap.parse_args()
 
     UI.mkdir(exist_ok=True)
@@ -1895,14 +1925,14 @@ def main() -> int:
     except OSError as fallo:
         print(f"no pude abrir {args.host}:{args.puerto}: {fallo}", flush=True)
         return 1
-    entorno_https = str(os.environ.get("VESPERA_HTTPS", "")).strip().lower() in ("1", "true", "si", "yes")
-    if args.https or entorno_https:
+    if args.https:
         listo = tls.asegurar(DATOS)
-        if listo.get("ok") and tls.activar(servidor, DATOS) is not None:
-            HTTPS = True
-        else:
-            print(f"HTTPS no disponible: {listo.get('motivo') or 'certificado invalido'}; sigo en HTTP",
+        if not listo.get("ok") or tls.activar(servidor, DATOS) is None:
+            print(f"HTTPS no disponible: {listo.get('motivo') or 'certificado invalido'}; no arranco en HTTP sin cifrar",
                   flush=True)
+            servidor.server_close()
+            return 1
+        HTTPS = True
     puerto = servidor.server_address[1]
     if args.puerto_archivo:
         try:

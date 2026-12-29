@@ -46,12 +46,14 @@ async function usarPackShaders() {
     return;
   }
   if (boton) boton.disabled = true;
+  const ident = S.activa.id;
   try {
-    const d = await enviar("/api/shaders", { instancia: S.activa.id, pack });
+    const d = await enviar("/api/shaders", { instancia: ident, pack });
+    if (!S.activa || S.activa.id !== ident) return;
     S.shaders = d;
     const estado = { ...S.activa, shaders: Boolean(d.activo) };
     S.activa = estado;
-    S.instancias = S.instancias.map((i) => (i.id === estado.id ? estado : i));
+    S.instancias = S.instancias.map((i) => (i.id === ident ? estado : i));
     if ($("ajuste-shaders")) $("ajuste-shaders").checked = Boolean(d.activo);
     if ($("shaders-estado")) $("shaders-estado").textContent = d.activo ? "activados" : "apagados";
     if ($("shaders-pista")) $("shaders-pista").textContent = d.pack ? `shader activo · ${d.pack}` : "shaders listos";

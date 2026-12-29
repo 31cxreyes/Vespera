@@ -88,7 +88,7 @@ servidor.py --host 0.0.0.0 --puerto 8765
   enlace de consola y el aviso de red de confianza (sin HTTPS el enlace viaja en
   claro).
 - `nucleo/tls.py`: HTTPS autofirmado opcional con `--https` o
-  `VESPERA_HTTPS=1`. Genera `datos/tls/vespera.crt` y `vespera.key` (RSA 2048,
+  `--https` (solo linea de comandos; si no hay TLS valido no arranca en HTTP). Genera `datos/tls/vespera.crt` y `vespera.key` (RSA 2048,
   SAN `localhost`, `127.0.0.1`, nombre de la PC e IP local) con el `openssl` de
   Git o del PATH; si no hay openssl lo avisa y el backend sigue en HTTP. El
   socket de `ThreadingHTTPServer` se envuelve con TLS 1.2+ y los enlaces de

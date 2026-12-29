@@ -504,6 +504,30 @@ class ApiRespaldosYJvm(unittest.TestCase):
                                {"instancia": ident, "slug": "otro-pack", "tipo": "resourcepack"})
             self.assertTrue(r["ok"])
             inst.assert_called_once()
+
+            def post_400(ruta, cuerpo):
+                datos = json.dumps(cuerpo).encode("utf-8")
+                req = urllib.request.Request(self.api + ruta, data=datos,
+                                             headers={"Content-Type": "application/json"})
+                with self.assertRaises(urllib.error.HTTPError) as caja:
+                    urllib.request.urlopen(req, timeout=30)
+                self.assertEqual(caja.exception.code, 400)
+                return json.loads(caja.exception.read().decode("utf-8"))
+
+            with mock.patch.object(self.servidor.shaders, "requisito",
+                                   return_value={"ok": True, "texto": "listo"}), \
+                    mock.patch.object(self.servidor.shaders, "instalar_modrinth",
+                                      side_effect=self.servidor.shaders.FalloShaders("shader roto")):
+                err = post_400("/api/recursos/instalar",
+                               {"instancia": ident, "slug": "roto", "tipo": "shader"})
+            self.assertFalse(err["ok"])
+            self.assertIn("shader roto", err["motivo"])
+            with mock.patch.object(self.servidor.shaders, "requisito",
+                                   return_value={"ok": True, "texto": "listo"}), \
+                    mock.patch.object(self.servidor.shaders, "asegurar_motor", return_value=[]):
+                err = post_400("/api/shaders", {"instancia": ident, "pack": "no-existe.zip"})
+            self.assertFalse(err["ok"])
+            self.assertIn("no esta instalado", err["motivo"].lower())
         finally:
             self.servidor.instancias.borrar(ident)
 

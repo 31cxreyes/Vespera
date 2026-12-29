@@ -68,10 +68,12 @@ escritorio\servidor-telefono-https.bat
 Arranca `servidor.py --host 0.0.0.0 --puerto 8765 --https`. Genera
 `%APPDATA%\Vespera\tls\vespera.crt` y `vespera.key` con el `openssl` de Git (RSA
 2048, SAN `localhost`, `127.0.0.1`, nombre de la PC e IP local) y muestra el
-enlace con `https://`. El telefono muestra una advertencia de certificado la
-primera vez: es esperado en un certificado autofirmado; continuar solo en red
-local de confianza. Si falta openssl, el backend avisa y sigue en HTTP (la bat
-normal sigue siendo la via sin TLS).
+enlace con `https://`. En el navegador del telefono aparece una advertencia de
+certificado la primera vez: es esperado en un certificado autofirmado;
+continuar solo en red local de confianza. La app Android (WebView) todavia no
+acepta certificados autofirmados: para HTTPS usar el navegador del telefono, o
+dejar la bat normal en HTTP sobre una red de confianza. Si falta openssl o el
+certificado no se puede activar, el backend no arranca (no cae a HTTP).
 Si el teléfono no llega por Wi-Fi, revisar que el firewall de Windows permita
 Python en redes privadas; como alternativa para pruebas está
 `adb reverse tcp:8765 tcp:8765` y usar `127.0.0.1:8765` en la app.

@@ -131,6 +131,7 @@ def actualizaciones_en_lote(hashes: list[str], juego: str, cargador: str) -> dic
         "algorithm": "sha512",
         "loaders": [cargador],
         "game_versions": [juego],
+        "version_types": ["release"],
     })
     if not isinstance(datos, dict):
         return {}

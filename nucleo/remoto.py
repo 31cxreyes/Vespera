@@ -307,12 +307,14 @@ def aviso_red(https: bool = False) -> str:
             "sin HTTPS el enlace con la clave viaja en claro.")
 
 
-def cookie_para(token: str) -> str:
+def cookie_para(token: str, secure: bool = False) -> str:
     """Cabecera Set-Cookie que deja la sesion abierta en la WebView."""
     caja = SimpleCookie()
     caja[COOKIE] = token
     caja[COOKIE]["path"] = "/"
     caja[COOKIE]["httponly"] = True
+    if secure:
+        caja[COOKIE]["secure"] = True
     caja[COOKIE]["samesite"] = "Lax"
     caja[COOKIE]["max-age"] = DURACION_COOKIE
     return caja[COOKIE].OutputString()

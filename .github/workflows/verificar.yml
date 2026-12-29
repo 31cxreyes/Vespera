@@ -43,6 +43,23 @@ jobs:
         shell: pwsh
         run: python herramientas/revisar-publicacion.py
 
+  secretos:
+    runs-on: windows-latest
+
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Gitleaks (secretos en el historial)
+        shell: pwsh
+        run: |
+          $zip = Join-Path $env:RUNNER_TEMP "gitleaks.zip"
+          $dir = Join-Path $env:RUNNER_TEMP "gitleaks"
+          Invoke-WebRequest -Uri "https://github.com/gitleaks/gitleaks/releases/download/v8.30.1/gitleaks_8.30.1_windows_x64.zip" -OutFile $zip
+          Expand-Archive -Path $zip -DestinationPath $dir -Force
+          & (Join-Path $dir "gitleaks.exe") git . --no-banner --redact --exit-code 1
+
   visual:
     runs-on: windows-latest
 

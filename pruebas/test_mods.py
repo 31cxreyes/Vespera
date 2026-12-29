@@ -875,6 +875,7 @@ class ActualizacionesEnLote(unittest.TestCase):
         self.assertEqual(visto["cuerpo"]["algorithm"], "sha512")
         self.assertEqual(visto["cuerpo"]["loaders"], ["fabric"])
         self.assertEqual(visto["cuerpo"]["game_versions"], ["1.21.1"])
+        self.assertEqual(visto["cuerpo"]["version_types"], ["release"])
         self.assertEqual(list(res), [h1])
         self.assertEqual(res[h1]["id"], "v2")
 

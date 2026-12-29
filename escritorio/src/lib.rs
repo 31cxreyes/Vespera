@@ -385,7 +385,7 @@ mod escritorio {
     ) -> Result<(), Box<dyn std::error::Error>> {
         let url = format!("http://127.0.0.1:{puerto}/").parse()?;
         let ventana = modo.ventana();
-        let mut constructor = WebviewWindowBuilder::new(app, modo.etiqueta(), WebviewUrl::External(url))
+        let constructor = WebviewWindowBuilder::new(app, modo.etiqueta(), WebviewUrl::External(url))
             .title(ventana.titulo)
             .inner_size(ventana.ancho, ventana.alto)
             .min_inner_size(ventana.minimo_ancho, ventana.minimo_alto)

@@ -25,6 +25,10 @@ Ejemplos:
 - `@arsenal busca e integra herramientas nuevas para pruebas visuales y de seguridad.`
 - `@cazador trae una implementacion decente de resolucion de dependencias de mods.`
 
+## Regla de oro: agente caido, agente relanzado
+
+Si un agente se corta por cualquier motivo (limite de uso del proveedor, error de API, timeout, sesion caida, respuesta vacia), se vuelve a levantar de inmediato: follow-up al mismo `sessionID` y, si ya no existe, relanzarlo con el encargo completo. Minimo 3 reintentos; si sigue fallando, se parte la tarea o se reasigna a otro agente, pero nunca se deja huerfana. Si el director hizo el trabajo de un agente caido, igual lo relanza cuando vuelva el servicio para que lo revise y complete.
+
 ## Reglas que siguen todos
 
 - Pruebas con `VESPERA_DATOS` temporal; nunca `Launcher-PC/datos` ni `%APPDATA%\Vespera`.

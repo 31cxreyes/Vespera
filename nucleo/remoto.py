@@ -23,7 +23,11 @@ LOCALES = {"127.0.0.1", "localhost", "::1"}
 def es_local(host: str) -> bool:
     """True si el host solo se alcanza desde este mismo equipo."""
     host = (host or "").strip().lower().strip("[]")
-    return host in LOCALES or host.startswith("127.")
+    if host in LOCALES:
+        return True
+    partes = host.split(".")
+    return (len(partes) == 4 and partes[0] == "127"
+            and all(p.isdigit() and 0 <= int(p) <= 255 for p in partes))
 
 
 def host_permitido(cabecera: str, con_token: bool = False) -> bool:

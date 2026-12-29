@@ -136,6 +136,18 @@ de GitHub y muestra estas mismas notas con `Ver cambios`.
 
 ### Seguridad
 
+- **Revalidación y administración de claves del telefono**: el backend vuelve a
+  comprobar la clave despues de leer el cuerpo del POST y dentro del cerrojo que
+  serializa altas, rotaciones y revocaciones, cerrando la ventana de revocacion
+  en vuelo. Las rutas `/api/telefono*` quedan reservadas a la clave principal
+  (la de la PC y las fijas por `--token`/`VESPERA_TOKEN`); la clave de un
+  telefono recibe 403 ahi. En modo red, una lista de claves vacia o un
+  `token-telefono.txt` ilegible ahora deniega todo en vez de abrir la API.
+- **Zips sin descompresion previa**: nuevo `nucleo/comprimir.py` valida primero
+  los tamanos declarados con tope por entrada y total, y solo despues verifica
+  el CRC leyendo en streaming; recursos, shaders y `.mrpack` ya no llaman a
+  `ZipFile.testzip()` antes de aplicar el limite, evitando zip bombas que
+  consumian RAM antes de rechazarse.
 - **Validación de `Host` en la API local**: `remoto.host_permitido()` rechaza
   con 403 cualquier petición cuyo `Host` no sea de este equipo (loopback,
   nombre local o, con token en modo red, la IP o el nombre de la PC), en GET

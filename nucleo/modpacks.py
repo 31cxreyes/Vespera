@@ -17,10 +17,11 @@ import shutil
 import zipfile
 from pathlib import Path
 
-from . import cargadores, catalogo, instancias as instmod, modrinth
+from . import cargadores, catalogo, comprimir, instancias as instmod, modrinth
 
 LIMITE_ZIP = 1024 * 1024 * 1024
 LIMITE_DESCOMPRIMIDO = 4 * 1024 * 1024 * 1024
+LIMITE_ENTRADA = 1024 * 1024 * 1024
 _SHA512_RE = re.compile(r"^[0-9a-fA-F]{128}$")
 _DEPENDENCIAS_MRPACK = frozenset({
     "minecraft", "forge", "neoforge", "fabric-loader", "quilt-loader",
@@ -147,10 +148,8 @@ def inspeccionar(archivo: Path) -> dict:
         raise FalloModpack("el pack pasa de 1 GB")
     try:
         with zipfile.ZipFile(archivo) as z:
-            malo = z.testzip()
-            if malo is not None:
-                raise FalloModpack(f"el zip esta danado ({malo})")
             nombres = [_seguro_miembro(n) for n in z.namelist()]
+            comprimir.verificar(z, LIMITE_DESCOMPRIMIDO, LIMITE_ENTRADA, FalloModpack)
             indice = _leer_json_zip(z, "modrinth.index.json")
             if indice:
                 mc, cargador, version = _dependencias_mrpack(indice)

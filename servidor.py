@@ -312,6 +312,10 @@ def _al_cerrar_juego(proceso: subprocess.Popen, juego: Path, ident: str) -> None
 # --------------------------------------------------------------------------
 # HTTP
 # --------------------------------------------------------------------------
+class _Prohibido(Exception):
+    """Operacion reservada a la clave principal (responde 403)."""
+
+
 class Manejador(BaseHTTPRequestHandler):
     server_version = "Vespera/1.0"
 
@@ -425,6 +429,34 @@ class Manejador(BaseHTTPRequestHandler):
             self.headers.get("X-Vespera-Token", ""),
             self._tokens_gate(),
         )
+
+    def _clave_recibida(self, consulta: dict, permitir_query: bool = True) -> str:
+        dado = self.headers.get("X-Vespera-Token", "").strip()
+        if not dado:
+            cookie = self.headers.get("Cookie", "")
+            if cookie:
+                dado = remoto._leer_cookie(cookie).get(remoto.COOKIE, "")
+        if not dado and permitir_query and consulta:
+            dado = (consulta.get("token") or [""])[0].strip()
+        return dado
+
+    def _tokens_admin(self) -> list[str] | None:
+        """Claves administrativas (nunca las de un telefono). None = modo local."""
+        if TOKENS is None:
+            return None
+        try:
+            return remoto.tokens_principales(DATOS, TOKENS, TOKENS_AUTO)
+        except OSError:
+            return []
+
+    def _es_admin(self, consulta: dict, permitir_query: bool = True) -> bool:
+        admin = self._tokens_admin()
+        if admin is None:
+            return True
+        dado = self._clave_recibida(consulta, permitir_query)
+        if not dado:
+            return False
+        return any(remoto._igual(dado, clave) for clave in admin if clave)
 
     def _host_valido(self) -> bool:
         """Bloquea DNS rebinding: el Host debe ser de este equipo."""
@@ -749,6 +781,9 @@ class Manejador(BaseHTTPRequestHandler):
                 return
 
             if ruta == "/api/telefono":
+                if not self._es_admin(consulta, permitir_query=True):
+                    self._json({"ok": False, "motivo": "solo la PC puede administrar telefonos"}, 403)
+                    return
                 puerto = int(self.server.server_address[1])
                 self._json({
                     "ok": True,
@@ -1089,9 +1124,17 @@ class Manejador(BaseHTTPRequestHandler):
             self._json({"ok": False, "motivo": str(fallo)}, 400)
             return
 
+        # Revalidar despues de leer el cuerpo: una revocacion o rotacion en
+        # vuelo deja de valer aunque la cabecera se autentico antes.
+        if not self._autorizado(consulta, permitir_query=False):
+            self._json({"error": "clave requerida"}, 401)
+            return
+
         try:
             respuesta = self._post(url.path, cuerpo)
             self._json(respuesta or {"ok": True})
+        except _Prohibido as fallo:
+            self._json({"ok": False, "motivo": str(fallo)}, 403)
         except KeyError as fallo:
             self._json({"ok": False, "motivo": f"no existe: {fallo}"}, 404)
         except (ValueError, FileNotFoundError, PermissionError, mods.FalloMods,
@@ -1572,30 +1615,13 @@ class Manejador(BaseHTTPRequestHandler):
             fondo.quitar(DATOS)
             return {"ok": True, **fondo.estado(DATOS, instancias.ajustes)}
 
-        if ruta == "/api/telefono/dispositivos":
-            puerto = int(self.server.server_address[1])
-            nuevo = remoto.crear_dispositivo(DATOS, str(cuerpo.get("nombre") or ""))
-            nuevo["enlace"] = remoto.direccion_telefono("0.0.0.0", puerto, nuevo["token"])
-            return {"ok": True, "dispositivo": nuevo}
-
-        if ruta == "/api/telefono/dispositivos/revocar":
-            return {"ok": True,
-                    "revocado": remoto.revocar_dispositivo(DATOS, str(cuerpo.get("id") or ""))}
-
-        if ruta == "/api/telefono/dispositivos/rotar":
-            puerto = int(self.server.server_address[1])
-            item = remoto.rotar_dispositivo(DATOS, str(cuerpo.get("id") or ""),
-                                            str(cuerpo.get("nombre") or ""))
-            item["enlace"] = remoto.direccion_telefono("0.0.0.0", puerto, item["token"])
-            return {"ok": True, "dispositivo": item}
-
-        if ruta == "/api/telefono/principal/rotar":
-            if not TOKENS_AUTO:
-                return {"ok": False, "motivo": "el token principal esta fijado por --token o "
-                                               "VESPERA_TOKEN; no hay archivo que rotar"}
-            puerto = int(self.server.server_address[1])
-            nuevo = remoto.rotar_token(DATOS)
-            return {"ok": True, "enlace": remoto.direccion_telefono("0.0.0.0", puerto, nuevo)}
+        if ruta.startswith("/api/telefono/"):
+            # Serializado con el cerrojo del servidor: la revocacion y el alta
+            # no pueden cruzarse, y la clave emisora se revalida dentro.
+            with cerrojo:
+                if not self._es_admin({}, permitir_query=False):
+                    raise _Prohibido("solo la clave principal de la PC puede administrar telefonos")
+                return self._telefono_admin(ruta, cuerpo)
 
         if ruta == "/api/abrir":
             ident = str(cuerpo.get("instancia", ""))
@@ -1611,6 +1637,30 @@ class Manejador(BaseHTTPRequestHandler):
             return {"ok": True}
 
         return {"ok": False, "motivo": "ruta desconocida"}
+
+    def _telefono_admin(self, ruta: str, cuerpo: dict):
+        if ruta == "/api/telefono/dispositivos":
+            puerto = int(self.server.server_address[1])
+            nuevo = remoto.crear_dispositivo(DATOS, str(cuerpo.get("nombre") or ""))
+            nuevo["enlace"] = remoto.direccion_telefono("0.0.0.0", puerto, nuevo["token"])
+            return {"ok": True, "dispositivo": nuevo}
+        if ruta == "/api/telefono/dispositivos/revocar":
+            return {"ok": True,
+                    "revocado": remoto.revocar_dispositivo(DATOS, str(cuerpo.get("id") or ""))}
+        if ruta == "/api/telefono/dispositivos/rotar":
+            puerto = int(self.server.server_address[1])
+            item = remoto.rotar_dispositivo(DATOS, str(cuerpo.get("id") or ""),
+                                            str(cuerpo.get("nombre") or ""))
+            item["enlace"] = remoto.direccion_telefono("0.0.0.0", puerto, item["token"])
+            return {"ok": True, "dispositivo": item}
+        if ruta == "/api/telefono/principal/rotar":
+            if not TOKENS_AUTO:
+                return {"ok": False, "motivo": "el token principal esta fijado por --token o "
+                                               "VESPERA_TOKEN; no hay archivo que rotar"}
+            puerto = int(self.server.server_address[1])
+            nuevo = remoto.rotar_token(DATOS)
+            return {"ok": True, "enlace": remoto.direccion_telefono("0.0.0.0", puerto, nuevo)}
+        raise KeyError(ruta)
 
 
 def main() -> int:

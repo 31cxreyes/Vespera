@@ -14,11 +14,12 @@ import shutil
 import zipfile
 from pathlib import Path
 
-from . import modrinth
+from . import comprimir, modrinth
 
 CARPETA = "resourcepacks"
 LIMITE_ZIP = 256 * 1024 * 1024
 LIMITE_DESCOMPRIMIDO = 1024 * 1024 * 1024
+LIMITE_ENTRADA = 256 * 1024 * 1024
 _RAIZ_PROHIBIDA = set('<>:"/\\|?*')
 _STATUS_RE = re.compile(r"^[A-Za-z0-9._ -]+$")
 
@@ -197,9 +198,8 @@ def importar(juego: Path, archivo_zip: Path, nombre: str = "", activar_ahora: bo
         raise FalloRecursos("el resource pack pasa de 256 MB")
     try:
         with zipfile.ZipFile(archivo_zip) as z:
-            if z.testzip() is not None:
-                raise FalloRecursos("el zip esta danado")
             _validar_pack(z)
+            comprimir.verificar(z, LIMITE_DESCOMPRIMIDO, LIMITE_ENTRADA, FalloRecursos)
     except zipfile.BadZipFile as fallo:
         raise FalloRecursos("el archivo no es un zip valido") from fallo
     destino_dir = carpeta(juego)
@@ -246,9 +246,8 @@ def instalar(juego: Path, slug: str, mc: str = "", decir=None) -> dict:
     modrinth.descargar(str(archivo.get("url") or ""), destino, sha, limite=180.0)
     try:
         with zipfile.ZipFile(destino) as z:
-            if z.testzip() is not None:
-                raise FalloRecursos("el zip descargado esta danado")
             _validar_pack(z)
+            comprimir.verificar(z, LIMITE_DESCOMPRIMIDO, LIMITE_ENTRADA, FalloRecursos)
     except zipfile.BadZipFile as fallo:
         destino.unlink(missing_ok=True)
         raise FalloRecursos("el archivo descargado no es un zip valido") from fallo

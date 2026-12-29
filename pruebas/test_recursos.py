@@ -12,7 +12,7 @@ from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from nucleo import recursos, shaders
+from nucleo import comprimir, recursos, shaders
 
 
 def _zip_pack(ruta: Path, con_meta: bool = True, extra: dict | None = None) -> Path:
@@ -179,6 +179,33 @@ class Recursos(unittest.TestCase):
             with self.assertRaises(shaders.FalloShaders):
                 shaders.instalar_modrinth(self.juego, "malo", mc="1.21.1")
         self.assertEqual(list((self.juego / "shaderpacks").glob("*.zip")), [])
+
+
+class ZipBomba(unittest.TestCase):
+    """El limite se revisa con lo declarado antes de descomprimir nada."""
+
+    class _Falso:
+        class _Info:
+            def __init__(self, tamano):
+                self.is_dir = lambda: False
+                self.file_size = tamano
+                self.filename = "x.bin"
+
+        def __init__(self):
+            self.abierto = False
+
+        def infolist(self):
+            return [self._Info(10), self._Info(1000)]
+
+        def open(self, info):
+            self.abierto = True
+            raise AssertionError("no debio abrir la entrada")
+
+    def test_rechaza_antes_de_leer(self):
+        falso = self._Falso()
+        with self.assertRaises(recursos.FalloRecursos):
+            comprimir.verificar(falso, 500, 600, recursos.FalloRecursos)
+        self.assertFalse(falso.abierto)
 
 
 if __name__ == "__main__":

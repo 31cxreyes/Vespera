@@ -113,18 +113,20 @@ def _igual(a: str, b: str) -> bool:
 
 
 def autorizado(cookie: str, consulta: dict, cabecera: str, esperado) -> bool:
-    """Acepta la clave por cabecera, cookie o query; sin clave configurada, todo pasa.
+    """Acepta la clave por cabecera, cookie o query.
 
+    ``None`` significa modo local sin clave (todo pasa). Una lista vacia
+    significa modo red sin claves legibles: se deniega (fallo cerrado).
     ``esperado`` puede ser una clave o una lista de claves validas (dispositivos).
     """
-    if not esperado:
+    if esperado is None:
         return True
     if isinstance(esperado, str):
-        esperados = [esperado]
+        esperados = [esperado] if esperado else []
     else:
         esperados = [str(t) for t in esperado if t]
     if not esperados:
-        return True
+        return False
     recibido = (cabecera or "").strip()
     if not recibido and cookie:
         recibido = _leer_cookie(cookie).get(COOKIE, "")
@@ -256,19 +258,30 @@ def rotar_token(datos: Path) -> str:
     return token
 
 
-def tokens_vigentes(datos: Path, fijos: list[str] | None = None, auto: bool = False) -> list[str]:
-    """Claves aceptadas ahora: fijas, la principal (si es automatica) y los telefonos."""
+def tokens_principales(datos: Path, fijos: list[str] | None = None,
+                       auto: bool = False) -> list[str]:
+    """Claves administrativas: fijas y/o la principal automatica, nunca las de un telefono."""
     salida: list[str] = []
     for token in (fijos or []):
         if token and token not in salida:
             salida.append(token)
     if auto:
-        try:
-            principal = token_guardado(datos)
-        except OSError:
-            principal = ""
+        principal = token_guardado(datos)
         if principal and principal not in salida:
             salida.append(principal)
+    return salida
+
+
+def tokens_vigentes(datos: Path, fijos: list[str] | None = None, auto: bool = False) -> list[str]:
+    """Claves aceptadas ahora: fijas, la principal (si es automatica) y los telefonos.
+
+    Si la clave principal automatica no se puede leer (archivo roto o
+    reemplazado), devuelve lista vacia para que el backend deniegue todo.
+    """
+    try:
+        salida = tokens_principales(datos, fijos, auto)
+    except OSError:
+        return []
     for token in tokens_dispositivos(datos):
         if token and token not in salida:
             salida.append(token)

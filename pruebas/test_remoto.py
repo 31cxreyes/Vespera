@@ -174,7 +174,8 @@ class DispositivosTelefono(unittest.TestCase):
         self.assertTrue(remoto.autorizado("", {"token": ["uno"]}, "", claves))
         self.assertFalse(remoto.autorizado("", {}, "tres", claves))
         self.assertFalse(remoto.autorizado("", {}, "", claves))
-        self.assertTrue(remoto.autorizado("", {}, "", []))
+        self.assertFalse(remoto.autorizado("", {}, "", []))
+        self.assertTrue(remoto.autorizado("", {}, "", None))
         self.assertFalse(remoto.autorizado("", {}, "clave-\u00f1", "clave"))
 
     def test_modo_token_y_aviso(self):
@@ -472,13 +473,24 @@ class TelefonoPorApi(unittest.TestCase):
         self.assertTrue(alta["enlace"].endswith("/?token=" + alta["token"]))
         token = alta["token"]
 
-        estado, _, cuerpo = self.abrir("/api/telefono", token=token)
+        estado, _, cuerpo = self.abrir("/api/telefono", token=principal)
         self.assertEqual(estado, 200)
         info = json.loads(cuerpo)
         self.assertTrue(info["ok"] and info["modo_red"] and info["auto"])
         self.assertEqual([d["id"] for d in info["dispositivos"]], [alta["id"]])
         self.assertNotIn("token", info["dispositivos"][0])
         self.assertNotIn(token, cuerpo.decode("utf-8"))
+
+        # El telefono no administra telefonos ni claves.
+        estado, _, _ = self.abrir("/api/telefono", token=token)
+        self.assertEqual(estado, 403)
+        estado, _, _ = self.abrir("/api/telefono/dispositivos", {"nombre": "Otro"},
+                                  token=token)
+        self.assertEqual(estado, 403)
+        estado, _, _ = self.abrir("/api/telefono/principal/rotar", {}, token=token)
+        self.assertEqual(estado, 403)
+        estado, _, _ = self.abrir("/api/estado", token=token)
+        self.assertEqual(estado, 200)
 
         estado, cabeceras, _ = self.abrir("/?token=" + token)
         self.assertEqual(estado, 302)
@@ -487,22 +499,22 @@ class TelefonoPorApi(unittest.TestCase):
         self.assertEqual(estado, 200)
 
         estado, _, cuerpo = self.abrir("/api/telefono/dispositivos/rotar",
-                                       {"id": alta["id"]}, token=token)
+                                       {"id": alta["id"]}, token=principal)
         self.assertEqual(estado, 200)
         rotado = json.loads(cuerpo)["dispositivo"]
         self.assertNotEqual(rotado["token"], token)
-        estado, _, _ = self.abrir("/api/telefono", token=token)
+        estado, _, _ = self.abrir("/api/estado", token=token)
         self.assertEqual(estado, 401)
-        estado, _, _ = self.abrir("/api/telefono", cookie=cookie)
+        estado, _, _ = self.abrir("/api/estado", cookie=cookie)
         self.assertEqual(estado, 401)
-        estado, _, _ = self.abrir("/api/telefono", token=rotado["token"])
+        estado, _, _ = self.abrir("/api/estado", token=rotado["token"])
         self.assertEqual(estado, 200)
 
         estado, _, cuerpo = self.abrir("/api/telefono/dispositivos/revocar",
-                                       {"id": alta["id"]}, token=rotado["token"])
+                                       {"id": alta["id"]}, token=principal)
         self.assertEqual(estado, 200)
         self.assertTrue(json.loads(cuerpo)["revocado"])
-        estado, _, _ = self.abrir("/api/telefono", token=rotado["token"])
+        estado, _, _ = self.abrir("/api/estado", token=rotado["token"])
         self.assertEqual(estado, 401)
         estado, _, _ = self.abrir("/api/telefono", token=principal)
         self.assertEqual(estado, 200)
@@ -566,6 +578,40 @@ class TelefonoSinToken(unittest.TestCase):
                 info = json.loads(cuerpo)
                 self.assertFalse(info["modo_red"])
                 self.assertEqual(info["dispositivos"], [])
+            finally:
+                if srv is not None:
+                    srv.shutdown()
+                    srv.server_close()
+                (servidor.DATOS, servidor.TOKEN,
+                 servidor.TOKENS, servidor.TOKENS_AUTO) = previos
+
+    def test_clave_ilegible_cierra_el_acceso(self):
+        import http.client
+        import servidor
+
+        with tempfile.TemporaryDirectory() as caja:
+            datos = Path(caja)
+            (datos / remoto.ARCHIVO_TOKEN).mkdir()
+            previos = (servidor.DATOS, servidor.TOKEN, servidor.TOKENS, servidor.TOKENS_AUTO)
+            srv = None
+            try:
+                servidor.DATOS = datos
+                servidor.TOKEN = None
+                servidor.TOKENS = []
+                servidor.TOKENS_AUTO = True
+                self.assertEqual(remoto.tokens_vigentes(datos, [], True), [])
+                self.assertFalse(remoto.autorizado("", {}, "", remoto.tokens_vigentes(datos, [], True)))
+                srv = ThreadingHTTPServer(("127.0.0.1", 0), servidor.Manejador)
+                srv.daemon_threads = True
+                threading.Thread(target=srv.serve_forever, daemon=True).start()
+                con = http.client.HTTPConnection("127.0.0.1", srv.server_address[1], timeout=5)
+                try:
+                    con.request("GET", "/api/telefono")
+                    resp = con.getresponse()
+                    resp.read()
+                    self.assertEqual(resp.status, 401)
+                finally:
+                    con.close()
             finally:
                 if srv is not None:
                     srv.shutdown()

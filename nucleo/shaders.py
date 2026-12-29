@@ -20,7 +20,7 @@ import re
 import zipfile
 from pathlib import Path
 
-from . import modrinth
+from . import comprimir, modrinth
 
 SLUG = "complementary-reimagined"
 TITULO = "Complementary Shaders - Reimagined"
@@ -227,6 +227,7 @@ def activar_pack(juego: Path, nombre: str) -> dict:
 # ------------------------------------------------------------------ importar
 LIMITE_ZIP = 256 * 1024 * 1024
 LIMITE_DESCOMPRIMIDO = 1024 * 1024 * 1024
+LIMITE_ENTRADA = 128 * 1024 * 1024
 _RAIZ_PROHIBIDA = set("<>:\"/\\|?*")
 
 
@@ -289,11 +290,9 @@ def importar(juego: Path, archivo_zip: Path, nombre: str = "", activar_ahora: bo
         raise FalloShaders("el shader pasa de 256 MB")
     try:
         with zipfile.ZipFile(archivo_zip) as z:
-            malo = z.testzip()
-            if malo is not None:
-                raise FalloShaders(f"el zip esta dañado ({malo})")
             nombre_zip = _nombre_pack(nombre or archivo_zip.name)
             _validar_pack(z, archivo_zip)
+            comprimir.verificar(z, LIMITE_DESCOMPRIMIDO, LIMITE_ENTRADA, FalloShaders)
     except zipfile.BadZipFile as fallo:
         raise FalloShaders("el archivo no es un zip valido") from fallo
 
@@ -382,9 +381,8 @@ def instalar_modrinth(juego: Path, slug: str, mc: str = "", decir=None,
     modrinth.descargar(str(archivo.get("url") or ""), destino, sha, limite=240.0)
     try:
         with zipfile.ZipFile(destino) as z:
-            if z.testzip() is not None:
-                raise FalloShaders("el zip del shader esta danado")
             _validar_pack(z, destino)
+            comprimir.verificar(z, LIMITE_DESCOMPRIMIDO, LIMITE_ENTRADA, FalloShaders)
     except zipfile.BadZipFile as fallo:
         destino.unlink(missing_ok=True)
         raise FalloShaders("el archivo descargado no es un zip valido") from fallo

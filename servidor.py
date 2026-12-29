@@ -33,10 +33,34 @@ if getattr(sys, "frozen", False):
         RAIZ = Path(_meipass)
 sys.path.insert(0, str(RAIZ))
 
-from nucleo import (actualizador, cargadores, catalogo, compartir, crashes, desarrollo, estado,
-                    exportar, fondo, gpu, java, jvm, modrinth, mods, modpacks, mundos, musica,
-                    recursos, registro, remoto, respaldo, servidor_local, servidores, shaders,
-                    spotify)
+from nucleo import (
+    actualizador,
+    cargadores,
+    catalogo,
+    compartir,
+    crashes,
+    curseforge,
+    desarrollo,
+    estado,
+    exportar,
+    fondo,
+    gpu,
+    java,
+    jvm,
+    modpacks,
+    modrinth,
+    mods,
+    mundos,
+    musica,
+    recursos,
+    registro,
+    remoto,
+    respaldo,
+    servidor_local,
+    servidores,
+    shaders,
+    spotify,
+)
 from nucleo.cuenta import Cuenta
 from nucleo.estado import Procesos, latido, modalidad
 from nucleo.instancias import Instancias, ram_recomendada
@@ -147,7 +171,7 @@ def _abrir(ruta: Path) -> None:
     if not destino.exists():
         raise FileNotFoundError(str(destino))
     if sys.platform == "win32":
-        os.startfile(str(destino))  # noqa: S606
+        os.startfile(str(destino))
     else:
         subprocess.Popen(["xdg-open", str(destino)])
 
@@ -572,7 +596,7 @@ class Manejador(BaseHTTPRequestHandler):
                 self.wfile.write(bloque)
 
     # ------------------------------------------------------------------ GET
-    def do_GET(self) -> None:  # noqa: N802
+    def do_GET(self) -> None:
         url = urlparse(self.path)
         ruta, consulta = url.path, parse_qs(url.query)
 
@@ -705,9 +729,22 @@ class Manejador(BaseHTTPRequestHandler):
                 ident = (consulta.get("instancia") or [""])[0]
                 instancia = instancias.obtener(ident)
                 q = (consulta.get("q") or [""])[0]
+                fuente = str((consulta.get("fuente") or ["modrinth"])[0]).strip().lower()
                 cargador = str(instancia.get("cargador") or "vanilla")
+                if fuente == "curseforge":
+                    try:
+                        resultados = curseforge.buscar(DATOS, q, _mc_de(instancia), cargador)
+                    except curseforge.FalloCurseForge as fallo:
+                        self._json({"ok": False, "motivo": str(fallo)}, 400)
+                        return
+                    self._json({"ok": True, "resultados": resultados, "fuente": "curseforge"})
+                    return
                 resultados = mods.buscar(q, _mc_de(instancia), cargador)
-                self._json({"ok": True, "resultados": resultados})
+                self._json({"ok": True, "resultados": resultados, "fuente": "modrinth"})
+                return
+
+            if ruta == "/api/curseforge/clave":
+                self._json({"ok": True, **curseforge.estado(DATOS)})
                 return
 
             if ruta == "/api/modpacks/buscar":
@@ -1063,7 +1100,7 @@ class Manejador(BaseHTTPRequestHandler):
         finally:
             temporal.unlink(missing_ok=True)
 
-    def do_POST(self) -> None:  # noqa: N802
+    def do_POST(self) -> None:
         url = urlparse(self.path)
         consulta = parse_qs(url.query)
 
@@ -1175,6 +1212,8 @@ class Manejador(BaseHTTPRequestHandler):
         except _Prohibido as fallo:
             self._json({"ok": False, "motivo": str(fallo)}, 403)
         except compartir.FalloCompartir as fallo:
+            self._json({"ok": False, "motivo": str(fallo)}, 400)
+        except curseforge.FalloCurseForge as fallo:
             self._json({"ok": False, "motivo": str(fallo)}, 400)
         except KeyError as fallo:
             self._json({"ok": False, "motivo": f"no existe: {fallo}"}, 404)
@@ -1435,12 +1474,46 @@ class Manejador(BaseHTTPRequestHandler):
             cuenta.salir()
             return {"ok": True, **cuenta.resumen()}
 
+        if ruta == "/api/curseforge/clave":
+            try:
+                return {"ok": True, **curseforge.guardar_clave(DATOS, str(cuerpo.get("clave", "")))}
+            except curseforge.FalloCurseForge as fallo:
+                return {"ok": False, "motivo": str(fallo)}
+
         if ruta == "/api/mods/instalar":
             ident = str(cuerpo.get("instancia", ""))
             instancia = instancias.obtener(ident)
             slug = str(cuerpo.get("slug") or cuerpo.get("id") or "").strip()
+            origen = str(cuerpo.get("origen") or "modrinth").strip().lower()
             if not slug:
                 raise ValueError("falta el mod")
+            if origen == "curseforge":
+                if not curseforge.clave(DATOS):
+                    raise curseforge.FalloCurseForge(
+                        "CurseForge necesita una clave API gratuita: pégala en Ajustes > CurseForge")
+                clave = f"mods-{ident}"
+                if not _reservar_fase(clave, ("instalando",), "instalando", slug):
+                    return {"ok": True, "instancia": ident}
+                datos_inst = instancia
+                juego_inst = instancias.juego(ident)
+
+                def trabajo_cf():
+                    decir = lambda etapa, detalle="": _fase(
+                        clave, "instalando", f"{etapa} {detalle}".strip())
+                    try:
+                        resultado = curseforge.instalar(
+                            DATOS, juego_inst, slug, _mc_de(datos_inst),
+                            str(datos_inst.get("cargador") or "vanilla"), decir=decir)
+                        nombres = ", ".join(m["titulo"] for m in resultado.get("instalados") or [])
+                        _fase(clave, "listo", nombres or slug)
+                    except curseforge.FalloCurseForge as fallo:
+                        _fase(clave, "error", str(fallo), log=True)
+                    except Exception as fallo:  # noqa: BLE001
+                        traceback.print_exc()
+                        _fase(clave, "error", f"{type(fallo).__name__}: {fallo}", log=True)
+
+                threading.Thread(target=trabajo_cf, daemon=True).start()
+                return {"ok": True, "instancia": ident, "origen": "curseforge"}
             clave = f"mods-{ident}"
             if not _reservar_fase(clave, ("instalando",), "instalando", slug):
                 return {"ok": False, "motivo": "ya hay una instalacion de mods en curso"}

@@ -4,8 +4,9 @@ Soporta:
 
 - ``.mrpack`` de Modrinth (``modrinth.index.json`` + overrides)
 - ``.zip`` con carpeta ``mods/`` o ``overrides/mods``
-- zip de CurseForge cuyo manifiesto solo lista IDs: se rechaza con un
-  mensaje claro, porque bajar esos archivos pide una clave aprobada
+- zip de CurseForge: trae overrides y jars sueltos; si el manifiesto lista
+  IDs, se bajan con la API oficial cuando hay clave (Ajustes > CurseForge o
+  VESPERA_CURSEFORGE_KEY) y, sin clave, se rechaza con un mensaje claro
 """
 
 from __future__ import annotations
@@ -17,7 +18,9 @@ import shutil
 import zipfile
 from pathlib import Path
 
-from . import cargadores, catalogo, comprimir, instancias as instmod, modrinth
+from . import cargadores, catalogo, comprimir, curseforge, modrinth
+from . import instancias as instmod
+from . import mods as modulo_mods
 
 LIMITE_ZIP = 1024 * 1024 * 1024
 LIMITE_DESCOMPRIMIDO = 4 * 1024 * 1024 * 1024
@@ -274,6 +277,35 @@ def _bajar_archivos_mrpack(z_unused, indice: dict, juego: Path, decir) -> int:
     return bajados
 
 
+def _bajar_mods_cf(datos: Path, manifiesto: dict, juego: Path, decir) -> list[dict]:
+    """Descarga los archivos listados por el manifiesto de CurseForge."""
+    archivos = manifiesto.get("files") or []
+    if not isinstance(archivos, list):
+        raise FalloModpack("el manifiesto de CurseForge no lista archivos")
+    registros: list[dict] = []
+    for item in archivos[:500]:
+        if not isinstance(item, dict):
+            continue
+        try:
+            proyecto = int(item.get("projectID") or 0)
+            archivo = int(item.get("fileID") or 0)
+        except (TypeError, ValueError):
+            continue
+        if proyecto <= 0 or archivo <= 0:
+            continue
+        obligatorio = item.get("required", True) is not False
+        try:
+            registro = curseforge.instalar_archivo_pack(
+                datos, juego, proyecto, archivo, decir=decir)
+        except curseforge.FalloCurseForge as fallo:
+            if obligatorio:
+                raise FalloModpack(
+                    f"no se pudo bajar el mod {proyecto}/{archivo} del pack: {fallo}") from fallo
+            continue
+        registros.append(registro)
+    return registros
+
+
 def _resolver_cargador(datos: Path, mc: str, cargador: str, version: str) -> tuple[str, str, str]:
     if cargador in ("", "vanilla"):
         return mc, "vanilla", ""
@@ -299,11 +331,12 @@ def importar(datos: Path, archivo: Path, instancias: instmod.Instancias,
     info = inspeccionar(archivo)
     tipo = info["tipo"]
 
-    if tipo == "curseforge" and not info.get("jars_dentro"):
+    if tipo == "curseforge" and not info.get("jars_dentro") and not curseforge.clave(datos):
         raise FalloModpack(
-            "este zip de CurseForge solo lista IDs; para bajar esos mods hace "
-            "falta una clave de API aprobada. Exportalo como .mrpack o un zip "
-            "que ya traiga los jars."
+            "este zip de CurseForge solo lista IDs; para bajar esos mods por la "
+            "API oficial hace falta una clave de API gratuita (Ajustes > CurseForge "
+            "o VESPERA_CURSEFORGE_KEY). Exportalo como .mrpack o un zip que ya "
+            "traiga los jars."
         )
 
     if tipo == "zip":
@@ -354,6 +387,16 @@ def importar(datos: Path, archivo: Path, instancias: instmod.Instancias,
                 destino.parent.mkdir(parents=True, exist_ok=True)
                 with z.open(info_zip) as origen, open(destino, "wb") as salida:
                     shutil.copyfileobj(origen, salida)
+            manifiesto_cf = _leer_json_zip(z, "manifest.json") or {}
+            if curseforge.clave(datos):
+                registros_cf = _bajar_mods_cf(datos, manifiesto_cf, juego, say)
+                if registros_cf:
+                    # los jars ya estaban en el zip no pisan el manifiesto
+                    existentes = modulo_mods.listar(juego)
+                    por_archivo = {m["archivo"]: m for m in existentes}
+                    for registro in registros_cf:
+                        por_archivo[registro["archivo"]] = registro
+                    modulo_mods._registrar(juego, list(por_archivo.values()))
         else:
             # zip generico: mods/ o jars en la raiz
             extraidos = _extraer_overrides(z, juego, ("overrides/",))

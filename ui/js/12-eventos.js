@@ -184,6 +184,8 @@ function conectarEventos() {
   if ($("pack-mc")) $("pack-mc").addEventListener("keydown", (e) => {
     if (e.key === "Enter") { e.preventDefault(); confirmarPackZip(); }
   });
+  if ($("cf-guardar")) $("cf-guardar").addEventListener("click", guardarClaveCurseForge);
+  if ($("cf-borrar")) $("cf-borrar").addEventListener("click", quitarClaveCurseForge);
   $("ajuste-shaders").addEventListener("change", alternarShaders);
   $("ajuste-gpu").addEventListener("change", guardarGpu);
   $("gpu-detectar").addEventListener("click", () => cargarGpu(true));

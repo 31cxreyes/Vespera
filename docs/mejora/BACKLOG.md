@@ -10,7 +10,7 @@ Estados: idea, lista, en curso, en revision, hecha, descartada.
 | V5 | P1 | Probar en una PC limpia | Instalar, crear instancia y jugar sin Python ni Java previos | lista |
 | V6 | P2 | Validar Host en la API local (DNS rebinding) | Host ajeno recibe 403 en GET y POST; hay prueba | hecha |
 | V7 | P2 | Mejorar la web | 3+ capturas, comparativa honesta y preguntas frecuentes | hecha |
-| V8 | P2 | CurseForge: explorar API oficial para buscar e instalar mods y modpacks | Buscar e instalar un mod de CurseForge con clave opcional; si no hay clave, mensaje claro | lista |
+| V8 | P2 | CurseForge: explorar API oficial para buscar e instalar mods y modpacks | Buscar e instalar un mod de CurseForge con clave opcional; si no hay clave, mensaje claro | hecha |
 | V9 | P2 | Analizador de crashes: leer latest.log/crash-report y sugerir causa probable | Endpoint que devuelve causas probables y sugerencia; recuadro en Registro | hecha |
 | V10 | P2 | Servidor local: soporte Quilt y gestor de backups del mundo del servidor | Crear servidor Quilt y respaldar/restaurar world con un boton | hecha |
 | V11 | P2 | Instalar `gh` y `oxlint` para CI local y lint de JS en `herramientas/` | `gh` autenticado y lint de los JS de `ui/` corriendo limpio | lista |
@@ -25,6 +25,7 @@ Estados: idea, lista, en curso, en revision, hecha, descartada.
 
 ## Hechas en la ronda 2026-12-28
 
+- **V8**: `nucleo/curseforge.py` con clave API opcional (entorno `VESPERA_CURSEFORGE_KEY`/`CURSEFORGE_API_KEY` o `datos/curseforge-key.txt`): busqueda filtrada por Minecraft y cargador, instalacion con dependencias obligatorias/incluidas, verificacion SHA-1/MD5 y allowlist de CDN, y descarga de archivos de manifiestos de modpacks de CurseForge cuando hay clave; sin clave avisa claro y no pide red. Endpoints `GET|POST /api/curseforge/clave` y `GET /api/mods/buscar?fuente=curseforge`; `POST /api/mods/instalar` acepta `origen: "curseforge"`; selector de fuente en Mods y campo de clave en Ajustes; pruebas en `pruebas/test_curseforge.py`.
 - **V17**: compartir servidor local por LAN en `nucleo/compartir.py`: manifiesto validado de `mods/` y `config/` sin credenciales, SHA-512 por archivo, URLs de Modrinth solo si coinciden con el hash local, codigo `VSP1-` comprimido con id/IP/puerto/clave (registro guarda solo SHA-256 de la clave), endpoints `GET /api/compartir/manifiesto|archivo` y `POST /api/servidores-locales/compartir|unirse`, instancia creada y revertida si falla la sincronizacion; UI en Servidor local para generar/copiar invitacion y unirse; pruebas en `pruebas/test_compartir.py`.
 - **V10**: servidor local Quilt con instalador oficial en `servidor_local._descargar_quilt`; respaldos del mundo (`respaldar_mundo`, `listar_respaldos`, `restaurar_mundo`) con poda a 5, `save-off`/`save-all` si esta vivo y restauracion validada; endpoints `/api/servidores-locales/respaldos|respaldar|restaurar`; UI en Servidor local con Quilt y tarjetas de respaldo; pruebas en `pruebas/test_servidor_local.py`.
 - **V18**: `nucleo/remoto.py` con dispositivos en `datos/telefonos.json` (alta, lista, rotar, revocar), token principal rotable en modo automatico, gate multi-clave que relee claves en cada peticion, endpoints `/api/telefono*` y bloque **Telefono en la red local** en Ajustes (experto) con aviso de red de confianza; pruebas unitarias y HTTP en `pruebas/test_remoto.py`.
@@ -71,8 +72,7 @@ Fuentes verificadas: Modrinth App (changelogs 0.12.0, 0.17.1, 0.20.0, 0.23.0; no
 
 ## Siguiente ronda sugerida
 
-1. V8 (CurseForge con clave opcional).
-2. V20 (opcional): `POST /v2/version_files/update` en lote para buscar actualizaciones de mods.
-3. Selector de shaders en UI y HTTPS autofirmado (mejoras opcionales de V16/V18).
-4. V11 (verificar `gh`, `oxlint`, `gitleaks`, `ripgrep`) y actualizar `ARSENAL.md`; documentar `ruff`.
-5. HTTPS autofirmado para el telefono (mejora futura de V18); relanzar agentes si se cortan.
+1. V20 (opcional): `POST /v2/version_files/update` en lote para buscar actualizaciones de mods.
+2. Selector de shaders en UI y HTTPS autofirmado (mejoras opcionales de V16/V18).
+3. V11 (verificar `gh`, `oxlint`, `gitleaks`, `ripgrep`) y actualizar `ARSENAL.md`; documentar `ruff`.
+4. HTTPS autofirmado para el telefono (mejora futura de V18); relanzar agentes si se cortan.

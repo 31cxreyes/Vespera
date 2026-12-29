@@ -361,7 +361,11 @@
     </div>
     <p class="pista" id="mods-estado"></p>
     <form class="fila" id="form-mods">
-      <input id="mods-q" placeholder="buscar en Modrinth…" autocomplete="off" spellcheck="false">
+      <select id="mods-fuente" aria-label="Fuente de mods">
+        <option value="modrinth">Modrinth</option>
+        <option value="curseforge">CurseForge</option>
+      </select>
+      <input id="mods-q" placeholder="buscar mods…" autocomplete="off" spellcheck="false">
       <button type="submit" class="mini" id="mods-buscar">Buscar</button>
     </form>
     <div class="lista-tarjetas" id="lista-mods-busqueda"></div>
@@ -621,6 +625,16 @@
           <button type="button" class="mini" id="shader-importar">Importar shader (.zip)</button>
         </div>
         <input type="file" id="archivo-shader" accept=".zip,application/zip" hidden>
+      </div>
+      <div class="campo" id="campo-curseforge">
+        <label for="cf-clave">CurseForge <b id="cf-estado">sin clave</b></label>
+        <p class="pista">Opcional: pega tu clave gratuita de la API oficial de CurseForge para buscar e instalar sus mods. También sirve la variable <b>VESPERA_CURSEFORGE_KEY</b>.</p>
+        <div class="fila">
+          <input id="cf-clave" type="password" placeholder="clave API de CurseForge" maxlength="256" autocomplete="off" spellcheck="false" aria-label="Clave API de CurseForge">
+          <button type="button" class="mini" id="cf-guardar">Guardar clave</button>
+          <button type="button" class="mini" id="cf-borrar">Quitar</button>
+        </div>
+        <p class="pista" id="cf-pista"></p>
       </div>
       <div class="campo" id="campo-recursos">
         <div class="fila-entre">

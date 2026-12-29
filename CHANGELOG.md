@@ -8,6 +8,18 @@ de GitHub y muestra estas mismas notas con `Ver cambios`.
 
 ### Agregado
 
+- **CurseForge con clave API opcional (V8)**: nuevo `nucleo/curseforge.py`.
+  La clave se toma de `VESPERA_CURSEFORGE_KEY`, `CURSEFORGE_API_KEY` o
+  `datos/curseforge-key.txt` (se guarda o borra desde Ajustes > CurseForge);
+  sin clave se avisa claro y no se hace ninguna peticion. Suma busqueda de mods
+  filtrada por version de Minecraft y cargador (`GET /api/mods/buscar` con
+  `fuente=curseforge`), instalacion en segundo plano con dependencias
+  obligatorias/incluidas verificando SHA-1/MD5 y allowlist de CDN
+  (`POST /api/mods/instalar` con `origen: "curseforge"`), selector de fuente en
+  la vista Mods y descarga de los archivos de manifiestos de modpacks de
+  CurseForge cuando hay clave (si no, se mantiene el rechazo con mensaje
+  claro). Endpoints `GET|POST /api/curseforge/clave`; pruebas en
+  `pruebas/test_curseforge.py`.
 - **Compartir servidor local por LAN (V17)**: nuevo `nucleo/compartir.py`. La
   vista Servidor local suma **Compartir por LAN**: arma un manifiesto con los
   mods (activos y apagados) y `config/` del servidor, omitiendo archivos con

@@ -33,6 +33,8 @@ const S = {
   busquedaRecursos: [],
   telefonos: [],
   telefonoInfo: null,
+  modsFuente: "modrinth",
+  cfEstado: null,
   version: "",
   actualizacion: null,
 };

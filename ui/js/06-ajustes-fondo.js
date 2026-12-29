@@ -9,6 +9,63 @@ function pintarAjustesGlobales() {
   aplicarOscuridadFondo(S.ajustes.oscurecer_fondo || 0);
   aplicarCristal(cristal);
   cargarTelefonos();
+  cargarClaveCurseForge();
+}
+
+function pintarClaveCurseForge(info) {
+  S.cfEstado = info || { configurada: false, origen: "" };
+  const estado = $("cf-estado");
+  if (estado) {
+    estado.textContent = S.cfEstado.configurada
+      ? (S.cfEstado.origen === "entorno"
+        ? `activa por ${S.cfEstado.variable || "entorno"}`
+        : "clave guardada")
+      : "sin clave";
+  }
+}
+
+async function cargarClaveCurseForge() {
+  if (!$("cf-estado")) return;
+  try {
+    const d = await pedir("/api/curseforge/clave");
+    pintarClaveCurseForge(d);
+  } catch {
+    pintarClaveCurseForge(null);
+  }
+}
+
+async function guardarClaveCurseForge() {
+  const campo = $("cf-clave");
+  const pista = $("cf-pista");
+  const valor = campo ? campo.value.trim() : "";
+  if (!valor) {
+    if (pista) pista.textContent = "pega una clave antes de guardar";
+    return;
+  }
+  try {
+    const d = await enviar("/api/curseforge/clave", { clave: valor });
+    pintarClaveCurseForge(d);
+    if (campo) campo.value = "";
+    if (pista) pista.textContent = d.origen === "entorno"
+      ? "el entorno ya tiene una clave activa; se usara esa"
+      : "clave guardada en datos/curseforge-key.txt";
+  } catch (e) {
+    if (pista) pista.textContent = String(e.message);
+  }
+}
+
+async function quitarClaveCurseForge() {
+  const pista = $("cf-pista");
+  try {
+    const d = await enviar("/api/curseforge/clave", { clave: "" });
+    pintarClaveCurseForge(d);
+    if ($("cf-clave")) $("cf-clave").value = "";
+    if (pista) pista.textContent = d.configurada
+      ? "la clave del entorno sigue activa"
+      : "clave borrada";
+  } catch (e) {
+    if (pista) pista.textContent = String(e.message);
+  }
 }
 
 function pintarTelefonos() {

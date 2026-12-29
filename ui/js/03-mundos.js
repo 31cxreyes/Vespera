@@ -292,7 +292,7 @@ function pintarBusquedaMods() {
         <div class="pista">${esc(m.descripcion || "")}</div>
       </div>
       <div class="tarjeta-acciones"><button data-a="instalar">Instalar</button></div>`;
-    t.querySelector("button").addEventListener("click", () => instalarMod(m.slug || m.id));
+    t.querySelector("button").addEventListener("click", () => instalarMod(m.slug || m.id, m.origen || "modrinth"));
     caja.appendChild(t);
   });
 }
@@ -301,18 +301,21 @@ async function buscarMods(evento) {
   if (evento) evento.preventDefault();
   if (!S.activa) return;
   const q = ($("mods-q") && $("mods-q").value) || "";
+  const fuente = ($("mods-fuente") && $("mods-fuente").value) || "modrinth";
+  S.modsFuente = fuente;
   try {
-    const d = await pedir(`/api/mods/buscar?instancia=${encodeURIComponent(S.activa.id)}&q=${encodeURIComponent(q)}`);
+    const d = await pedir(`/api/mods/buscar?instancia=${encodeURIComponent(S.activa.id)}&q=${encodeURIComponent(q)}&fuente=${encodeURIComponent(fuente)}`);
     S.busquedaMods = d.resultados || [];
     pintarBusquedaMods();
-    if (!S.busquedaMods.length) aviso("sin resultados en Modrinth para esta versión y cargador");
+    const nombre = fuente === "curseforge" ? "CurseForge" : "Modrinth";
+    if (!S.busquedaMods.length) aviso(`sin resultados en ${nombre} para esta versión y cargador`);
   } catch (e) { aviso(String(e.message), true); }
 }
 
-async function instalarMod(slug) {
+async function instalarMod(slug, origen = "modrinth") {
   if (!S.activa || !slug) return;
   try {
-    await enviar("/api/mods/instalar", { instancia: S.activa.id, slug });
+    await enviar("/api/mods/instalar", { instancia: S.activa.id, slug, origen });
     aviso(`instalando ${slug} y sus dependencias`);
     pintarEstadoTira({ fase: "descargando", detalle: slug });
     for (let paso = 0; paso < 180; paso += 1) {

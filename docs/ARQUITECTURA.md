@@ -28,6 +28,8 @@
 |    nbt.py        lector/escritor NBT                      |
 |    estado.py     procesos vivos y Server List Ping         |
 |    mods.py       mods de Modrinth por instancia            |
+|    curseforge.py busqueda e instalacion de mods de CurseForge (clave opcional) |
+|    compartir.py invitaciones LAN de servidor local (V17)   |
 |    modpacks.py   importar .mrpack y zip                    |
 |    exportar.py  exportar instancia a .zip o .mrpack        |
 |    actualizador.py releases de GitHub, SHA-256 y descarga |
@@ -348,9 +350,11 @@ sincronizacion de versiones esta en `docs/PUBLICAR.md`.
 | POST | `/api/servidores/borrar` | quita el servidor |
 | POST | `/api/abrir` | abre carpeta de juego, mundos o mods |
 | GET | `/api/mods?instancia=` | mods instalados |
-| GET | `/api/mods/buscar?instancia=&q=` | búsqueda Modrinth |
+| GET | `/api/mods/buscar?instancia=&q=&fuente=` | búsqueda Modrinth (por defecto) o CurseForge con clave |
+| GET | `/api/curseforge/clave` | estado de la clave de CurseForge (nunca la devuelve) |
+| POST | `/api/curseforge/clave` | guarda o borra la clave de CurseForge |
 | GET | `/api/mods/actualizaciones?instancia=` | compara los mods de Modrinth con la última versión; separa los fijados (pin) |
-| POST | `/api/mods/instalar` | instala un mod y dependencias |
+| POST | `/api/mods/instalar` | instala un mod y dependencias (Modrinth o CurseForge con `origen`) |
 | POST | `/api/mods/activar` | prende o apaga un jar |
 | POST | `/api/mods/fijar` | fija o suelta un mod para que no se actualice |
 | POST | `/api/mods/actualizar` | actualiza en segundo plano y guarda copia en `mods/.vespera-rollback` |

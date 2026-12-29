@@ -87,6 +87,13 @@ servidor.py --host 0.0.0.0 --puerto 8765
   petición: rotar o revocar un dispositivo corta su acceso al instante. Arma el
   enlace de consola y el aviso de red de confianza (sin HTTPS el enlace viaja en
   claro).
+- `nucleo/tls.py`: HTTPS autofirmado opcional con `--https` o
+  `VESPERA_HTTPS=1`. Genera `datos/tls/vespera.crt` y `vespera.key` (RSA 2048,
+  SAN `localhost`, `127.0.0.1`, nombre de la PC e IP local) con el `openssl` de
+  Git o del PATH; si no hay openssl lo avisa y el backend sigue en HTTP. El
+  socket de `ThreadingHTTPServer` se envuelve con TLS 1.2+ y los enlaces de
+  `/api/telefono*` salen con `https://`. `GET /api/telefono` informa `https` y
+  `tls.estado()` (disponible/listo).
 - En loopback (`--host 127.0.0.1`, valor por defecto) no hay clave: el
   launcher de PC sigue igual.
 - En red local (`--host 0.0.0.0`) la clave es obligatoria; el enlace con

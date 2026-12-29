@@ -434,7 +434,7 @@ class PinActualizarRollback(unittest.TestCase):
 
     def test_buscar_actualizaciones_detecta_y_respeta_pin(self):
         with mock.patch.object(modrinth, "actualizaciones_en_lote", return_value={}), \
-                mock.patch.object(modrinth, "versiones", return_value=[self.v2, self.v1]) as vs:
+                mock.patch.object(modrinth, "versiones", return_value=[self.v2, self.v1]):
             info = mods.buscar_actualizaciones(self.juego, "1.21.1", "fabric")
         self.assertEqual(info["revisados"], 1)
         self.assertEqual(len(info["actualizaciones"]), 1)

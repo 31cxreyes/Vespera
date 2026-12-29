@@ -299,7 +299,10 @@ def modo_token(host: str, pedido: str = "", entorno: str = "") -> str:
     return "auto"
 
 
-def aviso_red() -> str:
+def aviso_red(https: bool = False) -> str:
+    if https:
+        return ("Aviso: HTTPS autofirmado activo; el telefono mostrara una advertencia de "
+                "certificado la primera vez y la red local debe ser de confianza.")
     return ("Aviso: el telefono solo debe usarse en una red local de confianza; "
             "sin HTTPS el enlace con la clave viaja en claro.")
 
@@ -372,11 +375,13 @@ def ip_local() -> str:
     return _elegir_ip(candidatas)
 
 
-def direccion_telefono(host: str, puerto: int, token: str | None) -> str:
+def direccion_telefono(host: str, puerto: int, token: str | None,
+                       esquema: str = "http") -> str:
     """Linea para la consola con los datos que se escriben en el telefono."""
     if es_local(host) or not token:
         return ""
     visible = host
     if host in ("0.0.0.0", "::", ""):
         visible = ip_local() or "IP-DE-TU-PC"
-    return f"http://{visible}:{puerto}/?token={token}"
+    seguro = "https" if str(esquema).lower().startswith("https") else "http"
+    return f"{seguro}://{visible}:{puerto}/?token={token}"

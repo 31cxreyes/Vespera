@@ -19,12 +19,11 @@ import subprocess
 import sys
 import threading
 import time
-import urllib.request
 import zipfile
 from datetime import datetime
 from pathlib import Path
 
-from . import cargadores, catalogo, estado as modulo_estado, java, jvm, respaldo
+from . import cargadores, catalogo, java, jvm, respaldo
 from .mojang import traer, traer_json
 
 CARGADORES = ("vanilla", "fabric", "quilt", "forge", "neoforge")
@@ -263,7 +262,6 @@ class ServidoresLocales:
     def crear(self, nombre: str, mc: str, cargador: str = "vanilla", cargador_version: str = "",
               ram=4096, puerto=25565, online_mode: bool = False, difficulty: str = "normal",
               max_jugadores: int = 8, version: str = "") -> dict:
-        from . import instancias as modulo_instancias
 
         nombre = str(nombre or "").strip()
         if not nombre or len(nombre) > 40:
@@ -586,7 +584,6 @@ class ServidoresLocales:
             pass
 
     def _instalar(self, ident: str, decir=None) -> dict:
-        say = decir or (lambda *a, **k: None)
         with self.cerrojo:
             datos = self._cargar()
             item = self._entrada(datos, ident)

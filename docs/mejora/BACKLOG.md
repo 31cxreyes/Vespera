@@ -13,21 +13,22 @@ Estados: idea, lista, en curso, en revision, hecha, descartada.
 | V8 | P2 | CurseForge: explorar API oficial para buscar e instalar mods y modpacks | Buscar e instalar un mod de CurseForge con clave opcional; si no hay clave, mensaje claro | hecha |
 | V9 | P2 | Analizador de crashes: leer latest.log/crash-report y sugerir causa probable | Endpoint que devuelve causas probables y sugerencia; recuadro en Registro | hecha |
 | V10 | P2 | Servidor local: soporte Quilt y gestor de backups del mundo del servidor | Crear servidor Quilt y respaldar/restaurar world con un boton | hecha |
-| V11 | P2 | Instalar `gh` y `oxlint` para CI local y lint de JS en `herramientas/` | `gh` autenticado y lint de los JS de `ui/` corriendo limpio | en curso (`gh` 2.108.0 y `oxlint` 1.100.0 instalados; falta `gh auth login` de Verse y limpiar avisos `no-unused-vars`) |
+| V11 | P2 | Instalar `gh` y `oxlint` para CI local y lint de JS en `herramientas/` | `gh` autenticado y lint de los JS de `ui/` corriendo limpio | hecha (lint limpio con `.oxlintrc.json`; ruff y oxlint en `verificar.yml`; `gh` instalado, `gh auth login` queda para Verse) |
 | V12 | P3 | Auto-verificacion del instalador al descargar (SHA-256 visible en la web y copiable) | El hash de la ficha coincide con el del release | lista |
 | V13 | P1 | Exportar instancia como `.mrpack` compatible | Round-trip con `modpacks.inspeccionar`, indice valido y boton en Ajustes | hecha |
 | V14 | P1 | Catalogo de modpacks en la UI: buscar en Modrinth e instalar packs en un clic (loader resuelto) | Buscar "modpack" filtrado por MC/cargador devuelve resultados e instalar crea instancia funcional | hecha |
 | V15 | P1 | Actualizar mods instalados: buscar updates, fijar version (pin) y volver atras (rollback) | Con 3 mods Modrinth, "Buscar actualizaciones" lista solo los que tienen version nueva; pin bloquea; rollback restaura el jar anterior | hecha |
 | V16 | P2 | Gestor de resource packs y shaders: listar, buscar en Modrinth, activar/desactivar y ordenar | Instalar con hash verificado en `resourcepacks/` o `shaderpacks/`, activar en `options.txt`/`iris.properties` y listar instalados con estado | hecha |
 | V17 | P3 | Compartir servidor local: manifiesto + codigo de invitacion y sincronizacion de mods/configs del cliente por LAN | "Compartir" genera codigo/manifiesto; "Unirse" en otra PC crea instancia y descarga mods con SHA-512 | hecha |
-| V18 | P3 | Token de telefono rotable por dispositivo + aviso de red de confianza / HTTPS | Rotar o revocar un dispositivo corta su cookie al instante sin afectar a los demas; hay aviso claro de red/HTTP | hecha (HTTP con aviso; HTTPS autofirmado queda como mejora futura) |
+| V18 | P3 | Token de telefono rotable por dispositivo + aviso de red de confianza / HTTPS | Rotar o revocar un dispositivo corta su cookie al instante sin afectar a los demas; hay aviso claro de red/HTTP | hecha (HTTP con aviso; HTTPS autofirmado opcional con `--https` / `VESPERA_HTTPS=1`) |
 | V19 | P1 | Endurecer import `.mrpack`: `formatVersion`/`game`, cargador unico, orden de capas, duplicados por mayusculas y opcionales `.disabled` | Pack con `client-overrides` pisa a `overrides`, duplicados se rechazan y opcional queda `.disabled` | hecha |
 | V20 | P2 | `POST /v2/version_files/update` en lote para buscar actualizaciones de mods | Una sola peticion con todos los SHA-512 de los mods no fijados; si falla, cae a la consulta por mod | hecha |
 
 ## Hechas en la ronda 2026-12-28
 
 - **V20**: `modrinth.actualizaciones_en_lote` (`POST /v2/version_files/update` con hash SHA-512 de cada jar, cargador y version de Minecraft) integrado en `mods.buscar_actualizaciones` con caida automatica a la consulta por mod; pruebas en `pruebas/test_mods.py`.
-- **V11 (en curso)**: `gh` 2.108.0 y `oxlint` 1.100.0 quedaron instalados y documentados en `docs/mejora/ARSENAL.md`; `npm.cmd`/`npx.cmd` verificados y `ruff` 0.17.8 anotado. Falta `gh auth login` (lo hace Verse) y limpiar los avisos `no-unused-vars` de `oxlint` para cerrar del todo.
+- **V11**: `gh` 2.108.0 y `oxlint` 1.100.0 instalados; `oxlint` quedó limpio con `--deny-warnings` gracias a `.oxlintrc.json` (`no-unused-vars` solo para variables locales, porque las funciones de nivel superior se llaman desde HTML/otros modulos), `web/app.js` usa `startsWith` y `ruff.toml` limita a `E9,F` con 13 arreglos reales (imports y variables sin usar). `ruff` y `oxlint` agregados a `.github/workflows/verificar.yml`. `gitleaks` 8.30.1 y `ripgrep` 16.0.0 instalados por winget; `gitleaks git` escaneo 91 commits sin fugas.
+- **V18 (HTTPS)**: `nucleo/tls.py` con certificado autofirmado generado por `openssl` (Git for Windows o PATH), SAN local, enveloping del socket en `servidor.py --https` / `VESPERA_HTTPS=1`, enlaces `https://` en `/api/telefono*` y aviso nuevo; pruebas reales de socket TLS en `pruebas/test_tls.py`.
 - **V8**: `nucleo/curseforge.py` con clave API opcional (entorno `VESPERA_CURSEFORGE_KEY`/`CURSEFORGE_API_KEY` o `datos/curseforge-key.txt`): busqueda filtrada por Minecraft y cargador, instalacion con dependencias obligatorias/incluidas, verificacion SHA-1/MD5 y allowlist de CDN, y descarga de archivos de manifiestos de modpacks de CurseForge cuando hay clave; sin clave avisa claro y no pide red. Endpoints `GET|POST /api/curseforge/clave` y `GET /api/mods/buscar?fuente=curseforge`; `POST /api/mods/instalar` acepta `origen: "curseforge"`; selector de fuente en Mods y campo de clave en Ajustes; pruebas en `pruebas/test_curseforge.py`.
 - **V17**: compartir servidor local por LAN en `nucleo/compartir.py`: manifiesto validado de `mods/` y `config/` sin credenciales, SHA-512 por archivo, URLs de Modrinth solo si coinciden con el hash local, codigo `VSP1-` comprimido con id/IP/puerto/clave (registro guarda solo SHA-256 de la clave), endpoints `GET /api/compartir/manifiesto|archivo` y `POST /api/servidores-locales/compartir|unirse`, instancia creada y revertida si falla la sincronizacion; UI en Servidor local para generar/copiar invitacion y unirse; pruebas en `pruebas/test_compartir.py`.
 - **V10**: servidor local Quilt con instalador oficial en `servidor_local._descargar_quilt`; respaldos del mundo (`respaldar_mundo`, `listar_respaldos`, `restaurar_mundo`) con poda a 5, `save-off`/`save-all` si esta vivo y restauracion validada; endpoints `/api/servidores-locales/respaldos|respaldar|restaurar`; UI en Servidor local con Quilt y tarjetas de respaldo; pruebas en `pruebas/test_servidor_local.py`.
@@ -62,8 +63,10 @@ Estados: idea, lista, en curso, en revision, hecha, descartada.
 - `oxlint` 1.100.0 instalado global con `npm.cmd install -g oxlint`; corre como `& "$env:APPDATA\npm\oxlint.cmd" ui\js web\app.js`. Da avisos `no-unused-vars` (funciones de arranque de `ui/js/`, catch `e` sin usar, `wzRamSugerida` en `08-asistente.js`) y `prefer-string-starts-ends-with` en `web/app.js`; aun no corre limpio.
 - `npm.cmd`/`npx.cmd` 11.21.3 funcionan; los `.ps1` siguen bloqueados por ExecutionPolicy.
 - `ruff 0.17.8` en `~/.local/bin/ruff.exe`, con avisos preexistentes en `modpacks.py`, `servidor.py`, `mods.py`; no conectado a CI.
-- `ripgrep`, `7z` y `gitleaks` siguen ausentes. `revisar-publicacion.py` sigue siendo el control de secretos.
-- Actualizado `docs/mejora/ARSENAL.md`; pendiente enchufar `ruff` y `oxlint` a CI y limpiar avisos.
+- `gitleaks` 8.30.1 y `ripgrep` 16.0.0 (MSVC) instalados via winget y verificados; `gitleaks git .` escaneo 91 commits y 2.63 MB sin fugas.
+- `oxlint` quedo limpio con `--deny-warnings` (`.oxlintrc.json`, `vars: "local"`, `caughtErrors: "none"`); `ruff` limpio con `ruff.toml` (`select = ["E9", "F"]`) y 13 arreglos reales de imports/variables. Ambos conectados a `.github/workflows/verificar.yml`.
+- `7z` y `pwsh` 7 siguen ausentes. `revisar-publicacion.py` y `gitleaks` cubren secretos.
+- Actualizado `docs/mejora/ARSENAL.md`.
 
 ## Informe de @investigador (2026-12-28)
 
@@ -76,7 +79,7 @@ Fuentes verificadas: Modrinth App (changelogs 0.12.0, 0.17.1, 0.20.0, 0.23.0; no
 
 ## Siguiente ronda sugerida
 
-1. Cerrar V11: limpiar avisos de `oxlint` en `ui/js/` y CI (nota: las funciones se llaman desde `index.html` por `onclick`, revisar antes de tocarlas); enchufar `ruff` y `oxlint` a `.github/workflows/`; `gh auth login` queda en manos de Verse.
-2. HTTPS autofirmado para el telefono (mejora futura de V18).
-3. Instalar `gitleaks` y `ripgrep` si Verse aprueba; mientras tanto sigue `revisar-publicacion.py`.
-4. Compilar el instalador solo si Verse quiere ver la UI nueva (shaders, CurseForge) en el `.exe`.
+1. `gh auth login` (lo hace Verse) y comprobar que el workflow `verificar` corre verde con `ruff` y `oxlint` en GitHub Actions.
+2. Opcion de UI para activar `--https` en el backend del escritorio (hoy es flag/entorno al lanzar `servidor.py`).
+3. Compilar el instalador solo si Verse quiere ver la UI nueva (shaders, CurseForge) y el HTTPS en el `.exe`.
+4. Instalar `7z` y `pwsh` 7 si hace falta para inspeccionar jars y correr CI igual que GitHub.

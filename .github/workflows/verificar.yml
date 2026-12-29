@@ -27,6 +27,12 @@ jobs:
           $error.Clear()
           python -c "import compileall,sys; ok = all([compileall.compile_dir('nucleo', quiet=1), compileall.compile_dir('pruebas', quiet=1), compileall.compile_dir('herramientas', quiet=1), compileall.compile_file('lanzar_cli.py', quiet=1), compileall.compile_file('servidor.py', quiet=1)]); sys.exit(0 if ok else 1)"
 
+      - name: Lint de Python (ruff)
+        shell: pwsh
+        run: |
+          python -m pip install "ruff==0.17.8"
+          ruff check nucleo pruebas herramientas servidor.py lanzar_cli.py
+
       - name: Pruebas del motor
         shell: pwsh
         env:
@@ -60,6 +66,12 @@ jobs:
           }
           node --check pruebas/capturas_ui.mjs
           node --check web/app.js
+
+      - name: Lint de JavaScript (oxlint)
+        shell: pwsh
+        run: |
+          npm install -g "oxlint@1.100.0"
+          oxlint ui/js web/app.js --deny-warnings
 
       - name: Regresion visual en Edge headless
         shell: pwsh

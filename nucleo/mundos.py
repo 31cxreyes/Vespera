@@ -149,7 +149,6 @@ def importar(instancia_juego: Path, archivo_zip: Path, nombre: str | None = None
     """Acepta un zip con level.dat en la raiz o dentro de una sola carpeta."""
     saves = Path(instancia_juego) / "saves"
     saves.mkdir(parents=True, exist_ok=True)
-    raiz_saves = saves.resolve()
 
     with zipfile.ZipFile(archivo_zip) as z:
         nombres = [_limpio_zip(n) for n in z.namelist() if not n.endswith("/")]

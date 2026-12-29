@@ -22,7 +22,7 @@ sys.path.insert(0, str(RAIZ))
 if not os.environ.get("VESPERA_DATOS"):
     os.environ["VESPERA_DATOS"] = tempfile.mkdtemp(prefix="vespera-pruebas-")
 
-from nucleo import respaldo, servidor_local  # noqa: E402
+from nucleo import servidor_local  # noqa: E402
 
 
 def puerto_libre() -> int:

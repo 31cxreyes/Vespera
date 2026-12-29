@@ -1,0 +1,9 @@
+{
+  "rules": {
+    "no-unused-vars": ["error", {
+      "vars": "local",
+      "args": "after-used",
+      "caughtErrors": "none"
+    }]
+  }
+}

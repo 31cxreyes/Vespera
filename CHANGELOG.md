@@ -8,6 +8,13 @@ de GitHub y muestra estas mismas notas con `Ver cambios`.
 
 ### Agregado
 
+- **HTTPS autofirmado para el telefono (V18)**: `nucleo/tls.py` genera
+  `datos/tls/vespera.crt` y `vespera.key` con el `openssl` de Git o del PATH y
+  envuelve el socket del backend cuando se arranca con `--https` o
+  `VESPERA_HTTPS=1`; los enlaces de `/api/telefono*` pasan a `https://` y
+  `GET /api/telefono` informa `https` y el estado de TLS. Sin openssl avisa y
+  sigue en HTTP; el telefono muestra una advertencia de certificado la primera
+  vez.
 - **Actualizaciones de mods en lote (V20)**: `nucleo/modrinth.py` suma
   `actualizaciones_en_lote`, que hace un solo `POST /v2/version_files/update`
   con los SHA-512 de los jars actuales, el cargador y la version de Minecraft.

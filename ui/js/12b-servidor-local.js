@@ -57,7 +57,6 @@ async function cargarVersionesLocal() {
 async function alCambiarMcLocal() {
   const mc = $("local-mc").value;
   if (!mc) return;
-  const cargador = $("local-cargador").value;
   try {
     const d = await pedir(`/api/cargadores?mc=${encodeURIComponent(mc)}`);
     SL.cargadores = d.cargadores || [];

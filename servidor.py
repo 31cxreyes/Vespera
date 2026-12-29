@@ -60,6 +60,7 @@ from nucleo import (
     servidores,
     shaders,
     spotify,
+    tls,
 )
 from nucleo.cuenta import Cuenta
 from nucleo.estado import Procesos, latido, modalidad
@@ -82,6 +83,7 @@ TOKEN: str | None = None
 TOKENS: list[str] | None = None
 TOKENS_AUTO = False
 DEV = False
+HTTPS = False
 VERSION = actualizador.VERSION
 
 
@@ -868,7 +870,9 @@ class Manejador(BaseHTTPRequestHandler):
                     "ip": remoto.ip_local(),
                     "puerto": puerto,
                     "dispositivos": remoto.listar_dispositivos(DATOS),
-                    "aviso": remoto.aviso_red(),
+                    "aviso": remoto.aviso_red(HTTPS),
+                    "https": HTTPS,
+                    "tls": tls.estado(DATOS),
                 })
                 return
 
@@ -1828,10 +1832,11 @@ class Manejador(BaseHTTPRequestHandler):
         return {"ok": False, "motivo": "ruta desconocida"}
 
     def _telefono_admin(self, ruta: str, cuerpo: dict):
+        esquema = "https" if HTTPS else "http"
         if ruta == "/api/telefono/dispositivos":
             puerto = int(self.server.server_address[1])
             nuevo = remoto.crear_dispositivo(DATOS, str(cuerpo.get("nombre") or ""))
-            nuevo["enlace"] = remoto.direccion_telefono("0.0.0.0", puerto, nuevo["token"])
+            nuevo["enlace"] = remoto.direccion_telefono("0.0.0.0", puerto, nuevo["token"], esquema)
             return {"ok": True, "dispositivo": nuevo}
         if ruta == "/api/telefono/dispositivos/revocar":
             return {"ok": True,
@@ -1840,7 +1845,7 @@ class Manejador(BaseHTTPRequestHandler):
             puerto = int(self.server.server_address[1])
             item = remoto.rotar_dispositivo(DATOS, str(cuerpo.get("id") or ""),
                                             str(cuerpo.get("nombre") or ""))
-            item["enlace"] = remoto.direccion_telefono("0.0.0.0", puerto, item["token"])
+            item["enlace"] = remoto.direccion_telefono("0.0.0.0", puerto, item["token"], esquema)
             return {"ok": True, "dispositivo": item}
         if ruta == "/api/telefono/principal/rotar":
             if not TOKENS_AUTO:
@@ -1848,12 +1853,12 @@ class Manejador(BaseHTTPRequestHandler):
                                                "VESPERA_TOKEN; no hay archivo que rotar"}
             puerto = int(self.server.server_address[1])
             nuevo = remoto.rotar_token(DATOS)
-            return {"ok": True, "enlace": remoto.direccion_telefono("0.0.0.0", puerto, nuevo)}
+            return {"ok": True, "enlace": remoto.direccion_telefono("0.0.0.0", puerto, nuevo, esquema)}
         raise KeyError(ruta)
 
 
 def main() -> int:
-    global TOKEN, TOKENS, TOKENS_AUTO, DEV
+    global TOKEN, TOKENS, TOKENS_AUTO, DEV, HTTPS
 
     ap = argparse.ArgumentParser(description="Servidor local de Vespera")
     ap.add_argument("--puerto", type=int, default=8765)
@@ -1865,6 +1870,8 @@ def main() -> int:
                     help="archivo donde escribir el puerto real (para la ventana de escritorio)")
     ap.add_argument("--dev", action="store_true",
                     help="muestra herramientas de desarrollo (no visibles para jugadores)")
+    ap.add_argument("--https", action="store_true",
+                    help="HTTPS autofirmado (certificado en datos/tls/; tambien con VESPERA_HTTPS=1)")
     args = ap.parse_args()
 
     UI.mkdir(exist_ok=True)
@@ -1888,6 +1895,14 @@ def main() -> int:
     except OSError as fallo:
         print(f"no pude abrir {args.host}:{args.puerto}: {fallo}", flush=True)
         return 1
+    entorno_https = str(os.environ.get("VESPERA_HTTPS", "")).strip().lower() in ("1", "true", "si", "yes")
+    if args.https or entorno_https:
+        listo = tls.asegurar(DATOS)
+        if listo.get("ok") and tls.activar(servidor, DATOS) is not None:
+            HTTPS = True
+        else:
+            print(f"HTTPS no disponible: {listo.get('motivo') or 'certificado invalido'}; sigo en HTTP",
+                  flush=True)
     puerto = servidor.server_address[1]
     if args.puerto_archivo:
         try:
@@ -1898,11 +1913,11 @@ def main() -> int:
             temporal.replace(archivo_puerto)
         except OSError:
             pass
-    print(f"Vespera en http://127.0.0.1:{puerto}", flush=True)
-    enlace = remoto.direccion_telefono(args.host, puerto, TOKEN)
+    print(f"Vespera en {'https' if HTTPS else 'http'}://127.0.0.1:{puerto}", flush=True)
+    enlace = remoto.direccion_telefono(args.host, puerto, TOKEN, "https" if HTTPS else "http")
     if enlace:
         print(f"Telefono: {enlace}", flush=True)
-        print(remoto.aviso_red(), flush=True)
+        print(remoto.aviso_red(HTTPS), flush=True)
     try:
         servidor.serve_forever()
     except KeyboardInterrupt:

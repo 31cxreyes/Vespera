@@ -1055,7 +1055,7 @@ function aplicarOscuridadFondo(valor) {
   if (etiqueta) etiqueta.textContent = `${n}%`;
 }
 
-let esperaOscuridad;
+let esperaOscuridad = null;
 async function guardarOscuridadFondo() {
   clearTimeout(esperaOscuridad);
   const valor = valorOscuridad($("fondo-oscuro-mando").value);

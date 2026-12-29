@@ -7,7 +7,7 @@
   const BOTON_COPIAR = document.getElementById("copiar-sha");
   const SHA = document.getElementById("sha-instalador");
 
-  const seguro = (url) => typeof url === "string" && /^https:\/\/github\.com\//.test(url);
+  const seguro = (url) => typeof url === "string" && url.startsWith("https://github.com/");
   const bytesLegibles = (n) => {
     const valor = Number(n) || 0;
     if (valor <= 0) return "";

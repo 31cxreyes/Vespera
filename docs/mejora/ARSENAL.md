@@ -16,11 +16,11 @@ Estado: `verificado` (probado en esta PC), `instalado` (instalado sin probar a f
 | FFmpeg 9.1 | Convertir/recortar audio y video para la web o pruebas | Ya en la PC | `ffmpeg ...` | Gratis | verificado | media |
 | Windows Script Host (`cscript`) | Automatizacion Windows sin dependencias | Ya en la PC | `cscript //nologo script.vbs` | Gratis | verificado | baja |
 | GitHub CLI (`gh`) | Releases, issues, PRs, research desde consola, `gh run` de CI | Instalado con winget (`C:\Program Files\GitHub CLI\gh.exe`, 2.108.0); falta `gh auth login` de Verse | `gh auth login`, `gh release view` | Gratis, requiere login GitHub | instalado | alta |
-| ripgrep (`rg`) | Busqueda rapida en el repo y en jars/codigo | NO instalado (descargar de github.com/BurntSushi/ripgrep/releases) | `rg "patron" ui nucleo` | Gratis | candidato | media |
+| ripgrep (`rg`) | Busqueda rapida en el repo y en jars/codigo | `winget install BurntSushi.ripgrep.MSVC` (16.0.0; exe en `%LOCALAPPDATA%\Microsoft\WinGet\Packages\...\rg.exe`) | `rg "patron" ui nucleo` | Gratis | verificado | media |
 | 7-Zip (`7z`) | Inspeccionar jars, zips y apks | NO instalado | `7z l archivo.jar` | Gratis | candidato | baja |
-| oxlint | Lint de JS muy rapido para `ui/js/*.js` y `web/app.js` | `npm.cmd install -g oxlint` (1.100.0); se ejecuta como `& "$env:APPDATA\npm\oxlint.cmd"` | `oxlint.cmd ui\js web\app.js` | Gratis | verificado (avisa variables sin usar en varios modulos) | alta |
-| ruff | Lint/formato de Python en `nucleo/`, `pruebas/`, `servidor.py` | `uv tool install ruff` (0.17.8, en `~\.local\bin\ruff.exe`); no conectado a CI | `ruff check nucleo pruebas` | Gratis | verificado | alta |
-| gitleaks | Escanear secretos en el repo e historial antes de publicar | NO instalado (binario de github.com/gitleaks/gitleaks/releases) | `gitleaks git` | Gratis | candidato | media |
+| oxlint | Lint de JS muy rapido para `ui/js/*.js` y `web/app.js` | `npm.cmd install -g oxlint` (1.100.0); config en `.oxlintrc.json` (`no-unused-vars` solo variables locales) | `oxlint.cmd ui\js web\app.js --deny-warnings` | Gratis | verificado (limpio, enchufado a CI) | alta |
+| ruff | Lint/formato de Python en `nucleo/`, `pruebas/`, `servidor.py` | `uv tool install ruff` (0.17.8, en `~\.local\bin\ruff.exe`); `ruff.toml` con `select = ["E9", "F"]`; enchufado a `verificar.yml` | `ruff check nucleo pruebas herramientas servidor.py lanzar_cli.py` | Gratis | verificado (limpio) | alta |
+| gitleaks | Escanear secretos en el repo e historial antes de publicar | `winget install Gitleaks.Gitleaks` (8.30.1; exe en `%LOCALAPPDATA%\Microsoft\WinGet\Packages\...\gitleaks.exe`) | `gitleaks git . --no-banner --redact` | Gratis | verificado (91 commits sin fugas) | media |
 | Playwright | Alternativa a `capturas_ui.mjs` para E2E y capturas de la web | Candidato: `npm i -D playwright` | `npx playwright test` | Gratis | candidato | baja |
 | Lighthouse | Medir la web (`web/`) y accesibilidad | Candidato: `npx lighthouse http://127.0.0.1:8791 --view` | `npx lighthouse ...` | Gratis | candidato | media |
 | GitHub Actions | CI visual que ya corre `test_visual.py` en cada push | Ya en `.github/workflows/` | Ver `.github/workflows/` | Gratis en repos publicos | verificado | base |
@@ -28,13 +28,14 @@ Estado: `verificado` (probado en esta PC), `instalado` (instalado sin probar a f
 ## Notas de la ronda (V11, 2026-12-29)
 
 - Verificado en esta PC: Python 3.15.3, Node 26.15.0, `npm.cmd`/`npx.cmd` 11.21.3 (los `.ps1` estan bloqueados por ExecutionPolicy), Git 2.56.1, Rust 1.100.1, FFmpeg 9.1, Edge.
-- `gh` 2.108.0 quedo instalado en `C:\Program Files\GitHub CLI\gh.exe` via winget, pero sin sesion (`gh auth status` -> not logged in); Verse decide si corre `gh auth login`.
-- `oxlint` 1.100.0 instalado global con `npm.cmd install -g oxlint`; corre como `& "$env:APPDATA\npm\oxlint.cmd" ui\js web\app.js` (sin `--deny-warnings` todavia porque hay avisos de `no-unused-vars` y `prefer-string-starts-ends-with`).
-- `ruff` 0.17.8 en `~\.local\bin\ruff.exe`; pendiente enchufarlo a CI junto con `oxlint`.
-- Siguen ausentes `rg`, `7z` y `gitleaks`; `revisar-publicacion.py` sigue siendo el control de secretos hasta instalar `gitleaks`.
+- `gh` 2.108.0 instalado en `C:\Program Files\GitHub CLI\gh.exe` via winget, sin sesion todavia (`gh auth login` lo corre Verse).
+- `oxlint` 1.100.0 limpio con `--deny-warnings` (`ui/js` y `web/app.js`); `.oxlintrc.json` deja `no-unused-vars` solo para variables locales porque las funciones de nivel superior se invocan desde HTML u otros modulos.
+- `ruff` 0.17.8 limpio con `ruff.toml` (`select = ["E9", "F"]`) tras corregir 13 imports/variables sin usar; ambos linters agregados a `.github/workflows/verificar.yml`.
+- `gitleaks` 8.30.1 y `ripgrep` 16.0.0 (MSVC) instalados via winget y probados; `gitleaks git . --redact` escaneo 91 commits sin fugas.
+- `7z` y `pwsh` 7 siguen ausentes; `openssl` de Git (`C:\Program Files\Git\usr\bin\openssl.exe`) sirve para `nucleo/tls.py`.
 
 ## Recomendaciones abiertas
 
 1. `gh auth login` (lo hace Verse): releases e issues desde consola y verificar CI.
-2. Enchufar `ruff` y `oxlint` a `.github/workflows/` y limpiar los avisos `no-unused-vars` de `ui/js/`.
-3. `gitleaks`: instalarlo y correrlo antes de cada push a `main`.
+2. Revisar el primer run de `verificar.yml` en GitHub Actions con los pasos nuevos de ruff y oxlint.
+3. Correr `gitleaks git . --redact` antes de cada push a `main` junto con `revisar-publicacion.py`.

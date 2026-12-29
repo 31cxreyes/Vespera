@@ -235,6 +235,8 @@ function pintarAjustesInstancia() {
     if ($("ajuste-java-guiado")) $("ajuste-java-guiado").textContent = "";
     $("ajuste-shaders").checked = false;
     $("ajuste-shaders").disabled = true;
+    S.shaders = null;
+    pintarShaders();
     $("ajuste-gpu").disabled = true;
     $("gpu-actual").textContent = "automático";
     $("gpu-pista").textContent = "elegí una instancia para configurar sus gráficos";
@@ -267,15 +269,26 @@ function pintarAjustesInstancia() {
 }
 
 async function mirarShadersPista() {
-  if (!S.activa) return;
+  if (!S.activa) {
+    S.shaders = null;
+    pintarShaders();
+    return;
+  }
   const id = S.activa.id;
   try {
     const d = await pedir(`/api/shaders?instancia=${encodeURIComponent(id)}`);
     if (S.activa && S.activa.id === id) {
+      S.shaders = d;
+      pintarShaders();
       const req = d.requisito && d.requisito.texto ? ` · ${d.requisito.texto}` : "";
       $("shaders-pista").textContent = `${d.resumen || "apagados"}${req}`;
     }
-  } catch { /* queda la pista base */ }
+  } catch {
+    if (S.activa && S.activa.id === id) {
+      S.shaders = null;
+      pintarShaders();
+    }
+  }
 }
 
 // ------------------------------------------------------------------ RAM sugerida
@@ -812,6 +825,8 @@ async function alternarShaders(evento) {
     S.activa = estado;
     S.instancias = S.instancias.map((i) => (i.id === estado.id ? estado : i));
     caja.checked = d.activo;
+    S.shaders = d;
+    pintarShaders();
     $("shaders-estado").textContent = d.activo ? "activados" : "apagados";
     $("shaders-pista").textContent = d.activo && d.pack
       ? `Complementary Reimagined · ${d.pack}`

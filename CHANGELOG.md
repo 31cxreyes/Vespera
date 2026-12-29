@@ -8,6 +8,12 @@ de GitHub y muestra estas mismas notas con `Ver cambios`.
 
 ### Agregado
 
+- **Selector y busqueda de shaders en Ajustes (V16)**: el bloque Shaders suma
+  un selector con los packs instalados (`GET /api/shaders`) y boton **Usar
+  pack** (`POST /api/shaders` con `pack`), mas una busqueda en Modrinth
+  (`/api/recursos/buscar?tipo=shader`) e instalacion directa con hash
+  verificado. El modulo nuevo `ui/js/06b-shaders-ui.js` concentra el selector,
+  la busqueda y el estado de packs para no engordar `06-ajustes-fondo.js`.
 - **CurseForge con clave API opcional (V8)**: nuevo `nucleo/curseforge.py`.
   La clave se toma de `VESPERA_CURSEFORGE_KEY`, `CURSEFORGE_API_KEY` o
   `datos/curseforge-key.txt` (se guarda o borra desde Ajustes > CurseForge);

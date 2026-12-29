@@ -619,6 +619,18 @@
           </label>
         </div>
         <p class="pista" id="shaders-pista">Complementary Reimagined · se descarga la primera vez</p>
+        <div class="fila">
+          <select id="shaders-pack" aria-label="Pack de shaders instalado" disabled>
+            <option value="">sin packs instalados</option>
+          </select>
+          <button type="button" class="mini" id="shaders-usar" disabled>Usar pack</button>
+        </div>
+        <form class="fila" id="form-shaders-buscar">
+          <input id="shaders-q" placeholder="buscar shaders en Modrinth…" autocomplete="off" spellcheck="false">
+          <button type="submit" class="mini" id="shaders-buscar">Buscar</button>
+        </form>
+        <p class="pista" id="shaders-busqueda-estado"></p>
+        <div class="lista-tarjetas" id="lista-shaders-busqueda"></div>
       </div>
       <div class="campo solo-experto">
         <div class="fila">
@@ -846,6 +858,7 @@
 <script src="js/04-servidores-cuenta.js"></script>
 <script src="js/05-jugar.js"></script>
 <script src="js/06-ajustes-fondo.js"></script>
+<script src="js/06b-shaders-ui.js"></script>
 <script src="js/07-jugador-registro.js"></script>
 <script src="js/08-asistente.js"></script>
 <script src="js/09-musica.js"></script>

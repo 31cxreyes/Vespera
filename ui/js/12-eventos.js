@@ -112,6 +112,8 @@ function conectarEventos() {
   if ($("recursos-refrescar")) $("recursos-refrescar").addEventListener("click", cargarRecursos);
   if ($("telefono-crear")) $("telefono-crear").addEventListener("click", crearTelefono);
   if ($("form-recursos-buscar")) $("form-recursos-buscar").addEventListener("submit", buscarRecursos);
+  if ($("shaders-usar")) $("shaders-usar").addEventListener("click", usarPackShaders);
+  if ($("form-shaders-buscar")) $("form-shaders-buscar").addEventListener("submit", buscarShaders);
   $("archivo-shader").addEventListener("change", async (e) => {
     const archivo = e.target.files && e.target.files[0];
     if (!archivo || !S.activa) return;
@@ -133,6 +135,7 @@ function conectarEventos() {
       $("shaders-estado").textContent = d.activado ? "activados" : "apagados";
       $("shaders-pista").textContent = d.pack ? `shader activo · ${d.pack}` : "shader importado";
       aviso(`shader importado: ${d.pack || archivo.name}`);
+      if (typeof mirarShadersPista === "function") await mirarShadersPista();
     } catch (err) {
       aviso(String(err.message).toUpperCase(), true);
     } finally {

@@ -31,6 +31,8 @@ const S = {
   packsCatalogo: [],
   recursos: [],
   busquedaRecursos: [],
+  shaders: null,
+  busquedaShaders: [],
   telefonos: [],
   telefonoInfo: null,
   modsFuente: "modrinth",

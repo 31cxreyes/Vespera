@@ -110,4 +110,7 @@
 - [ ] Crear mundo sin abrir el juego (hoy el botón abre Minecraft para crearlo).
 - [x] Presets de RAM por versión y cargador (pista y botón Usar recomendada en Ajustes y asistente).
 - [x] Copia de seguridad liviana automática antes de reinstalar el cargador y botón Respaldar por instancia (poda a 3).
+- [x] Historial de respaldos con botón Restaurar (guarda copia del estado actual antes de restaurar).
+- [x] Presets de argumentos JVM (G1GC, ZGC en Java 21+, SerialGC ligero).
+- [x] Vista "Tu servidor": crear y administrar servidores locales (Vanilla, Fabric, Forge, NeoForge) con consola, comandos, ajustes y ciclo de vida.
 - [ ] Autoinstalación del launcher al cerrar (hoy descarga el instalador verificado y el jugador lo abre a mano).

@@ -47,6 +47,14 @@ quiera y juegue sin pelearse con carpetas.
   reabrir desde Ajustes.
 - **Mods**: busca e instala desde Modrinth filtrado por versión y cargador,
   prende, apaga o quita jars, e importa `.mrpack` o `.zip` como instancia nueva.
+- **Respaldos de instancia**: historial de los ultimos 3 respaldos livianos por
+  instancia, con boton **Restaurar** (antes de restaurar se guarda una copia
+  del estado actual).
+- **Presets JVM**: G1GC equilibrado, ZGC de pausas minimas en Java 21+ y
+  SerialGC ligero para equipos modestos, aplicables desde Ajustes.
+- **Tu servidor**: crea y administra servidores locales de Minecraft (Vanilla,
+  Fabric, Forge o NeoForge) con RAM, puerto, dificultad, online-mode, consola
+  en vivo, comandos, reinicio y vista de `server.properties`.
 - **Interfaz propia**: ventana nativa Tauri sobre WebView2, barra lateral,
   botón Jugar grande, tarjetas de instancia y fondo de atardecer.
 - **Música sin anuncios**: buscador integrado (yt-dlp baja solo a `datos/musica/`
@@ -78,6 +86,7 @@ quiera y juegue sin pelearse con carpetas.
 |---|---|
 | Motor: versiones, descargas, Java, arranque | Funcionando |
 | Instancias, mundos y servidores | Funcionando |
+| Tu servidor (crear y administrar servidores locales) | Funcionando |
 | Interfaz (rail, hero, panel, modal) | Funcionando |
 | App Android (control remoto por Wi-Fi) | Funcionando |
 | Spotify + (enlaces, búsqueda y playlists) | Funcionando |

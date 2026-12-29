@@ -21,6 +21,26 @@ de GitHub y muestra estas mismas notas con `Ver cambios`.
 - Endpoints `GET /api/ram-recomendada` y `POST /api/instancias/respaldo`.
 - Pruebas `pruebas/test_ram_respaldo.py` para la fórmula de RAM, el respaldo,
   la poda y los endpoints.
+- **Historial de respaldos con Restaurar**: Ajustes lista los respaldos
+  livianos de la instancia activa (fecha y tamaño) y permite restaurarlos.
+  Antes de restaurar se guarda una copia de seguridad del estado actual; se
+  rechazan nombres de otra instancia, rutas `..` y zips dañados.
+  Endpoints `GET /api/instancias/respaldos` y `POST /api/instancias/restaurar`.
+- **Presets JVM**: `nucleo/jvm.py` con perfiles G1GC equilibrado, ZGC (solo
+  Java 21+) y SerialGC ligero; selector y botón **Usar preset** en Ajustes.
+  Endpoint `GET /api/jvm/presets?mc=` o `?instancia=`.
+- **Tu servidor**: nueva vista para crear y administrar servidores locales de
+  Minecraft (`nucleo/servidor_local.py`): Vanilla con `server.jar` oficial,
+  Fabric con el lanzador oficial y Forge/NeoForge con `--installServer`.
+  Permite RAM, puerto, dificultad, máximo de jugadores, online-mode,
+  argumentos JVM, iniciar/detener/reiniciar, reinstalar, borrar a papelera,
+  consola en vivo, enviar comandos y ver `server.properties`. El registro vive
+  en `datos/servidores-locales.json` y cada servidor en
+  `datos/servidores-locales/<id>/`.
+  Endpoints `/api/servidores-locales`, `/api/servidores-locales/{crear,ajustar,iniciar,detener,reiniciar,reinstalar,comando,borrar,abrir,log,propiedades}`.
+- Pruebas `pruebas/test_servidor_local.py` (CRUD, validaciones, proceso
+  simulado, consola y API) y `pruebas/test_respaldo_jvm.py` (restaurar y
+  presets), además de los estados visuales `local` y `ajustes-respaldos`.
 
 ## [0.2.0] - 2026-12-28
 

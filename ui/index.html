@@ -47,6 +47,10 @@
     <span class="sb-icono" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="7" rx="1.6"/><rect x="3" y="13" width="18" height="7" rx="1.6"/><path d="M7 7.5h.01M7 16.5h.01"/></svg></span>
     <span class="sb-nombre">Servidores</span>
   </button>
+  <button type="button" class="sb-item" data-vista="local" aria-label="Servidor local">
+    <span class="sb-icono" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="8" rx="1.6"/><rect x="3" y="13" width="18" height="8" rx="1.6"/><path d="M7 7h.01M7 17h.01M11 7h6M11 17h6"/></svg></span>
+    <span class="sb-nombre">Tu servidor</span>
+  </button>
   <button type="button" class="sb-item" data-vista="mods" aria-label="Mods">
     <span class="sb-icono" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 4 7v10l8 4 8-4V7l-8-4Z"/><path d="m4 7 8 4 8-4"/><path d="M12 11v10"/></svg></span>
     <span class="sb-nombre">Mods</span>
@@ -154,6 +158,151 @@
       <button type="submit" class="mini">Guardar</button>
     </form>
     <div class="lista-tarjetas" id="lista-servidores"></div>
+  </section>
+
+  <section class="vista" id="vista-local">
+    <div class="vista-cabeza">
+      <span class="rotulo" id="local-cuenta">Servidor local</span>
+      <button type="button" class="mini" id="local-refrescar">Actualizar</button>
+    </div>
+    <div class="aj-bloque panel-vidrio" id="local-crear-caja">
+      <div class="aj-titulo">Crear servidor</div>
+      <div class="fila">
+        <div class="campo wz-mitad">
+          <label for="local-nombre">Nombre</label>
+          <input id="local-nombre" maxlength="40" placeholder="Mi servidor" autocomplete="off">
+        </div>
+        <div class="campo wz-mitad">
+          <label for="local-mc">Versión de Minecraft</label>
+          <select id="local-mc"></select>
+        </div>
+      </div>
+      <div class="fila">
+        <div class="campo wz-mitad">
+          <label for="local-cargador">Cargador</label>
+          <select id="local-cargador">
+            <option value="vanilla">Vanilla</option>
+            <option value="fabric">Fabric</option>
+            <option value="forge">Forge</option>
+            <option value="neoforge">NeoForge</option>
+          </select>
+        </div>
+        <div class="campo wz-mitad oculto" id="local-cargador-campo">
+          <label for="local-cargador-version">Versión del cargador</label>
+          <select id="local-cargador-version"></select>
+        </div>
+      </div>
+      <div class="campo">
+        <label for="local-ram">RAM del servidor <b id="local-ram-valor">4.0 GB</b></label>
+        <input id="local-ram" type="range" min="512" max="16384" step="512" value="4096">
+        <p class="pista" id="local-ram-pista"></p>
+        <button type="button" class="mini oculto" id="local-ram-usar">Usar recomendada</button>
+      </div>
+      <div class="fila">
+        <div class="campo wz-mitad">
+          <label for="local-puerto">Puerto</label>
+          <input id="local-puerto" type="number" min="1024" max="65535" value="25565">
+        </div>
+        <div class="campo wz-mitad">
+          <label for="local-max">Máximo de jugadores</label>
+          <input id="local-max" type="number" min="1" max="100" value="8">
+        </div>
+        <div class="campo wz-mitad">
+          <label for="local-dificultad">Dificultad</label>
+          <select id="local-dificultad">
+            <option value="peaceful">Pacífico</option>
+            <option value="easy">Fácil</option>
+            <option value="normal" selected>Normal</option>
+            <option value="hard">Difícil</option>
+          </select>
+        </div>
+      </div>
+      <div class="campo">
+        <div class="fila-entre">
+          <label for="local-online">Solo cuentas premium (online-mode)</label>
+          <label class="interruptor">
+            <input id="local-online" type="checkbox">
+            <span class="interruptor-pista" aria-hidden="true"></span>
+          </label>
+        </div>
+        <p class="pista">apagado: entran tus amigos con nombre libre, igual que en LAN</p>
+      </div>
+      <div class="fila-acciones">
+        <button type="button" class="mini" id="local-crear">Crear servidor</button>
+      </div>
+      <p class="pista" id="local-pista"></p>
+    </div>
+    <div class="lista-tarjetas" id="local-lista"></div>
+    <div class="aj-bloque panel-vidrio oculto" id="local-panel">
+      <div class="vista-cabeza">
+        <div>
+          <div class="aj-titulo" id="local-panel-nombre">Servidor</div>
+          <p class="pista" id="local-panel-estado"></p>
+        </div>
+        <div class="fila">
+          <span class="pista" id="local-panel-dir"></span>
+          <button type="button" class="mini" id="local-copiar-dir">Copiar dirección</button>
+        </div>
+      </div>
+      <div class="fila-acciones">
+        <button type="button" class="mini" id="local-iniciar">Iniciar</button>
+        <button type="button" class="mini" id="local-reiniciar">Reiniciar</button>
+        <button type="button" class="mini" id="local-detener">Detener</button>
+        <button type="button" class="mini" id="local-reinstalar">Reinstalar</button>
+        <button type="button" class="mini" id="local-abrir">Abrir carpeta</button>
+        <button type="button" class="mini peligro" id="local-borrar">Borrar servidor</button>
+      </div>
+      <div class="fila">
+        <div class="campo wz-mitad">
+          <label for="local-e-ram">RAM <b id="local-e-ram-valor">4.0 GB</b></label>
+          <input id="local-e-ram" type="range" min="512" max="16384" step="512" value="4096">
+        </div>
+        <div class="campo wz-mitad">
+          <label for="local-e-puerto">Puerto</label>
+          <input id="local-e-puerto" type="number" min="1024" max="65535">
+        </div>
+        <div class="campo wz-mitad">
+          <label for="local-e-max">Jugadores</label>
+          <input id="local-e-max" type="number" min="1" max="100">
+        </div>
+        <div class="campo wz-mitad">
+          <label for="local-e-dificultad">Dificultad</label>
+          <select id="local-e-dificultad">
+            <option value="peaceful">Pacífico</option>
+            <option value="easy">Fácil</option>
+            <option value="normal">Normal</option>
+            <option value="hard">Difícil</option>
+          </select>
+        </div>
+      </div>
+      <div class="campo">
+        <div class="fila-entre">
+          <label for="local-e-online">Solo cuentas premium (online-mode)</label>
+          <label class="interruptor">
+            <input id="local-e-online" type="checkbox">
+            <span class="interruptor-pista" aria-hidden="true"></span>
+          </label>
+        </div>
+      </div>
+      <div class="campo">
+        <label for="local-e-jvm">Argumentos JVM extra</label>
+        <input id="local-e-jvm" maxlength="500" spellcheck="false" placeholder="-XX:+UseZGC">
+      </div>
+      <div class="fila-acciones">
+        <button type="button" class="mini" id="local-e-guardar">Guardar cambios</button>
+        <button type="button" class="mini" id="local-e-propiedades">Ver server.properties</button>
+      </div>
+      <div class="fila-entre">
+        <span class="rotulo">Consola</span>
+        <button type="button" class="mini" id="local-log-refrescar">Refrescar</button>
+      </div>
+      <pre class="caja-log caja-servidor" id="local-consola"></pre>
+      <form class="fila" id="local-comando-form">
+        <input id="local-comando" class="buscador" placeholder="say hola a todos" maxlength="500" autocomplete="off" spellcheck="false" disabled>
+        <button type="submit" class="mini" id="local-enviar" disabled>Enviar</button>
+      </form>
+      <p class="pista" id="local-propiedades-pista"></p>
+    </div>
   </section>
 
   <section class="vista" id="vista-mods">
@@ -380,6 +529,13 @@
       <div class="campo solo-experto">
         <label for="ajuste-jvm">Argumentos JVM</label>
         <input id="ajuste-jvm" maxlength="500" spellcheck="false" placeholder="-XX:+UseZGC">
+        <div class="fila">
+          <select id="ajuste-jvm-preset">
+            <option value="">Elegir preset…</option>
+          </select>
+          <button type="button" class="mini" id="jvm-usar">Usar preset</button>
+        </div>
+        <p class="pista" id="jvm-pista"></p>
       </div>
       <div class="campo">
         <div class="fila-entre">
@@ -403,6 +559,11 @@
         <button type="button" class="mini" id="ajuste-respaldo">Respaldar</button>
         <button type="button" class="mini solo-experto" id="ajuste-exportar">Exportar</button>
         <button type="button" class="mini peligro" id="ajuste-borrar">Eliminar instancia</button>
+      </div>
+      <div class="campo">
+        <label>Respaldos de esta instancia</label>
+        <div class="lista-tarjetas" id="respaldo-lista"></div>
+        <p class="pista" id="respaldo-pista">sin respaldos todavía</p>
       </div>
     </div>
   </section>
@@ -594,6 +755,7 @@
 <script src="js/10-spotify.js"></script>
 <script src="js/11-actualizador.js"></script>
 <script src="js/12-eventos.js"></script>
+<script src="js/12b-servidor-local.js"></script>
 <script src="js/13-arranque.js"></script>
 </body>
 </html>

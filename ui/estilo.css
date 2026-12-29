@@ -319,6 +319,8 @@ body.cristal .wizard-caja {
 }
 .caja-log .warn { color: #e6c07b; }
 .caja-log .error { color: var(--peligro); }
+.caja-servidor { height: 260px; }
+.pista-error { color: var(--peligro); }
 
 .m-tabs { display: flex; gap: 6px; margin: 10px 0; flex-wrap: wrap; }
 .m-tab { border: 1px solid var(--linea); background: transparent; border-radius: 999px; padding: 6px 11px; color: var(--suave); font-size: 13px; }

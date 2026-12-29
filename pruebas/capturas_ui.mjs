@@ -154,6 +154,7 @@ const ESTADOS = [
   { nombre: "instancias", js: `(async () => { ${BASE}; mostrarDrawer("instancias"); await new Promise(r => setTimeout(r, 150)); return true; })()` },
   { nombre: "mundos", js: `(async () => { ${BASE}; mostrarDrawer("mundos"); await new Promise(r => setTimeout(r, 150)); return true; })()` },
   { nombre: "servidores", js: `(async () => { ${BASE}; mostrarDrawer("servidores"); await new Promise(r => setTimeout(r, 350)); return true; })()` },
+  { nombre: "local", js: `(async () => { ${BASE}; mostrarDrawer("local"); await new Promise(r => setTimeout(r, 500)); seleccionarLocal("mi-mundo"); await new Promise(r => setTimeout(r, 350)); return true; })()` },
   {
     nombre: "mods",
     js: `(async () => { ${BASE}; mostrarDrawer("mods"); await new Promise(r => setTimeout(r, 250));
@@ -211,6 +212,12 @@ const ESTADOS = [
       AZ.error = "sin conexion con GitHub, proba de nuevo"; AZ.cargando = false; pintarActualizador();
       document.getElementById("actualizador-bloque").scrollIntoView({ block: "center" });
       await new Promise(r => setTimeout(r, 100)); return true; })()`,
+  },
+  {
+    nombre: "ajustes-respaldos",
+    js: `(async () => { ${BASE}; S.ajustes.modo = "experto"; aplicarModoInterfaz(); mostrarDrawer("ajustes"); await new Promise(r => setTimeout(r, 700));
+      document.getElementById("respaldo-lista").scrollIntoView({ block: "center" });
+      await new Promise(r => setTimeout(r, 150)); return true; })()`,
   },
   {
     nombre: "ajustes-basico",

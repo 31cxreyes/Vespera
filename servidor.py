@@ -34,8 +34,8 @@ if getattr(sys, "frozen", False):
 sys.path.insert(0, str(RAIZ))
 
 from nucleo import (actualizador, cargadores, catalogo, desarrollo, estado, exportar,
-                    fondo, gpu, java, mods, modpacks, mundos, musica, registro,
-                    remoto, respaldo, servidores, shaders, spotify)
+                    fondo, gpu, java, jvm, mods, modpacks, mundos, musica, registro,
+                    remoto, respaldo, servidor_local, servidores, shaders, spotify)
 from nucleo.cuenta import Cuenta
 from nucleo.estado import Procesos, latido, modalidad
 from nucleo.instancias import Instancias, ram_recomendada
@@ -48,6 +48,7 @@ DATOS = preparar_datos(RAIZ)
 CUERPO_MAX = 4 * 1024 * 1024
 
 instancias = Instancias(DATOS)
+servidores_locales = servidor_local.ServidoresLocales(DATOS)
 procesos = Procesos()
 cuenta = Cuenta(DATOS)
 fases: dict[str, dict] = {}
@@ -506,6 +507,39 @@ class Manejador(BaseHTTPRequestHandler):
                 self._json(ram_recomendada(mc, cargador))
                 return
 
+            if ruta == "/api/jvm/presets":
+                mc = (consulta.get("mc") or [""])[0].strip()
+                ident = (consulta.get("instancia") or [""])[0].strip()
+                ram = 4096
+                if not mc and ident:
+                    inst = instancias.obtener(ident)
+                    mc = _mc_de(inst)
+                    ram = int(inst.get("ram") or 4096)
+                self._json({"mc": mc, "presets": jvm.presets(mc, ram)})
+                return
+
+            if ruta == "/api/instancias/respaldos":
+                ident = (consulta.get("id") or consulta.get("instancia") or [""])[0].strip()
+                instancias.obtener(ident)
+                self._json({"ok": True, "id": ident,
+                            "respaldos": respaldo.listar(DATOS / "respaldos" / "instancias", ident)})
+                return
+
+            if ruta == "/api/servidores-locales":
+                self._json({"ok": True, "servidores": servidores_locales.listar()})
+                return
+
+            if ruta == "/api/servidores-locales/log":
+                ident = (consulta.get("id") or [""])[0].strip()
+                lineas = _entero(consulta, "lineas", 160)
+                self._json(servidores_locales.log(ident, lineas))
+                return
+
+            if ruta == "/api/servidores-locales/propiedades":
+                ident = (consulta.get("id") or [""])[0].strip()
+                self._json(servidores_locales.propiedades(ident))
+                return
+
             if ruta == "/api/cargadores":
                 mc = (consulta.get("mc") or [""])[0].strip()
                 if not mc:
@@ -891,7 +925,8 @@ class Manejador(BaseHTTPRequestHandler):
         except KeyError as fallo:
             self._json({"ok": False, "motivo": f"no existe: {fallo}"}, 404)
         except (ValueError, FileNotFoundError, PermissionError, mods.FalloMods,
-                exportar.FalloExportar, actualizador.FalloActualizador) as fallo:
+                exportar.FalloExportar, actualizador.FalloActualizador,
+                servidor_local.FalloServidor) as fallo:
             self._json({"ok": False, "motivo": str(fallo)}, 400)
         except Exception as fallo:  # noqa: BLE001
             traceback.print_exc()
@@ -993,6 +1028,59 @@ class Manejador(BaseHTTPRequestHandler):
             mb = round(resultado["bytes"] / 1048576, 1)
             return {"ok": True, **resultado, "mb": mb,
                     "resumen": f"{resultado['nombre']} · {mb} MB"}
+
+        if ruta == "/api/instancias/restaurar":
+            ident = str(cuerpo.get("id", ""))
+            instancias.obtener(ident)
+            carpeta = DATOS / "respaldos" / "instancias"
+            try:
+                respaldo.ruta_respaldo(carpeta, ident, str(cuerpo.get("nombre", "")))
+                # copia de seguridad antes de sobrescribir lo actual (si hay algo que guardar)
+                try:
+                    respaldo.respaldar(instancias.juego(ident), carpeta, ident)
+                except respaldo.FalloRespaldo:
+                    pass
+                resultado = respaldo.restaurar(instancias.juego(ident), carpeta, ident, str(cuerpo.get("nombre", "")))
+            except respaldo.FalloRespaldo as fallo:
+                return {"ok": False, "motivo": str(fallo)}
+            return {**resultado, "respaldos": respaldo.listar(carpeta, ident)}
+
+        if ruta == "/api/servidores-locales/crear":
+            creado = servidores_locales.crear(
+                cuerpo.get("nombre", ""), cuerpo.get("mc", ""), cuerpo.get("cargador", "vanilla"),
+                cuerpo.get("cargador_version", cuerpo.get("version", "")), cuerpo.get("ram", 4096),
+                cuerpo.get("puerto", 25565), bool(cuerpo.get("online_mode", False)),
+                cuerpo.get("difficulty", "normal"), cuerpo.get("max_jugadores", 8),
+            )
+            return {"ok": True, "servidor": creado}
+
+        if ruta == "/api/servidores-locales/ajustar":
+            return {"ok": True, "servidor": servidores_locales.ajustar(str(cuerpo.get("id", "")), cuerpo)}
+
+        if ruta == "/api/servidores-locales/iniciar":
+            return {"ok": True, "servidor": servidores_locales.iniciar(str(cuerpo.get("id", "")))}
+
+        if ruta == "/api/servidores-locales/detener":
+            return {"ok": True, "servidor": servidores_locales.detener(
+                str(cuerpo.get("id", "")), forzar=bool(cuerpo.get("forzar", False)))}
+
+        if ruta == "/api/servidores-locales/reiniciar":
+            return {"ok": True, "servidor": servidores_locales.reiniciar(str(cuerpo.get("id", "")))}
+
+        if ruta == "/api/servidores-locales/reinstalar":
+            ident = str(cuerpo.get("id", ""))
+            return {"ok": True, "servidor": servidores_locales.reinstalar(ident)}
+
+        if ruta == "/api/servidores-locales/comando":
+            return servidores_locales.enviar_comando(str(cuerpo.get("id", "")), str(cuerpo.get("comando", "")))
+
+        if ruta == "/api/servidores-locales/borrar":
+            return servidores_locales.borrar(str(cuerpo.get("id", "")), a_papelera=True)
+
+        if ruta == "/api/servidores-locales/abrir":
+            ident = str(cuerpo.get("id", ""))
+            _abrir(servidores_locales.carpeta(ident))
+            return {"ok": True}
 
         if ruta == "/api/ajustes":
             return {"ok": True, "ajustes": instancias.cambiar_ajustes(cuerpo)}
@@ -1289,6 +1377,10 @@ def main() -> int:
     except KeyboardInterrupt:
         print("\ncerrando")
     finally:
+        try:
+            servidores_locales.detener_todos()
+        except Exception:  # noqa: BLE001
+            pass
         servidor.server_close()
     return 0
 

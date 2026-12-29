@@ -66,6 +66,12 @@ function pintarAjustesInstancia() {
     $("ajuste-alto").value = "";
     ramSugerida = null;
     ramSugeridaToken += 1;
+    respaldosLista = [];
+    jvmPresets = [];
+    respaldoToken += 1;
+    jvmToken += 1;
+    pintarRespaldos();
+    pintarPresetsJvm();
     $("ram-pista").textContent = "";
     $("ram-usar").classList.add("oculto");
     $("ajuste-cargador-estado").textContent = "—";
@@ -84,6 +90,8 @@ function pintarAjustesInstancia() {
   $("ajuste-ram").value = i.ram;
   $("ram-valor").textContent = `${(i.ram / 1024).toFixed(1)} GB`;
   cargarRamSugerida(i);
+  cargarRespaldos(i);
+  cargarPresetsJvm(i);
   $("ajuste-ancho").value = i.ancho || 1280;
   $("ajuste-alto").value = i.alto || 720;
   $("ajuste-shaders").checked = Boolean(i.shaders);
@@ -166,9 +174,125 @@ async function respaldarInstancia() {
   } catch (e) {
     aviso(String(e.message).toUpperCase(), true);
   } finally {
+    if (S.activa) cargarRespaldos(S.activa);
     boton.disabled = false;
     boton.textContent = "Respaldar";
   }
+}
+
+// ------------------------------------------------------------------ respaldos
+let respaldosLista = [];
+let respaldoToken = 0;
+
+async function cargarRespaldos(i) {
+  const token = ++respaldoToken;
+  try {
+    const d = await pedir(`/api/instancias/respaldos?id=${encodeURIComponent(i.id)}`);
+    if (token !== respaldoToken || !S.activa || S.activa.id !== i.id) return;
+    respaldosLista = d.respaldos || [];
+    pintarRespaldos();
+  } catch {
+    if (token === respaldoToken) { respaldosLista = []; pintarRespaldos(); }
+  }
+}
+
+function pintarRespaldos() {
+  const caja = $("respaldo-lista");
+  const pista = $("respaldo-pista");
+  if (!caja || !pista) return;
+  caja.innerHTML = "";
+  if (!respaldosLista.length) {
+    pista.textContent = S.activa ? "sin respaldos todavía" : "";
+    return;
+  }
+  pista.textContent = `${respaldosLista.length} respaldo(s); se guardan los 3 más recientes`;
+  respaldosLista.forEach((r) => {
+    const fila = document.createElement("div");
+    fila.className = "tarjeta";
+    const texto = document.createElement("div");
+    const nombre = document.createElement("div");
+    nombre.className = "tarjeta-nombre";
+    nombre.textContent = r.nombre;
+    const meta = document.createElement("div");
+    meta.className = "tarjeta-meta";
+    meta.textContent = `${r.fecha || ""} · ${r.mb} MB`.trim();
+    texto.append(nombre, meta);
+    const acciones = document.createElement("div");
+    acciones.className = "tarjeta-acciones";
+    const boton = document.createElement("button");
+    boton.type = "button";
+    boton.className = "mini";
+    boton.textContent = "Restaurar";
+    boton.addEventListener("click", () => restaurarRespaldo(r.nombre, boton));
+    acciones.append(boton);
+    fila.append(texto, acciones);
+    caja.append(fila);
+  });
+}
+
+async function restaurarRespaldo(nombre, boton) {
+  if (!S.activa) return;
+  const seguro = confirm(`Restaurar "${nombre}"?\n\nSe sobrescriben mundos, config y opciones de "${S.activa.nombre}". Antes se guarda un respaldo de lo actual.`);
+  if (!seguro) return;
+  if (boton) { boton.disabled = true; boton.textContent = "Restaurando…"; }
+  try {
+    const d = await enviar("/api/instancias/restaurar", { id: S.activa.id, nombre });
+    respaldosLista = d.respaldos || [];
+    pintarRespaldos();
+    aviso(`restaurado · ${d.archivos} archivo(s)`);
+  } catch (e) {
+    aviso(String(e.message), true);
+  } finally {
+    if (boton) { boton.disabled = false; boton.textContent = "Restaurar"; }
+  }
+}
+
+// ------------------------------------------------------------------ presets JVM
+let jvmPresets = [];
+let jvmToken = 0;
+
+async function cargarPresetsJvm(i) {
+  const token = ++jvmToken;
+  try {
+    const d = await pedir(`/api/jvm/presets?instancia=${encodeURIComponent(i.id)}`);
+    if (token !== jvmToken || !S.activa || S.activa.id !== i.id) return;
+    jvmPresets = d.presets || [];
+    pintarPresetsJvm();
+  } catch {
+    if (token === jvmToken) { jvmPresets = []; pintarPresetsJvm(); }
+  }
+}
+
+function pintarPresetsJvm() {
+  const selector = $("ajuste-jvm-preset");
+  const pista = $("jvm-pista");
+  if (!selector || !pista) return;
+  selector.innerHTML = "";
+  const vacio = document.createElement("option");
+  vacio.value = "";
+  vacio.textContent = "Elegir preset…";
+  selector.append(vacio);
+  jvmPresets.forEach((p) => {
+    const opt = document.createElement("option");
+    opt.value = p.id;
+    opt.textContent = p.nombre;
+    selector.append(opt);
+  });
+  if (!jvmPresets.length) {
+    pista.textContent = S.activa ? "sin presets para esta versión" : "";
+    return;
+  }
+  const rec = jvmPresets.find((p) => p.recomendado) || jvmPresets[0];
+  pista.textContent = `${rec.descripcion} Se aplica al pulsar Guardar.`;
+}
+
+function usarPresetJvm() {
+  const id = $("ajuste-jvm-preset").value;
+  const p = jvmPresets.find((x) => x.id === id);
+  if (!p) { aviso("elige un preset", true); return; }
+  $("ajuste-jvm").value = p.texto;
+  $("jvm-pista").textContent = `${p.nombre} listo; pulsa Guardar para aplicarlo.`;
+  aviso("preset aplicado al campo JVM");
 }
 
 async function guardarAjustes() {

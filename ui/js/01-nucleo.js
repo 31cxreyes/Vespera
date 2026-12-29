@@ -60,9 +60,10 @@ function sembrarTinta() {}
 
 const TITULOS_VISTA = {
   inicio: "Inicio", instancias: "Instancias", mundos: "Mundos", servidores: "Servidores",
+  local: "Tu servidor",
   mods: "Mods", registro: "Registro", musica: "Música", ajustes: "Ajustes",
 };
-const VISTAS_BASICAS = new Set(["inicio", "instancias", "mundos", "servidores", "mods", "ajustes"]);
+const VISTAS_BASICAS = new Set(["inicio", "instancias", "mundos", "servidores", "local", "mods", "ajustes"]);
 
 function vistaPermitida(vista) {
   return S.ajustes.modo === "experto" || VISTAS_BASICAS.has(vista);
@@ -93,6 +94,7 @@ function alAbrirVista(vista) {
   if (vista === "instancias") pintarRail();
   if (vista === "mundos") pintarMundos();
   if (vista === "servidores") pintarServidores();
+  if (vista === "local" && typeof abrirServidorLocal === "function") abrirServidorLocal();
   if (vista === "mods") { cargarMods(); pintarMods(); }
   if (vista === "inicio") pintarInicio();
   if (vista === "registro") {

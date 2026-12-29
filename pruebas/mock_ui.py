@@ -51,6 +51,36 @@ SERVIDORES = [
     {"nombre": "Amigos", "ip": "192.168.0.42:25565"},
 ]
 
+SERVIDORES_LOCALES = [
+    {
+        "id": "mi-mundo", "nombre": "Mi mundo con amigos", "mc": "1.21.1", "cargador": "fabric",
+        "cargador_version": "0.16.9", "ram": 4096, "puerto": 25565, "online_mode": False,
+        "difficulty": "normal", "max_jugadores": 8, "jvm_args": "-XX:+UseG1GC",
+        "instalado": True, "estado": "corriendo", "error": "", "texto_estado": "",
+        "direccion": "127.0.0.1:25565",
+        "jugadores": {"online": 2, "max": 8, "nombres": ["Vespera", "Laguna"]},
+    },
+    {
+        "id": "forja", "nombre": "Forja creativa", "mc": "1.20.1", "cargador": "forge",
+        "cargador_version": "47.3.0", "ram": 6144, "puerto": 25566, "online_mode": True,
+        "difficulty": "hard", "max_jugadores": 12, "jvm_args": "",
+        "instalado": True, "estado": "detenido", "error": "", "texto_estado": "",
+        "direccion": "127.0.0.1:25566",
+        "jugadores": {"online": 0, "max": 0, "nombres": []},
+    },
+]
+
+LOG_SERVIDOR = [
+    "[22:14:01] [Server thread/INFO]: Starting minecraft server version 1.21.1",
+    "[22:14:02] [Server thread/INFO]: Loading properties",
+    "[22:14:03] [Server thread/INFO]: Default game type: SURVIVAL",
+    "[22:14:04] [Server thread/INFO]: Starting Minecraft server on *:25565",
+    "[22:14:06] [Server thread/INFO]: Preparing level \"world\"",
+    "[22:14:09] [Server thread/INFO]: Done (5.104s)! For help, type \"help\"",
+    "[22:14:31] [Server thread/INFO]: Vespera joined the game",
+    "[22:15:02] [Server thread/INFO]: Laguna joined the game",
+]
+
 MODS = [
     {"titulo": "Sodium", "archivo": "sodium-fabric-0.6.13.jar", "version": "0.6.13", "activo": True},
     {"titulo": "Iris Shaders", "archivo": "iris-fabric-1.8.8.jar", "version": "1.8.8", "activo": False},
@@ -190,10 +220,33 @@ class MockHandler(BaseHTTPRequestHandler):
             return self._json({"versiones": VERSIONES})
         if ruta == "/api/cargadores":
             return self._json({"cargadores": [
-                {"id": "vanilla", "nombre": "Vanilla", "version": ""},
-                {"id": "fabric", "nombre": "Fabric", "version": "0.16.9"},
-                {"id": "forge", "nombre": "Forge", "version": "47.3.0"},
+                {"id": "vanilla", "nombre": "Vanilla", "versiones": ["1.21.1"], "recomendada": "1.21.1"},
+                {"id": "fabric", "nombre": "Fabric", "versiones": ["0.16.9", "0.16.8"], "recomendada": "0.16.9"},
+                {"id": "forge", "nombre": "Forge", "versiones": ["47.3.0"], "recomendada": "47.3.0"},
+                {"id": "neoforge", "nombre": "NeoForge", "versiones": [], "recomendada": ""},
             ]})
+        if ruta == "/api/jvm/presets":
+            return self._json({"mc": "1.21.1", "presets": [
+                {"id": "equilibrado", "nombre": "Equilibrado (G1GC)", "texto": "-XX:+UseG1GC -XX:MaxGCPauseMillis=200",
+                 "descripcion": "Colector G1 afinado para Minecraft.", "recomendado": True},
+                {"id": "zgc", "nombre": "Pausas minimas (ZGC)", "texto": "-XX:+UseZGC",
+                 "descripcion": "ZGC de Java 21+.", "recomendado": False},
+            ]})
+        if ruta == "/api/instancias/respaldos":
+            return self._json({"ok": True, "id": (q.get("id") or ["vespera"])[0], "respaldos": [
+                {"nombre": "vespera-20261228-120000.zip", "bytes": 2097152, "mb": 2.0, "fecha": "2026-12-28 12:00:00"},
+                {"nombre": "vespera-20261227-183000.zip", "bytes": 1887436, "mb": 1.8, "fecha": "2026-12-27 18:30:00"},
+            ]})
+        if ruta == "/api/servidores-locales":
+            return self._json({"ok": True, "servidores": SERVIDORES_LOCALES})
+        if ruta == "/api/servidores-locales/log":
+            return self._json({"ok": True, "log": "\n".join(LOG_SERVIDOR),
+                               "estado": SERVIDORES_LOCALES[0]})
+        if ruta == "/api/servidores-locales/propiedades":
+            return self._json({"ok": True, "propiedades": {
+                "motd": "Mi mundo con amigos", "server-port": "25565", "online-mode": "false",
+                "difficulty": "normal", "max-players": "8", "pvp": "true", "view-distance": "10",
+            }})
         if ruta == "/api/java":
             return self._json({"java": [{"mayor": 25, "origen": "sistema", "ruta": "C:/Java/25"}]})
         if ruta == "/api/cuenta":
@@ -249,6 +302,18 @@ class MockHandler(BaseHTTPRequestHandler):
                 "nombre": "vespera-20261228-120000.zip", "bytes": 2097152, "archivos": 14,
                 "mb": 2.0, "resumen": "vespera-20261228-120000.zip · 2.0 MB",
             })
+        if ruta == "/api/instancias/restaurar":
+            return self._json({
+                "ok": True, "nombre": "vespera-20261228-120000.zip", "archivos": 14,
+                "respaldos": [
+                    {"nombre": "vespera-20261228-120500.zip", "bytes": 2097152, "mb": 2.0, "fecha": "2026-12-28 12:05:00"},
+                    {"nombre": "vespera-20261228-120000.zip", "bytes": 2097152, "mb": 2.0, "fecha": "2026-12-28 12:00:00"},
+                ],
+            })
+        if ruta == "/api/servidores-locales/crear":
+            return self._json({"ok": True, "servidor": {**SERVIDORES_LOCALES[1], "id": "nuevo", "nombre": "Nuevo servidor"}})
+        if ruta.startswith("/api/servidores-locales/"):
+            return self._json({"ok": True, "servidor": SERVIDORES_LOCALES[1], "log": "\n".join(LOG_SERVIDOR)})
         if ruta == "/api/actualizacion/descargar":
             return self._json({
                 "ok": True, "archivo": "Vespera_0.2.0_x64-setup.exe",

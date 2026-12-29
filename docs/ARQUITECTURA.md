@@ -21,7 +21,9 @@
 |    java.py       JVMs del equipo y descarga de Temurin     |
 |    instancias.py instancias, ajustes, RAM recomendada y migración           |
 |    mundos.py     listar, respaldar, duplicar, importar     |
-|    respaldo.py   respaldo liviano de instancias (poda a 3) |
+|    respaldo.py   respaldo liviano de instancias (poda a 3, listar y restaurar) |
+|    jvm.py        presets de argumentos JVM por version de Java |
+|    servidor_local.py  crear/administrar servidores locales (Vanilla/Fabric/Forge/NeoForge) |
 |    servidores.py servers.dat                              |
 |    nbt.py        lector/escritor NBT                      |
 |    estado.py     procesos vivos y Server List Ping         |
@@ -112,6 +114,8 @@ datos/
   papelera/               instancias y mundos borrados
   respaldos/              .zip de mundos
     instancias/           respaldo liviano por instancia (mundo, config, options, servers)
+  servidores-locales.json registro de servidores locales
+  servidores-locales/     una carpeta por servidor local (server.jar, server.properties, mods, world, logs/vespera.log)
   actualizaciones/        instaladores verificados por SHA-256
   cache/                  manifiesto, Java detectado, descargas temporales
 ```
@@ -302,7 +306,18 @@ sincronizacion de versiones esta en `docs/PUBLICAR.md`.
 | POST | `/api/instancias/ajustar` | nombre, versión, RAM, destino |
 | POST | `/api/instancias/borrar` | a papelera |
 | GET | `/api/ram-recomendada?instancia=` | RAM sugerida por versi��n y cargador |
+| GET | `/api/jvm/presets?mc=&instancia=` | presets de argumentos JVM |
+| GET | `/api/instancias/respaldos?id=` | historial de respaldos livianos |
 | POST | `/api/instancias/respaldo` | respaldo liviano en `datos/respaldos/instancias` |
+| POST | `/api/instancias/restaurar` | restaura un respaldo (con copia previa) |
+| GET | `/api/servidores-locales` | lista de servidores locales y su estado |
+| GET | `/api/servidores-locales/log?id=&lineas=` | consola del servidor local |
+| GET | `/api/servidores-locales/propiedades?id=` | `server.properties` leído |
+| POST | `/api/servidores-locales/crear` | crea carpeta, EULA y propiedades |
+| POST | `/api/servidores-locales/ajustar` | guarda RAM, puerto, dificultad, etc. |
+| POST | `/api/servidores-locales/{iniciar,detener,reiniciar,reinstalar}` | control del proceso |
+| POST | `/api/servidores-locales/comando` | envía una línea a la consola |
+| POST | `/api/servidores-locales/{borrar,abrir}` | papelera o abrir carpeta |
 | POST | `/api/ajustes` | nombre de jugador, última instancia |
 | POST | `/api/java/instalar` | baja un Temurin en segundo plano |
 | POST | `/api/mundos/subir?instancia=` | importa un .zip como cuerpo crudo |

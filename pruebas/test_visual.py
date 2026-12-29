@@ -28,9 +28,9 @@ NODE = shutil.which("node")
 TAMANOS_ESPERADOS = {"escritorio", "compacto", "angosto"}
 ESTADOS_CLAVE = {
     "inicio", "inicio-menu", "inicio-menu-hover", "inicio-aviso-error", "instancias", "mundos",
-    "servidores", "mods", "registro", "musica-buscar", "musica-cola",
+    "servidores", "local", "mods", "registro", "musica-buscar", "musica-cola",
     "musica-listas", "musica-spotify-vacio", "musica-spotify-error", "ajustes",
-    "ajustes-actualizacion", "ajustes-descarga", "ajustes-actualizador-error",
+    "ajustes-actualizacion", "ajustes-descarga", "ajustes-actualizador-error", "ajustes-respaldos",
     "ajustes-basico", "asistente-modo", "asistente-version",
     "asistente-instalar", "reproductor", "inicio-vacio",
 }

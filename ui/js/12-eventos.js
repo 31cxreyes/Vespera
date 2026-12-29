@@ -168,6 +168,7 @@ function conectarEventos() {
   $("ajuste-guardar").addEventListener("click", guardarAjustes);
   $("ajuste-borrar").addEventListener("click", borrarInstancia);
   if ($("ajuste-respaldo")) $("ajuste-respaldo").addEventListener("click", respaldarInstancia);
+  if ($("jvm-usar")) $("jvm-usar").addEventListener("click", usarPresetJvm);
   if ($("ajuste-duplicar")) $("ajuste-duplicar").addEventListener("click", duplicarInstancia);
   if ($("ajuste-exportar")) $("ajuste-exportar").addEventListener("click", exportarInstancia);
   if ($("crash-log")) $("crash-log").addEventListener("click", () => mostrarDrawer("registro"));
@@ -251,6 +252,7 @@ function conectarEventos() {
   });
 
   conectarMusica();
+  if (typeof conectarServidorLocal === "function") conectarServidorLocal();
   if (typeof conectarActualizador === "function") conectarActualizador();
 
   document.addEventListener("keydown", (e) => {

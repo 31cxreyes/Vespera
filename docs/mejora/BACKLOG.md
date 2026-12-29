@@ -27,12 +27,22 @@ Estados: idea, lista, en curso, en revision, hecha, descartada.
 - **V7**: `web/index.html` con galeria de 3 capturas reales, comparativa honesta, requisitos, aviso de SmartScreen y 10 preguntas frecuentes; `pruebas/test_web.py`.
 - **V13**: `exportar.mrpack()` + `mods.instalar` guarda `version_id`, boton **Exportar .mrpack**, `POST /api/instancias/exportar` con `formato: "mrpack"`; pruebas en `pruebas/test_mods.py` y `pruebas/test_respaldo_jvm.py`.
 
+## Hechas en la ronda 2026-12-28 (seguridad)
+
+- **P1-A**: allowlist https de CDN y `sha512` obligatorio en `.mrpack`; redirecciones revalidadas (`nucleo/modrinth.py`, `nucleo/modpacks.py`).
+- **P1-B**: allowlist de args JVM (`jvm.args_seguros`/`limpiar_args`) en instancias y servidores locales; `Origin` exacto (host + puerto) y `Sec-Fetch-Site` en GET/POST de `/api/` (`servidor.py`).
+- **P2**: filtro de secretos en export zip/mrpack (`exportar._es_secreto`); ruta Windows reservadas/ADS en `_seguro_miembro`.
+- **Informe @critico**: respaldo m�s viejo ya no se poda al restaurar; colisi�n de nombres `mc`/`mc-2` cerrada con regex estricta; inyecci�n de l�neas en `server.properties` bloqueada; `detener(forzar=True)` mata el �rbol de procesos; GET con Origin ajeno bloqueado; mods desactivados no se reactivan en `.mrpack`; contador de overrides real y manifiesto excluido; cerrojo de arranque, log con rotaci�n y carga de solo 256 KB; sin loader inventado en `.mrpack`; botones Exportar deshabilitados sin instancia.
+- Pendiente P3-11 (token en URL HTTP plano en modo tel�fono): requiere HTTPS/rotaci�n de token por dispositivo.
+
 ## Informe de @investigador (2026-12-28)
 
 Fuentes verificadas: Modrinth App (changelogs 0.12.0, 0.17.1, 0.20.0, 0.23.0; noticia server-play 2-nov-2026), Prism Launcher (releases 7.0, 11.0.0, 12.0.0), GDLauncher (guias "Updated: May 2026", comparativa vs Prism). Ideas traidas: catalogo de modpacks (V14), updates/pin/rollback de mods (V15), resource packs y shaders (V16), exportar .mrpack (V13, ya hecha), compartir servidor con sync de cliente (V17). Licencias verificadas: Prism/ATLauncher/Modrinth App/HMCL son GPL-3.0; Vespera no copia codigo de ellas, reimplementa ideas con su propio motor.
 
 ## Siguiente ronda sugerida
 
-1. V9 (analizador de crashes) — alto impacto para jugadores nuevos.
-2. V15 (actualizaciones/pin/rollback de mods) — esfuerzo 2, mucho valor.
-3. V14 (catalogo de modpacks en la UI) — el 70% de las piezas ya existe.
+1. V15 (actualizaciones/pin/rollback de mods) - esfuerzo 2, mucho valor.
+2. V9 (analizador de crashes) - alto impacto para jugadores nuevos.
+3. V14 (catalogo de modpacks en la UI) - el 70% de las piezas ya existe.
+4. V18 (P3): token de tel�fono rotable por dispositivo + aviso de red de confianza / HTTPS autofirmado.
+5. Procesar informes de @arsenal y @cazador cuando terminen; relanzarlos si se cortan.

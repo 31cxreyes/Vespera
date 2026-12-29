@@ -86,6 +86,54 @@ class CrudServidorLocal(ServidorLocalBase):
         self.assertEqual(props["difficulty"], "normal")
         self.assertEqual(self.srv.obtener(s["id"])["direccion"], f"127.0.0.1:{s['puerto']}")
 
+    def test_matar_arbol_mata_hijos_de_cmd_bat(self):
+        if os.name != "nt":
+            self.skipTest("solo Windows")
+        import subprocess
+
+        caja = self.tmp / "arbol"
+        caja.mkdir()
+        pidfile = caja / "hijo.pid"
+        (caja / "hijo.py").write_text(
+            "import os, sys, time\n"
+            "open(sys.argv[1], 'w').write(str(os.getpid()))\n"
+            "time.sleep(120)\n",
+            encoding="utf-8",
+        )
+        (caja / "run.bat").write_text(
+            f'@echo off\r\n"{sys.executable}" hijo.py "{pidfile}"\r\n', encoding="utf-8")
+        proc = subprocess.Popen(
+            ["cmd", "/c", str(caja / "run.bat")], cwd=str(caja),
+            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+            creationflags=servidor_local._sin_ventana(),
+        )
+        try:
+            limite = time.time() + 15
+            while time.time() < limite:
+                if pidfile.is_file() and pidfile.read_text().strip().isdigit():
+                    break
+                time.sleep(0.1)
+            self.assertTrue(pidfile.is_file(), "el hijo no arranco")
+            pid_hijo = int(pidfile.read_text().strip())
+            servidor_local._matar_arbol(proc)
+            proc.wait(timeout=10)
+            limite = time.time() + 10
+            vivo = True
+            while time.time() < limite:
+                salida = subprocess.run(
+                    ["tasklist", "/FI", f"PID eq {pid_hijo}", "/NH"],
+                    capture_output=True, text=True, encoding="utf-8", errors="replace",
+                    creationflags=servidor_local._sin_ventana(),
+                )
+                vivo = str(pid_hijo) in (salida.stdout or "")
+                if not vivo:
+                    break
+                time.sleep(0.2)
+            self.assertFalse(vivo, "el hijo del .bat quedo huerfano")
+        finally:
+            if proc.poll() is None:
+                proc.kill()
+
     def test_ids_unicos_con_mismo_nombre(self):
         a = self._crear("Cueva")
         b = self._crear("Cueva")

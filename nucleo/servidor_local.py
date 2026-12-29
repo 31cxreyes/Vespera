@@ -119,6 +119,23 @@ def _sin_control(texto: str) -> bool:
     return not any(ord(c) < 32 or ord(c) == 127 for c in texto)
 
 
+def _matar_arbol(proceso: subprocess.Popen) -> None:
+    """Mata el proceso y todos sus hijos (cmd /c run.bat lanza java como nieto)."""
+    if os.name == "nt":
+        try:
+            subprocess.run(
+                ["taskkill", "/PID", str(proceso.pid), "/T", "/F"],
+                stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                creationflags=_sin_ventana(), timeout=15,
+            )
+        except (OSError, subprocess.SubprocessError):
+            pass
+    try:
+        proceso.kill()
+    except OSError:
+        pass
+
+
 class ServidoresLocales:
     def __init__(self, datos: Path, java_detector=None):
         self.datos = Path(datos)
@@ -679,9 +696,13 @@ class ServidoresLocales:
             actual["online"] = len(actual["nombres"])
 
     def _arrancar_proceso(self, ident: str) -> dict:
+        # el RLock cubre comprobacion + Popen: dos POST simultaneos no lanzan dos procesos
         with self.cerrojo:
-            datos = self._cargar()
-            item = dict(self._entrada(datos, ident))
+            return self._arrancar_proceso_lock(ident)
+
+    def _arrancar_proceso_lock(self, ident: str) -> dict:
+        datos = self._cargar()
+        item = dict(self._entrada(datos, ident))
         if not item.get("instalado"):
             raise FalloServidor("el servidor todavia no esta instalado")
         if self._vivo(ident):
@@ -692,7 +713,9 @@ class ServidoresLocales:
         (carpeta / "logs").mkdir(parents=True, exist_ok=True)
         log = carpeta / "logs" / "vespera.log"
         try:
-            with open(log, "w", encoding="utf-8", errors="replace") as _:
+            if log.is_file() and log.stat().st_size > 2 * 1024 * 1024:
+                log.replace(carpeta / "logs" / "vespera.log.1")
+            with open(log, "a", encoding="utf-8", errors="replace") as _:
                 pass
         except OSError:
             pass
@@ -767,10 +790,7 @@ class ServidoresLocales:
         def _parar() -> None:
             self._poner_fase(ident, "deteniendo", "reiniciando" if luego_iniciar else "deteniendo")
             if forzar:
-                try:
-                    proceso.kill()
-                except OSError:
-                    pass
+                _matar_arbol(proceso)
                 try:
                     proceso.wait(timeout=5)
                 except (OSError, subprocess.TimeoutExpired):
@@ -785,8 +805,8 @@ class ServidoresLocales:
                 try:
                     proceso.wait(timeout=35)
                 except subprocess.TimeoutExpired:
+                    _matar_arbol(proceso)
                     try:
-                        proceso.kill()
                         proceso.wait(timeout=5)
                     except (OSError, subprocess.TimeoutExpired):
                         pass
@@ -852,9 +872,15 @@ class ServidoresLocales:
         texto = ""
         if ruta.is_file():
             try:
-                with open(ruta, "r", encoding="utf-8", errors="replace") as f:
-                    contenido = f.read()
-                partidas = contenido.splitlines()
+                with open(ruta, "rb") as f:
+                    f.seek(0, os.SEEK_END)
+                    tam = f.tell()
+                    desde = max(0, tam - 256 * 1024)
+                    f.seek(desde)
+                    crudo = f.read()
+                partidas = crudo.decode("utf-8", "replace").splitlines()
+                if desde > 0 and partidas:
+                    partidas = partidas[1:]
                 texto = "\n".join(partidas[-max(20, min(int(lineas or 160), MAX_LOG)):])
             except (OSError, ValueError):
                 texto = ""

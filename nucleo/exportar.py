@@ -67,10 +67,13 @@ def _dependencias(instancia: dict) -> dict:
     cargador = str(instancia.get("cargador") or "").strip().lower()
     version_loader = str(instancia.get("cargador_version") or "").strip()
     deps = {}
+    if not version_loader:
+        # sin version real del cargador no se inventa una: el pack lleva solo minecraft
+        return deps
     if cargador == "fabric":
-        deps["fabric-loader"] = version_loader or "0.16.0"
+        deps["fabric-loader"] = version_loader
     elif cargador == "quilt":
-        deps["quilt-loader"] = version_loader or "0.27.0"
+        deps["quilt-loader"] = version_loader
     elif cargador == "forge":
         deps["forge"] = version_loader
     elif cargador == "neoforge":

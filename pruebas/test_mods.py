@@ -306,6 +306,15 @@ class ExportarMrpack(unittest.TestCase):
             indice = json.loads(z.read("modrinth.index.json"))
         self.assertEqual(indice["dependencies"], {"minecraft": "1.21.1"})
 
+    def test_sin_cargador_version_no_inventa_loader(self):
+        inst = dict(self.inst, cargador_version="")
+        with mock.patch.object(exportar.modrinth, "version_por_id", return_value=self.version):
+            destino = Path(self.tmp.name) / "salida" / "sinver.mrpack"
+            exportar.mrpack(self.juego, inst, destino)
+        with zipfile.ZipFile(destino) as z:
+            indice = json.loads(z.read("modrinth.index.json"))
+        self.assertEqual(indice["dependencies"], {"minecraft": "1.21.1"})
+
     def test_sin_version_de_minecraft_falla(self):
         with self.assertRaises(exportar.FalloExportar):
             exportar.mrpack(self.juego, {"nombre": "x"}, Path(self.tmp.name) / "x.mrpack")

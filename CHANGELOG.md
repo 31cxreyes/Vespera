@@ -67,6 +67,44 @@ de GitHub y muestra estas mismas notas con `Ver cambios`.
   nombre local o, con token en modo red, la IP o el nombre de la PC), en GET
   y POST, para cerrar la puerta a DNS rebinding. Si la cabecera `Host` es
   ajena no se atiende nada: ni estáticos, ni login por token, ni API.
+- **Descargas de Modrinth/.mrpack**: `modrinth.url_permitida()` exige `https`,
+  sin credenciales, puerto 443 y host de la allowlist de CDN (cdn.modrinth.com,
+  github, raw.githubusercontent, objects.githubusercontent, forgecdn); cada
+  redirección se revalida. Importar `.mrpack` exige `sha512` válido de 128
+  hex por archivo, rechaza nombres de Windows reservados/ADS (`CON`, `a.txt:ads`)
+  y rutas con punto o espacio final.
+- **Argumentos JVM**: `jvm.args_seguros()`/`limpiar_args()` permiten solo
+  `-Xmx/-Xms/-Xmn/-Xss`, `-XX:` de GC/memoria y `-D` inocuas; bloquean
+  `-javaagent`, `-agentlib`, `-Xbootclasspath`, `-cp`, `-jar`, `@argfile`,
+  `-XX:OnError`, `-XX:CompileCommand`, `-XX:VMOptionsFile`, `-XX:Flags` y
+  `-Djava.library.path`/`java.home`/`java.rmi.server.codebase`, entre otros.
+  Se aplica al ajustar, al lanzar instancias y al arrancar servidores locales.
+- **CSRF por `Origin` exacto**: `_origen_valido()` exige mismo host y mismo
+  puerto real del servidor (sin ruta/query), rechaza `Origin: null`, `https`,
+  credenciales en la URL y `Sec-Fetch-Site` cruzado; ahora también se valida
+  en los GET de `/api/`.
+- **Exportar no filtra secretos**: ni el zip ni el `.mrpack` incluyen
+  `config/api_keys.json`, `api_token.json`, `*.pem`, `*.env`, `*.key`,
+  `*.p12`, `*.pfx`, carpetas `secrets/` ni archivos con `token`, `secret`,
+  `password`, `credential`/`credencial` o `auth` en el nombre.
+- **Respaldos**: solo se aceptan nombres `<id>-AAAAMMDD-HHMMSS[-n].zip` de
+  la propia instancia (los respaldos de `mc-2` ya no se listan ni restauran
+  en `mc`); la poda nunca borra el zip recién creado; restaurar conserva una
+  copia extra para no eliminar el respaldo elegido.
+- **`server.properties`**: se rechazan saltos de línea y controles en nombre
+  y MOTD; `ajustar` valida booleanos y distancias por allowlist y el archivo
+  se escribe escapando valores al estilo `java.util.Properties`.
+- **Parada de servidores locales**: `detener(forzar=True)` y el timeout de
+  parada matan el árbol de procesos completo (`taskkill /T /F` en Windows),
+  sin dejar huérfanos los `java` lanzados por `run.bat`.
+- **`.mrpack`**: los mods desactivados viajan como override `.jar.disabled`
+  (no se reactivan al importar), `vespera-mods.json` no se incluye y el
+  contador de overrides refleja las entradas reales del zip; sin
+  `cargador_version` no se inventa una versión de loader.
+- **Arranque de servidores locales**: el cerrojo cubre comprobación y
+  `Popen` (sin doble arranque), el log se abre en modo append con rotación a
+  partir de 2 MB y la consola lee solo los últimos 256 KB. Los botones
+  Exportar se deshabilitan sin instancia activa.
 
 ## [0.2.0] - 2026-12-28
 

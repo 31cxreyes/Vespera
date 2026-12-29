@@ -8,6 +8,16 @@ de GitHub y muestra estas mismas notas con `Ver cambios`.
 
 ### Agregado
 
+- **Gestor de resource packs y shaders desde Modrinth (V16)**: `nucleo/recursos.py`
+  lista los packs de `resourcepacks/` (zip o carpeta), los activa/desactiva en
+  `options.txt` conservando el resto de opciones y limpia
+  `incompatibleResourcePacks`; importa zips validando `pack.mcmeta`, rutas y
+  tamano; busca e instala resource packs y shaders de Modrinth con SHA-512
+  obligatorio (`modrinth.elegir_archivo_zip`, `shaders.instalar_modrinth`).
+  Endpoints `GET /api/recursos`, `GET /api/recursos/buscar`,
+  `POST /api/recursos/activar`, `POST /api/recursos/instalar` y
+  `POST /api/shaders` con `pack` para elegir un shader ya instalado. Ajustes
+  suma la seccion **Resource packs** con lista, interruptor y buscador.
 - **Catalogo de modpacks en la UI (V14)**: `GET /api/modpacks/buscar` busca
   modpacks en Modrinth filtrando por version de Minecraft y cargador, y
   `POST /api/modpacks/instalar` descarga el `.mrpack` mas reciente compatible

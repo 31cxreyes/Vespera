@@ -475,6 +475,38 @@ class ApiRespaldosYJvm(unittest.TestCase):
         finally:
             self.servidor.instancias.borrar(ident)
 
+    def test_recursos_por_api(self):
+        import zipfile
+        nueva = self.servidor.instancias.crear("Prueba recursos", "1.21.1", mc="1.21.1")
+        ident = nueva["id"]
+        try:
+            juego = self.servidor.instancias.juego(ident)
+            paquetes = juego / "resourcepacks"
+            paquetes.mkdir(parents=True, exist_ok=True)
+            with zipfile.ZipFile(paquetes / "bonito.zip", "w") as z:
+                z.writestr("pack.mcmeta", '{"pack":{"pack_format":34,"description":"x"}}')
+            d = self._json(f"/api/recursos?instancia={ident}")
+            self.assertTrue(d["ok"])
+            self.assertEqual([p["archivo"] for p in d["packs"]], ["bonito.zip"])
+            self.assertFalse(d["packs"][0]["activo"])
+
+            r = self._json("/api/recursos/activar",
+                           {"instancia": ident, "archivo": "bonito.zip", "activo": True})
+            self.assertTrue(r["ok"])
+            self.assertEqual(r["activos"], ["bonito.zip"])
+            r = self._json("/api/recursos/activar",
+                           {"instancia": ident, "archivo": "bonito.zip", "activo": False})
+            self.assertEqual(r["activos"], [])
+
+            with mock.patch.object(self.servidor.recursos, "instalar",
+                                   return_value={"archivo": "otro.zip", "packs": [], "activos": []}) as inst:
+                r = self._json("/api/recursos/instalar",
+                               {"instancia": ident, "slug": "otro-pack", "tipo": "resourcepack"})
+            self.assertTrue(r["ok"])
+            inst.assert_called_once()
+        finally:
+            self.servidor.instancias.borrar(ident)
+
     def test_restaurar_nombre_invalido_da_error(self):
         nueva = self.servidor.instancias.crear("Prueba mala", "1.20.1", mc="1.20.1")
         try:

@@ -576,6 +576,19 @@
         </div>
         <input type="file" id="archivo-shader" accept=".zip,application/zip" hidden>
       </div>
+      <div class="campo" id="campo-recursos">
+        <div class="fila-entre">
+          <label for="recursos-q">Resource packs <b id="recursos-estado">sin packs</b></label>
+          <button type="button" class="mini" id="recursos-refrescar">Refrescar</button>
+        </div>
+        <div class="lista-tarjetas" id="lista-recursos"></div>
+        <form class="fila" id="form-recursos-buscar">
+          <input id="recursos-q" placeholder="buscar resource packs en Modrinth." autocomplete="off" spellcheck="false">
+          <button type="submit" class="mini" id="recursos-buscar">Buscar</button>
+        </form>
+        <p class="pista" id="recursos-busqueda-estado"></p>
+        <div class="lista-tarjetas" id="lista-recursos-busqueda"></div>
+      </div>
       <div class="fila-acciones">
         <button type="button" class="mini" id="ajuste-guardar">Guardar</button>
         <button type="button" class="mini" id="ajuste-duplicar">Duplicar instancia</button>

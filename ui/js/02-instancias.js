@@ -157,7 +157,7 @@ async function seleccionar(id) {
   aviso("");
   S.logLineas = [];
   if ($("caja-log")) pintarLog();
-  await Promise.all([cargarMundos(), cargarServidores(), cargarMods()]);
+  await Promise.all([cargarMundos(), cargarServidores(), cargarMods(), cargarRecursos()]);
   if (S.vista === "registro") cargarLog();
   if (S.vista === "ajustes") {
     pintarAjustesGlobales();

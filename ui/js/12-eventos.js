@@ -109,6 +109,8 @@ function conectarEventos() {
   $("ajuste-modo-guardar").addEventListener("click", guardarModoInterfaz);
   $("ajuste-cristal").addEventListener("change", (e) => aplicarCristal(e.target.checked));
   $("shader-importar").addEventListener("click", () => $("archivo-shader").click());
+  if ($("recursos-refrescar")) $("recursos-refrescar").addEventListener("click", cargarRecursos);
+  if ($("form-recursos-buscar")) $("form-recursos-buscar").addEventListener("submit", buscarRecursos);
   $("archivo-shader").addEventListener("change", async (e) => {
     const archivo = e.target.files && e.target.files[0];
     if (!archivo || !S.activa) return;

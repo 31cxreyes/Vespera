@@ -108,6 +108,7 @@ function pintarAjustesInstancia() {
   $("ajuste-cargador").classList.toggle("oculto", esVanilla);
   pintarJava();
   mirarShadersPista();
+  cargarRecursos();
 }
 
 async function mirarShadersPista() {
@@ -312,7 +313,7 @@ async function guardarAjustes() {
     pintarRail();
     pintarHero();
     aviso("guardado");
-    await Promise.all([cargarMundos(), cargarServidores(), cargarMods()]);
+    await Promise.all([cargarMundos(), cargarServidores(), cargarMods(), cargarRecursos()]);
   } catch (e) { aviso(String(e.message), true); }
 }
 
@@ -519,6 +520,129 @@ async function borrarInstancia() {
       aviso("crea una instancia para empezar");
     }
   } catch (e) { aviso(String(e.message), true); }
+}
+
+function pintarRecursos() {
+  const caja = $("lista-recursos");
+  if (!caja) return;
+  caja.innerHTML = "";
+  const packs = S.recursos || [];
+  const activos = packs.filter((p) => p.activo).length;
+  if ($("recursos-estado")) {
+    $("recursos-estado").textContent = packs.length
+      ? `${activos} de ${packs.length} activos`
+      : "sin packs";
+  }
+  packs.forEach((p) => {
+    const t = document.createElement("div");
+    t.className = "tarjeta";
+    const tamano = p.tamano ? ` · ${(p.tamano / 1024 / 1024).toFixed(1)} MB` : "";
+    t.innerHTML = `
+      <div>
+        <div class="tarjeta-nombre">${esc(p.nombre)}</div>
+        <div class="tarjeta-meta">${p.activo ? "activo" : "apagado"} · ${esc(p.tipo)}${tamano}</div>
+      </div>
+      <div class="tarjeta-acciones">
+        <button data-a="alternar">${p.activo ? "Desactivar" : "Activar"}</button>
+      </div>`;
+    t.querySelector("button").addEventListener("click", () => alternarRecurso(p));
+    caja.appendChild(t);
+  });
+}
+
+async function cargarRecursos() {
+  if (!$("lista-recursos")) return;
+  if (!S.activa) {
+    S.recursos = [];
+    pintarRecursos();
+    return;
+  }
+  try {
+    const d = await pedir(`/api/recursos?instancia=${encodeURIComponent(S.activa.id)}`);
+    S.recursos = d.packs || [];
+    pintarRecursos();
+  } catch (e) {
+    S.recursos = [];
+    pintarRecursos();
+  }
+}
+
+async function alternarRecurso(p) {
+  if (!S.activa || !p) return;
+  try {
+    await enviar("/api/recursos/activar", {
+      instancia: S.activa.id,
+      archivo: p.archivo,
+      activo: !p.activo,
+    });
+    await cargarRecursos();
+    aviso(p.activo ? `resource pack ${p.nombre} desactivado` : `resource pack ${p.nombre} activado`);
+  } catch (e) { aviso(String(e.message), true); }
+}
+
+function pintarBusquedaRecursos() {
+  const caja = $("lista-recursos-busqueda");
+  if (!caja) return;
+  caja.innerHTML = "";
+  (S.busquedaRecursos || []).forEach((r) => {
+    const t = document.createElement("div");
+    t.className = "tarjeta";
+    t.innerHTML = `
+      <div>
+        <div class="tarjeta-nombre">${esc(r.titulo)}</div>
+        <div class="tarjeta-meta">${esc(r.autor || "")} · ${esc(r.descargas || 0)} descargas</div>
+        <div class="pista">${esc(r.descripcion || "")}</div>
+      </div>
+      <div class="tarjeta-acciones"><button data-a="instalar">Instalar</button></div>`;
+    const boton = t.querySelector("button");
+    boton.addEventListener("click", () => instalarRecurso(r.slug || r.id, boton));
+    caja.appendChild(t);
+  });
+}
+
+async function buscarRecursos(evento) {
+  if (evento) evento.preventDefault();
+  if (!S.activa) return;
+  const q = ($("recursos-q") && $("recursos-q").value) || "";
+  const estado = $("recursos-busqueda-estado");
+  if (estado) estado.textContent = "buscando…";
+  try {
+    const d = await pedir(
+      `/api/recursos/buscar?instancia=${encodeURIComponent(S.activa.id)}&tipo=resourcepack&q=${encodeURIComponent(q)}`);
+    S.busquedaRecursos = d.resultados || [];
+    pintarBusquedaRecursos();
+    if (estado) {
+      estado.textContent = S.busquedaRecursos.length
+        ? `${S.busquedaRecursos.length} resultados`
+        : "sin resultados en Modrinth";
+    }
+  } catch (e) {
+    if (estado) estado.textContent = "";
+    aviso(String(e.message), true);
+  }
+}
+
+async function instalarRecurso(slug, boton) {
+  if (!S.activa || !slug) return;
+  if (boton) {
+    boton.disabled = true;
+    boton.textContent = "Instalando…";
+  }
+  try {
+    const d = await enviar("/api/recursos/instalar", {
+      instancia: S.activa.id, slug, tipo: "resourcepack",
+    });
+    S.recursos = d.packs || [];
+    pintarRecursos();
+    aviso(`resource pack instalado · ${d.archivo || slug}`);
+  } catch (e) {
+    aviso(String(e.message), true);
+  } finally {
+    if (boton) {
+      boton.disabled = false;
+      boton.textContent = "Instalar";
+    }
+  }
 }
 
 async function alternarShaders(evento) {

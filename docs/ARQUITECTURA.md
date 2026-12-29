@@ -344,6 +344,10 @@ sincronizacion de versiones esta en `docs/PUBLICAR.md`.
 | GET | `/api/modpacks/buscar?q=&mc=&cargador=` | busca modpacks en Modrinth con filtros |
 | POST | `/api/modpacks/importar` | crea instancia desde .mrpack o zip |
 | POST | `/api/modpacks/instalar` | descarga e importa el .mrpack mas reciente compatible de un proyecto de Modrinth |
+| GET | `/api/recursos?instancia=` | lista resource packs instalados y activos |
+| GET | `/api/recursos/buscar?instancia=&tipo=&q=` | busca resource packs o shaders en Modrinth |
+| POST | `/api/recursos/activar` | activa o desactiva un resource pack en `options.txt` |
+| POST | `/api/recursos/instalar` | descarga e instala un resource pack o shader de Modrinth |
 | POST | `/api/instancias/duplicar` | copia una instancia |
 | POST | `/api/instancias/exportar` | zip de la instancia; con `formato: "mrpack"` genera un `.mrpack` valido |
 

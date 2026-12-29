@@ -29,6 +29,8 @@ const S = {
   actualizacionesMods: [],
   fijadosMods: [],
   packsCatalogo: [],
+  recursos: [],
+  busquedaRecursos: [],
   version: "",
   actualizacion: null,
 };

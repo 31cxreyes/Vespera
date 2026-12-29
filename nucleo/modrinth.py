@@ -253,6 +253,16 @@ def archivo(version: dict) -> dict:
     raise FalloModrinth(f"{version.get('name', 'mod')} no trae archivo")
 
 
+def elegir_archivo_zip(version: dict) -> dict | None:
+    """Archivo .zip de una version (shaders/resource packs), primario primero."""
+    zips = [f for f in (version.get("files") or [])
+            if str(f.get("filename") or "").lower().endswith(".zip")]
+    for f in zips:
+        if f.get("primary"):
+            return f
+    return zips[0] if zips else None
+
+
 def sha512(ruta: Path) -> str:
     h = hashlib.sha512()
     with open(ruta, "rb") as f:

@@ -34,8 +34,8 @@ if getattr(sys, "frozen", False):
 sys.path.insert(0, str(RAIZ))
 
 from nucleo import (actualizador, cargadores, catalogo, crashes, desarrollo, estado, exportar,
-                    fondo, gpu, java, jvm, modrinth, mods, modpacks, mundos, musica, registro,
-                    remoto, respaldo, servidor_local, servidores, shaders, spotify)
+                    fondo, gpu, java, jvm, modrinth, mods, modpacks, mundos, musica, recursos,
+                    registro, remoto, respaldo, servidor_local, servidores, shaders, spotify)
 from nucleo.cuenta import Cuenta
 from nucleo.estado import Procesos, latido, modalidad
 from nucleo.instancias import Instancias, ram_recomendada
@@ -700,6 +700,29 @@ class Manejador(BaseHTTPRequestHandler):
                             "requisito": req})
                 return
 
+            if ruta == "/api/recursos":
+                ident = (consulta.get("instancia") or [""])[0]
+                instancias.obtener(ident)
+                juego = instancias.juego(ident)
+                self._json({"ok": True, **recursos.listar(juego)})
+                return
+
+            if ruta == "/api/recursos/buscar":
+                ident = (consulta.get("instancia") or [""])[0]
+                instancia = instancias.obtener(ident)
+                q = (consulta.get("q") or [""])[0]
+                tipo = (consulta.get("tipo") or ["resourcepack"])[0]
+                if tipo not in ("resourcepack", "shader"):
+                    tipo = "resourcepack"
+                mc = _mc_de(instancia)
+                try:
+                    resultados = modrinth.buscar(q, mc, "", limite=12, tipo=tipo)
+                except modrinth.FalloModrinth as fallo:
+                    self._json({"ok": False, "motivo": str(fallo), "resultados": []})
+                    return
+                self._json({"ok": True, "resultados": resultados})
+                return
+
             if ruta == "/api/mundos":
                 ident = (consulta.get("instancia") or [""])[0]
                 instancias.obtener(ident)
@@ -1327,10 +1350,44 @@ class Manejador(BaseHTTPRequestHandler):
             return {"ok": True, "preferido": elegida, "actual": actual,
                     "resumen": gpu.resumen(lista, elegida, actual)}
 
+        if ruta == "/api/recursos/activar":
+            ident = str(cuerpo.get("instancia", ""))
+            instancias.obtener(ident)
+            juego = instancias.juego(ident)
+            activo = bool(cuerpo.get("activo", True))
+            estado = recursos.activar(juego, str(cuerpo.get("archivo", "")), activo)
+            return {"ok": True, **estado}
+
+        if ruta == "/api/recursos/instalar":
+            ident = str(cuerpo.get("instancia", ""))
+            instancia = instancias.obtener(ident)
+            juego = instancias.juego(ident)
+            slug = str(cuerpo.get("slug") or "").strip()
+            if not slug:
+                raise ValueError("falta el recurso")
+            tipo = str(cuerpo.get("tipo") or "resourcepack").strip().lower()
+            mc = _mc_de(instancia)
+            if tipo == "shader":
+                req = shaders.requisito(instancia.get("cargador") or "vanilla", mc)
+                if not req.get("ok"):
+                    return {"ok": False, "motivo": req.get("texto") or "shaders no disponibles"}
+                resultado = shaders.instalar_modrinth(juego, slug, mc=mc)
+            else:
+                resultado = recursos.instalar(juego, slug, mc=mc)
+            return {"ok": True, **resultado}
+
         if ruta == "/api/shaders":
             ident = str(cuerpo.get("instancia", ""))
             instancia = instancias.obtener(ident)
             juego = instancias.juego(ident)
+            if cuerpo.get("pack"):
+                req = shaders.requisito(instancia.get("cargador") or "vanilla", _mc_de(instancia))
+                if not req.get("ok"):
+                    return {"ok": False, "motivo": req.get("texto") or "shaders no disponibles"}
+                estado_pack = shaders.activar_pack(juego, str(cuerpo.get("pack")))
+                instancias.ajustar(ident, {"shaders": True})
+                return {"ok": True, **estado_pack, "resumen": shaders.resumen(juego),
+                        "requisito": req}
             activo = bool(cuerpo.get("activo"))
             req = shaders.requisito(instancia.get("cargador") or "vanilla", _mc_de(instancia))
             if activo and not req.get("ok"):

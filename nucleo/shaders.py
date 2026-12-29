@@ -17,6 +17,7 @@ para la version de Minecraft de la instancia, no solo para 1.20.1.
 from __future__ import annotations
 
 import re
+import zipfile
 from pathlib import Path
 
 from . import modrinth
@@ -352,6 +353,48 @@ def instalar(juego: Path, decir=None, mc: str = "") -> dict:
     say("shaders", nombre)
     modrinth.descargar(str(archivo["url"]), destino, esperado, limite=180.0)
     return {"pack": nombre, "bajado": True, "version": version.get("version_number", "")}
+
+
+def instalar_modrinth(juego: Path, slug: str, mc: str = "", decir=None,
+                      activar_ahora: bool = False) -> dict:
+    """Baja un pack de shaders de Modrinth, valida el zip y lo deja en shaderpacks/."""
+    say = decir or (lambda *a, **k: None)
+    juego = Path(juego)
+    slug = str(slug or "").strip()
+    if not slug or len(slug) > 120 or any(c in slug for c in "/\\?# "):
+        raise FalloShaders("identificador de shader invalido")
+    say("shaders", f"buscando {slug}")
+    versiones = modrinth.versiones_para(slug, str(mc or JUEGO).strip() or JUEGO)
+    if not versiones:
+        raise FalloShaders("el shader no tiene una version para esta Minecraft")
+    version = modrinth.elegir(versiones, None)
+    if not version:
+        raise FalloShaders("el shader no tiene una version compatible")
+    archivo = modrinth.elegir_archivo_zip(version)
+    if not archivo:
+        raise FalloShaders("el shader no publica un .zip")
+    hashes = archivo.get("hashes") or {}
+    sha = str(hashes.get("sha512") or "")
+    if len(sha) != 128 or any(c not in "0123456789abcdefABCDEF" for c in sha):
+        raise FalloShaders("el shader remoto no trae sha512 valido")
+    destino = carpeta(juego) / _nombre_pack(str(archivo.get("filename") or slug))
+    say("shaders", f"descargando {destino.name}")
+    modrinth.descargar(str(archivo.get("url") or ""), destino, sha, limite=240.0)
+    try:
+        with zipfile.ZipFile(destino) as z:
+            if z.testzip() is not None:
+                raise FalloShaders("el zip del shader esta danado")
+            _validar_pack(z, destino)
+    except zipfile.BadZipFile as fallo:
+        destino.unlink(missing_ok=True)
+        raise FalloShaders("el archivo descargado no es un zip valido") from fallo
+    except FalloShaders:
+        destino.unlink(missing_ok=True)
+        raise
+    if activar_ahora:
+        activar_pack(juego, destino.name)
+    return {"pack": destino.name, "version": str(version.get("version_number") or ""),
+            **leer(juego)}
 
 
 def asegurar_motor(juego: Path, cargador: str, mc: str, decir=None) -> list[str]:

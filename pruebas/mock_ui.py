@@ -197,6 +197,32 @@ class MockHandler(BaseHTTPRequestHandler):
             return self._json({"ok": True, "mods": MODS, "mc": "26.3", "cargador": "fabric", "fase": {}})
         if ruta == "/api/mods/buscar":
             return self._json({"resultados": MODS_BUSCAR})
+        if ruta == "/api/shaders":
+            return self._json({
+                "ok": True, "activo": True, "pack": "ComplementaryReimagined_r5.5.1.zip",
+                "instalado": "ComplementaryReimagined_r5.5.1.zip",
+                "disponibles": ["ComplementaryReimagined_r5.5.1.zip", "BSL_v8.4.zip"],
+                "titulo": "Complementary Reimagined", "motor": "iris",
+                "resumen": "ComplementaryReimagined_r5.5.1.zip",
+                "requisito": {"ok": True, "texto": "Iris + Fabric listo", "motor": "iris"},
+            })
+        if ruta == "/api/recursos":
+            return self._json({
+                "ok": True,
+                "packs": [
+                    {"archivo": "FreshAnimations_v1.9.zip", "nombre": "Fresh Animations",
+                     "tipo": "resourcepack", "activo": True, "tamano": 14680064},
+                    {"archivo": "StayTrue1.21.zip", "nombre": "Stay True",
+                     "tipo": "resourcepack", "activo": False, "tamano": 4194304},
+                ],
+                "activos": ["FreshAnimations_v1.9.zip"],
+            })
+        if ruta == "/api/recursos/buscar":
+            return self._json({"ok": True, "resultados": [
+                {"slug": "fresh-animations", "title": "Fresh Animations",
+                 "description": "Animaciones suaves para mobs", "downloads": 1200000,
+                 "icon_url": ""},
+            ]})
         if ruta == "/api/log":
             return self._json({"ok": True, "lineas": LOGLINEAS, "resumen": "juego · 7 lineas"})
         if ruta == "/api/musica/listas":

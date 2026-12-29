@@ -10,7 +10,7 @@ function pintarShaders() {
   if (!lista.length) {
     const opcion = document.createElement("option");
     opcion.value = "";
-    opcion.textContent = "sin packs instalados";
+    opcion.textContent = "sin packs · instalá uno abajo";
     sel.appendChild(opcion);
     sel.disabled = true;
     boton.disabled = true;
@@ -86,9 +86,12 @@ function pintarBusquedaShaders() {
 
 async function buscarShaders(evento) {
   if (evento) evento.preventDefault();
-  if (!S.activa) return;
-  const q = ($("shaders-q") && $("shaders-q").value) || "";
   const estado = $("shaders-busqueda-estado");
+  if (!S.activa) {
+    if (estado) estado.textContent = "elegí una instancia primero";
+    return;
+  }
+  const q = ($("shaders-q") && $("shaders-q").value) || "";
   if (estado) estado.textContent = "buscando…";
   try {
     const d = await pedir(

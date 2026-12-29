@@ -30,7 +30,7 @@ ESTADOS_CLAVE = {
     "inicio", "inicio-menu", "inicio-menu-hover", "inicio-aviso-error", "instancias", "mundos",
     "servidores", "local", "mods", "registro", "musica-buscar", "musica-cola",
     "musica-listas", "musica-spotify-vacio", "musica-spotify-error", "ajustes",
-    "ajustes-actualizacion", "ajustes-descarga", "ajustes-actualizador-error", "ajustes-respaldos",
+    "ajustes-shaders", "ajustes-actualizacion", "ajustes-descarga", "ajustes-actualizador-error", "ajustes-respaldos",
     "ajustes-basico", "asistente-modo", "asistente-version",
     "asistente-instalar", "reproductor", "inicio-vacio",
 }
@@ -50,10 +50,22 @@ class RegresionVisual(unittest.TestCase):
         cls.servidor, cls.url = iniciar()
         cls.salida = Path(tempfile.mkdtemp(prefix="vespera-visual-"))
         try:
-            proceso = subprocess.run(
-                [NODE, str(SCRIPT), cls.url, str(cls.salida), str(EDGE)],
-                cwd=str(RAIZ), capture_output=True, text=True, timeout=300,
-            )
+            for intento in range(2):
+                proceso = subprocess.run(
+                    [NODE, str(SCRIPT), cls.url, str(cls.salida), str(EDGE)],
+                    cwd=str(RAIZ), capture_output=True, text=True, timeout=300,
+                )
+                if proceso.returncode == 0:
+                    break
+                salida = f"{proceso.stdout}\n{proceso.stderr}"
+                # Edge headless en el runner de CI a veces corta conexiones locales
+                # con net::ERR_*; un segundo intento limpio lo distingue de un fallo real.
+                if intento == 0 and "net::ERR_" in salida:
+                    shutil.rmtree(cls.salida, ignore_errors=True)
+                    cls.salida.mkdir(parents=True, exist_ok=True)
+                    cls.servidor, cls.url = iniciar()
+                    continue
+                break
         finally:
             cls.servidor.shutdown()
             cls.servidor.server_close()

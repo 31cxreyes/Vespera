@@ -192,6 +192,12 @@ const ESTADOS = [
   },
   { nombre: "ajustes", js: `(async () => { ${BASE}; S.ajustes.modo = "experto"; aplicarModoInterfaz(); mostrarDrawer("ajustes"); await new Promise(r => setTimeout(r, 500)); return true; })()` },
   {
+    nombre: "ajustes-shaders",
+    js: `(async () => { ${BASE}; S.ajustes.modo = "experto"; aplicarModoInterfaz(); mostrarDrawer("ajustes"); await new Promise(r => setTimeout(r, 700));
+      const c = document.getElementById("shaders-pack"); if (c) c.closest(".campo").scrollIntoView({ block: "center" });
+      await new Promise(r => setTimeout(r, 200)); return true; })()`,
+  },
+  {
     nombre: "ajustes-actualizacion",
     js: `(async () => { ${BASE}; S.ajustes.modo = "experto"; aplicarModoInterfaz(); mostrarDrawer("ajustes"); await new Promise(r => setTimeout(r, 500));
       const b = document.getElementById("actualizador-notas-toggle"); if (b && !b.classList.contains("oculto")) b.click();

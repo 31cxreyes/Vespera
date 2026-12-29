@@ -8,6 +8,20 @@ de GitHub y muestra estas mismas notas con `Ver cambios`.
 
 ### Agregado
 
+- **Servidor local con Quilt y respaldos del mundo (V10)**: `nucleo/servidor_local.py`
+  acepta `cargador="quilt"`: baja el `quilt-installer` oficial a `datos/cache` y
+  corre `install server <mc> <loader> --install-dir --download-server` con el
+  Java de la instancia; deja `quilt-server-launch.jar` como lanzador. Suma
+  respaldos del mundo (`respaldar_mundo`, `listar_respaldos`, `restaurar_mundo`)
+  en `<servidor>/respaldos/mundo-AAAAMMDD-HHMMSS.zip`: si el servidor corre usa
+  `save-off`/`save-all` y luego `save-on`, omite `session.lock`, poda a los 5
+  ultimos y al restaurar exige servidor detenido, valida rutas del zip y
+  reemplaza la carpeta del mundo de forma atomica. Endpoints
+  `GET /api/servidores-locales/respaldos`,
+  `POST /api/servidores-locales/respaldar` y
+  `POST /api/servidores-locales/restaurar`; la vista Servidor local suma Quilt
+  en el selector y la seccion **Respaldos del mundo** con boton de respaldar y
+  restaurar por fila.
 - **Telefono con clave rotable por dispositivo (V18)**: `nucleo/remoto.py` suma un
   registro de telefonos (`datos/telefonos.json`) con clave propia por dispositivo
   (`crear_dispositivo`, `listar_dispositivos`, `rotar_dispositivo`,

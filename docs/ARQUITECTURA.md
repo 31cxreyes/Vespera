@@ -125,7 +125,7 @@ datos/
   respaldos/              .zip de mundos
     instancias/           respaldo liviano por instancia (mundo, config, options, servers)
   servidores-locales.json registro de servidores locales
-  servidores-locales/     una carpeta por servidor local (server.jar, server.properties, mods, world, logs/vespera.log)
+  servidores-locales/     una carpeta por servidor local (server.jar, server.properties, mods, world, logs/vespera.log, respaldos/mundo-*.zip)
   actualizaciones/        instaladores verificados por SHA-256
   cache/                  manifiesto, Java detectado, descargas temporales
   token-telefono.txt      clave principal de la red local (modo --host 0.0.0.0)
@@ -325,6 +325,9 @@ sincronizacion de versiones esta en `docs/PUBLICAR.md`.
 | GET | `/api/servidores-locales` | lista de servidores locales y su estado |
 | GET | `/api/servidores-locales/log?id=&lineas=` | consola del servidor local |
 | GET | `/api/servidores-locales/propiedades?id=` | `server.properties` leído |
+| GET | `/api/servidores-locales/respaldos?id=` | respaldos del mundo del servidor local |
+| POST | `/api/servidores-locales/respaldar` | zipea el mundo (pausa guardado si corre) y poda a 5 |
+| POST | `/api/servidores-locales/restaurar` | reemplaza el mundo actual por un respaldo (servidor detenido) |
 | POST | `/api/servidores-locales/crear` | crea carpeta, EULA y propiedades |
 | POST | `/api/servidores-locales/ajustar` | guarda RAM, puerto, dificultad, etc. |
 | POST | `/api/servidores-locales/{iniciar,detener,reiniciar,reinstalar}` | control del proceso |

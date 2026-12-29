@@ -12,7 +12,7 @@ Estados: idea, lista, en curso, en revision, hecha, descartada.
 | V7 | P2 | Mejorar la web | 3+ capturas, comparativa honesta y preguntas frecuentes | hecha |
 | V8 | P2 | CurseForge: explorar API oficial para buscar e instalar mods y modpacks | Buscar e instalar un mod de CurseForge con clave opcional; si no hay clave, mensaje claro | lista |
 | V9 | P2 | Analizador de crashes: leer latest.log/crash-report y sugerir causa probable | Endpoint que devuelve causas probables y sugerencia; recuadro en Registro | hecha |
-| V10 | P2 | Servidor local: soporte Quilt y gestor de backups del mundo del servidor | Crear servidor Quilt y respaldar/restaurar world con un boton | lista |
+| V10 | P2 | Servidor local: soporte Quilt y gestor de backups del mundo del servidor | Crear servidor Quilt y respaldar/restaurar world con un boton | hecha |
 | V11 | P2 | Instalar `gh` y `oxlint` para CI local y lint de JS en `herramientas/` | `gh` autenticado y lint de los JS de `ui/` corriendo limpio | lista |
 | V12 | P3 | Auto-verificacion del instalador al descargar (SHA-256 visible en la web y copiable) | El hash de la ficha coincide con el del release | lista |
 | V13 | P1 | Exportar instancia como `.mrpack` compatible | Round-trip con `modpacks.inspeccionar`, indice valido y boton en Ajustes | hecha |
@@ -25,6 +25,7 @@ Estados: idea, lista, en curso, en revision, hecha, descartada.
 
 ## Hechas en la ronda 2026-12-28
 
+- **V10**: servidor local Quilt con instalador oficial en `servidor_local._descargar_quilt`; respaldos del mundo (`respaldar_mundo`, `listar_respaldos`, `restaurar_mundo`) con poda a 5, `save-off`/`save-all` si esta vivo y restauracion validada; endpoints `/api/servidores-locales/respaldos|respaldar|restaurar`; UI en Servidor local con Quilt y tarjetas de respaldo; pruebas en `pruebas/test_servidor_local.py`.
 - **V18**: `nucleo/remoto.py` con dispositivos en `datos/telefonos.json` (alta, lista, rotar, revocar), token principal rotable en modo automatico, gate multi-clave que relee claves en cada peticion, endpoints `/api/telefono*` y bloque **Telefono en la red local** en Ajustes (experto) con aviso de red de confianza; pruebas unitarias y HTTP en `pruebas/test_remoto.py`.
 - **V16**: `nucleo/recursos.py` (listar/activar/importar/buscar/instalar resource packs), `shaders.instalar_modrinth` y `shaders.activar` por nombre, endpoints `/api/recursos*`, seccion Resource packs en Ajustes; pruebas en `pruebas/test_recursos.py` y `pruebas/test_respaldo_jvm.py`.
 - **V14**: `modpacks.instalar_modrinth()` + `GET /api/modpacks/buscar` + `POST /api/modpacks/instalar`; catalogo de modpacks con filtros en la vista Instancias; pruebas en `pruebas/test_mods.py` y `pruebas/test_respaldo_jvm.py`.
@@ -70,7 +71,7 @@ Fuentes verificadas: Modrinth App (changelogs 0.12.0, 0.17.1, 0.20.0, 0.23.0; no
 ## Siguiente ronda sugerida
 
 1. V17 (compartir servidor local) - manifiesto + sincronizacion de mods por LAN.
-2. V10 (servidor local Quilt + backups del mundo del servidor) o V8 (CurseForge con clave opcional).
+2. V8 (CurseForge con clave opcional).
 3. V20 (opcional): `POST /v2/version_files/update` en lote para buscar actualizaciones de mods.
 4. V11 (verificar `gh`, `oxlint`, `gitleaks`, `ripgrep`) y actualizar `ARSENAL.md`; documentar `ruff`.
 5. HTTPS autofirmado para el telefono (mejora futura de V18); relanzar agentes si se cortan.

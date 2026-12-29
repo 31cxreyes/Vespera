@@ -2,8 +2,10 @@
 
 Cada servidor vive en datos/servidores-locales/<id>/ con su server.properties,
 su eula.txt y su consola. El registro esta en datos/servidores-locales.json.
-Soporta Vanilla (server.jar oficial), Fabric (jar lanzador oficial) y
-Forge/NeoForge (instalador oficial con --installServer).
+Soporta Vanilla (server.jar oficial), Fabric (jar lanzador oficial),
+Quilt (instalador oficial con install server) y Forge/NeoForge (instalador
+oficial con --installServer). El mundo se puede respaldar y restaurar con
+``respaldar_mundo``, ``listar_respaldos`` y ``restaurar_mundo``.
 """
 
 from __future__ import annotations
@@ -18,19 +20,27 @@ import sys
 import threading
 import time
 import urllib.request
+import zipfile
 from datetime import datetime
 from pathlib import Path
 
-from . import cargadores, catalogo, estado as modulo_estado, java, jvm
+from . import cargadores, catalogo, estado as modulo_estado, java, jvm, respaldo
 from .mojang import traer, traer_json
 
-CARGADORES = ("vanilla", "fabric", "forge", "neoforge")
-NOMBRES_CARGADOR = {"vanilla": "Vanilla", "fabric": "Fabric", "forge": "Forge", "neoforge": "NeoForge"}
+CARGADORES = ("vanilla", "fabric", "quilt", "forge", "neoforge")
+NOMBRES_CARGADOR = {"vanilla": "Vanilla", "fabric": "Fabric", "quilt": "Quilt",
+                    "forge": "Forge", "neoforge": "NeoForge"}
 DIFICULTADES = ("peaceful", "easy", "normal", "hard")
 RAM_MIN, RAM_MAX = 512, 32768
 PUERTO_MIN, PUERTO_MAX = 1024, 65535
 MAX_LOG = 400
+MAX_RESPALDOS_MUNDO = 5
 _FABRIC_LAUNCHER = "1.0.3"
+_QUILT_INSTALLER = "0.15.1"
+_QUILT_INSTALLER_URL = (
+    "https://maven.quiltmc.org/repository/release/org/quiltmc/quilt-installer/"
+    f"{_QUILT_INSTALLER}/quilt-installer-{_QUILT_INSTALLER}.jar"
+)
 _PROPIEDADES_BASE = {
     "motd": "Servidor de Vespera",
     "server-port": "25565",
@@ -466,6 +476,52 @@ class ServidoresLocales:
             "tipo": "fabric", "mc": mc, "loader": version, "jar": "fabric-server-launch.jar",
         }, ensure_ascii=False, indent=2), encoding="utf-8")
 
+    def _descargar_quilt(self, mc: str, version: str, carpeta: Path, decir=None) -> None:
+        say = decir or (lambda *a, **k: None)
+        say("instalando", f"bajando instalador Quilt {_QUILT_INSTALLER}")
+        cache = self.datos / "cache"
+        cache.mkdir(parents=True, exist_ok=True)
+        installer = cache / "quilt-installer.jar"
+        if not installer.is_file() or installer.stat().st_size < 1024 * 1024:
+            traer(_QUILT_INSTALLER_URL, installer)
+        mayor = catalogo.java_para(mc)
+        elegido = self._java_detector().elegir(self.datos, mayor)
+        if not elegido:
+            say("java", f"descargando Java {mayor}")
+            self._java_detector().instalar(self.datos, mayor)
+            elegido = self._java_detector().elegir(self.datos, mayor)
+        if not elegido:
+            raise FalloServidor(f"hace falta Java {mayor} para instalar Quilt")
+        java_exe = _exe_java(Path(elegido["ruta"]))
+        say("instalando", f"instalando servidor Quilt {version} para {mc}")
+        orden = [
+            str(java_exe), "-Djava.awt.headless=true", "-jar", str(installer),
+            "install", "server", mc, version, f"--install-dir={carpeta}",
+            "--download-server",
+        ]
+        registro = carpeta / "instalacion.log"
+        try:
+            with open(registro, "w", encoding="utf-8", errors="replace") as salida:
+                proceso = subprocess.run(
+                    orden, cwd=str(carpeta), stdout=salida, stderr=subprocess.STDOUT,
+                    timeout=900, creationflags=_sin_ventana())
+        except subprocess.TimeoutExpired as fallo:
+            raise FalloServidor("Quilt tardo demasiado en instalarse") from fallo
+        lanzador = carpeta / "quilt-server-launch.jar"
+        if proceso.returncode != 0 or not lanzador.is_file():
+            detalle = ""
+            try:
+                detalle = registro.read_text(encoding="utf-8", errors="replace")[-600:].strip()
+            except OSError:
+                pass
+            raise FalloServidor(
+                f"Quilt no pudo instalarse (codigo {proceso.returncode}): {detalle}")
+        if not (carpeta / "server.jar").is_file():
+            raise FalloServidor("Quilt no dejo server.jar en la carpeta")
+        (carpeta / "vespera-server.json").write_text(json.dumps({
+            "tipo": "quilt", "mc": mc, "loader": version, "jar": "quilt-server-launch.jar",
+        }, ensure_ascii=False, indent=2), encoding="utf-8")
+
     def _instalar_forge(self, mc: str, cargador: str, version: str, carpeta: Path, decir=None) -> None:
         say = decir or (lambda *a, **k: None)
         url, ident, nombre = cargadores._datos_instalador(mc, cargador, version)
@@ -539,7 +595,7 @@ class ServidoresLocales:
         carpeta.mkdir(parents=True, exist_ok=True)
         (carpeta / "eula.txt").write_text("#Aceptado desde Vespera\neula=true\n", encoding="utf-8")
         (carpeta / "logs").mkdir(exist_ok=True)
-        for nombre in ("server.jar", "fabric-server-launch.jar"):
+        for nombre in ("server.jar", "fabric-server-launch.jar", "quilt-server-launch.jar"):
             (carpeta / nombre).unlink(missing_ok=True)
         (carpeta / "vespera-server.json").unlink(missing_ok=True)
         cargador = copia["cargador"]
@@ -550,6 +606,8 @@ class ServidoresLocales:
                 self._descargar_vanilla(mc, carpeta, decir)
             elif cargador == "fabric":
                 self._descargar_fabric(mc, version, carpeta, decir)
+            elif cargador == "quilt":
+                self._descargar_quilt(mc, version, carpeta, decir)
             else:
                 self._instalar_forge(mc, cargador, version, carpeta, decir)
             with self.cerrojo:
@@ -890,3 +948,154 @@ class ServidoresLocales:
         carpeta = self.carpeta(ident)
         props = _leer_propiedades(carpeta / "server.properties")
         return {"ok": True, "propiedades": props}
+
+    # ------------------------------------------------------------ respaldos del mundo
+    def _mundo_de(self, carpeta: Path) -> tuple[Path, str]:
+        props = _leer_propiedades(carpeta / "server.properties")
+        nombre = str(props.get("level-name") or "world").strip()
+        if (not nombre or nombre in (".", "..") or len(nombre) > 80
+                or any(c in nombre for c in "/\\") or not _sin_control(nombre)
+                or not re.fullmatch(r"[A-Za-z0-9._ -]+", nombre)):
+            raise FalloServidor("level-name invalido en server.properties")
+        return carpeta / nombre, nombre
+
+    def _carpeta_respaldos(self, ident: str) -> Path:
+        with self.cerrojo:
+            datos = self._cargar()
+            self._entrada(datos, ident)
+        return self.base / ident / "respaldos"
+
+    def listar_respaldos(self, ident: str) -> dict:
+        respaldos = self._carpeta_respaldos(ident)
+        return {"ok": True, "respaldos": respaldo.listar(respaldos, "mundo")}
+
+    def respaldar_mundo(self, ident: str, decir=None) -> dict:
+        """Zipea el mundo del servidor en `<servidor>/respaldos/mundo-*.zip`.
+
+        Si el servidor esta prendido, pausa el guardado con save-off y fuerza
+        save-all antes de copiar; despues reactiva save-on. Conserva los
+        ultimos MAX_RESPALDOS_MUNDO respaldos.
+        """
+        say = decir or (lambda *a, **k: None)
+        respaldos = self._carpeta_respaldos(ident)
+        carpeta = respaldos.parent
+        mundo, nombre_mundo = self._mundo_de(carpeta)
+        if not mundo.is_dir():
+            raise FalloServidor("el servidor todavia no genero la carpeta del mundo")
+        activo = self._vivo(ident)
+        if activo:
+            try:
+                self.enviar_comando(ident, "save-off")
+                self.enviar_comando(ident, "save-all")
+            except FalloServidor:
+                pass
+            say("respaldando", "esperando que el servidor guarde el mundo")
+            time.sleep(1.5)
+        respaldos.mkdir(parents=True, exist_ok=True)
+        marca = datetime.now().strftime("%Y%m%d-%H%M%S")
+        nombre = f"mundo-{marca}.zip"
+        contador = 2
+        while (respaldos / nombre).exists():
+            nombre = f"mundo-{marca}-{contador}.zip"
+            contador += 1
+        temporal = respaldos / (nombre + ".tmp")
+        say("respaldando", nombre_mundo)
+        archivos = 0
+        omitidos = 0
+        try:
+            with zipfile.ZipFile(temporal, "w", zipfile.ZIP_DEFLATED, compresslevel=6) as z:
+                for ruta in sorted(mundo.rglob("*")):
+                    if not ruta.is_file():
+                        continue
+                    if ruta.name == "session.lock":
+                        continue
+                    rel = ruta.relative_to(mundo).as_posix()
+                    try:
+                        z.write(ruta, f"{nombre_mundo}/{rel}")
+                        archivos += 1
+                    except OSError:
+                        omitidos += 1
+            temporal.replace(respaldos / nombre)
+        except OSError as fallo:
+            temporal.unlink(missing_ok=True)
+            raise FalloServidor(f"no se pudo escribir el respaldo: {fallo}") from fallo
+        except BaseException:
+            temporal.unlink(missing_ok=True)
+            raise
+        finally:
+            if activo:
+                try:
+                    self.enviar_comando(ident, "save-on")
+                except FalloServidor:
+                    pass
+        respaldo._podar(respaldos, "mundo", MAX_RESPALDOS_MUNDO, protegido=nombre)
+        if archivos == 0:
+            (respaldos / nombre).unlink(missing_ok=True)
+            raise FalloServidor("el mundo esta vacio o no se pudo leer ningun archivo")
+        return {"ok": True, "nombre": nombre, "archivos": archivos,
+                "omitidos": omitidos, "mundo": nombre_mundo,
+                "respaldos": respaldo.listar(respaldos, "mundo")}
+
+    def restaurar_mundo(self, ident: str, nombre: str) -> dict:
+        """Reemplaza el mundo actual por el contenido de un respaldo del servidor."""
+        respaldos = self._carpeta_respaldos(ident)
+        if self._vivo(ident):
+            raise FalloServidor("detene el servidor antes de restaurar un respaldo")
+        nombre = str(nombre or "")
+        if (not nombre or Path(nombre).name != nombre
+                or not respaldo._nombre_valido(nombre, "mundo")):
+            raise FalloServidor("nombre de respaldo invalido")
+        archivo = (respaldos / nombre).resolve()
+        if archivo.parent != respaldos.resolve() or not archivo.is_file():
+            raise FalloServidor("no existe ese respaldo")
+        carpeta = respaldos.parent
+        mundo, nombre_mundo = self._mundo_de(carpeta)
+        temporal = respaldos / f".restaurar-{os.getpid()}-{int(time.time())}"
+        viejo: Path | None = None
+        restaurados = 0
+        shutil.rmtree(temporal, ignore_errors=True)
+        temporal.mkdir(parents=True)
+        try:
+            try:
+                with zipfile.ZipFile(archivo) as z:
+                    for info in z.infolist():
+                        if info.is_dir():
+                            continue
+                        miembro = info.filename.replace("\\", "/")
+                        if miembro.startswith("/") or ".." in miembro.split("/") or Path(miembro).drive:
+                            raise FalloServidor("el respaldo tiene rutas inesperadas")
+                        if not miembro.startswith(nombre_mundo + "/"):
+                            raise FalloServidor("el respaldo no corresponde a este mundo")
+                        destino = (temporal / miembro).resolve()
+                        try:
+                            destino.relative_to(temporal.resolve())
+                        except ValueError as fallo:
+                            raise FalloServidor("el respaldo intenta salir de la carpeta") from fallo
+                        destino.parent.mkdir(parents=True, exist_ok=True)
+                        with z.open(info) as entrada, open(destino, "wb") as salida:
+                            shutil.copyfileobj(entrada, salida)
+                        restaurados += 1
+            except zipfile.BadZipFile as fallo:
+                raise FalloServidor("el respaldo esta danado") from fallo
+            if restaurados == 0:
+                raise FalloServidor("el respaldo no trae archivos del mundo")
+            nuevo = temporal / nombre_mundo
+            if not nuevo.is_dir():
+                raise FalloServidor("el respaldo no contiene la carpeta del mundo")
+            if mundo.exists():
+                viejo = carpeta / f".{nombre_mundo}-viejo-{os.getpid()}-{int(time.time())}"
+                mundo.replace(viejo)
+            try:
+                nuevo.replace(mundo)
+            except OSError:
+                if viejo is not None and viejo.exists() and not mundo.exists():
+                    viejo.replace(mundo)
+                    viejo = None
+                raise
+        finally:
+            shutil.rmtree(temporal, ignore_errors=True)
+        if viejo is not None:
+            shutil.rmtree(viejo, ignore_errors=True)
+        return {"ok": True, "nombre": nombre, "archivos": restaurados,
+                "mundo": nombre_mundo,
+                "respaldos": respaldo.listar(respaldos, "mundo")}

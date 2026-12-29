@@ -200,6 +200,7 @@
           <select id="local-cargador">
             <option value="vanilla">Vanilla</option>
             <option value="fabric">Fabric</option>
+            <option value="quilt">Quilt</option>
             <option value="forge">Forge</option>
             <option value="neoforge">NeoForge</option>
           </select>
@@ -308,6 +309,13 @@
       <div class="fila-acciones">
         <button type="button" class="mini" id="local-e-guardar">Guardar cambios</button>
         <button type="button" class="mini" id="local-e-propiedades">Ver server.properties</button>
+      </div>
+      <div class="campo">
+        <div class="fila-entre">
+          <span class="rotulo">Respaldos del mundo</span>
+          <button type="button" class="mini" id="local-respaldo-crear">Respaldar mundo</button>
+        </div>
+        <div class="lista-tarjetas" id="local-respaldos"></div>
       </div>
       <div class="fila-entre">
         <span class="rotulo">Consola</span>

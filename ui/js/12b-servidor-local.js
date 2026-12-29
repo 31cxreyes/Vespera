@@ -9,6 +9,7 @@ const SL = {
   reloj: null,
   props: {},
   propsAbiertas: false,
+  respaldos: [],
 };
 
 const SL_ESTADOS = {
@@ -202,7 +203,67 @@ function seleccionarLocal(ident) {
   if ($("local-propiedades-pista")) $("local-propiedades-pista").textContent = "";
   pintarPanelLocal(s, cambio);
   cargarLogLocal(true);
+  cargarRespaldosLocal();
   if (cambio) $("local-panel").scrollIntoView({ behavior: "smooth", block: "nearest" });
+}
+
+function pintarRespaldosLocal() {
+  const caja = $("local-respaldos");
+  if (!caja) return;
+  caja.innerHTML = "";
+  const lista = SL.respaldos || [];
+  if (!lista.length) {
+    const p = document.createElement("p");
+    p.className = "pista";
+    p.textContent = "Todavía no hay respaldos del mundo.";
+    caja.append(p);
+    return;
+  }
+  lista.forEach((r) => {
+    const t = document.createElement("div");
+    t.className = "tarjeta";
+    t.innerHTML = `
+      <div>
+        <div class="tarjeta-nombre">${esc(r.nombre)}</div>
+        <div class="tarjeta-meta">${esc(r.fecha || "")} · ${esc(r.mb || 0)} MB</div>
+      </div>
+      <div class="tarjeta-acciones"><button data-a="restaurar">Restaurar</button></div>`;
+    t.querySelector("button").addEventListener("click", () => restaurarRespaldoLocal(r));
+    caja.append(t);
+  });
+}
+
+async function cargarRespaldosLocal() {
+  if (!$("local-respaldos") || !SL.sel) return;
+  try {
+    const d = await pedir(`/api/servidores-locales/respaldos?id=${encodeURIComponent(SL.sel)}`);
+    SL.respaldos = d.respaldos || [];
+  } catch (e) { SL.respaldos = []; }
+  pintarRespaldosLocal();
+}
+
+async function crearRespaldoLocal() {
+  if (!SL.sel) return;
+  const boton = $("local-respaldo-crear");
+  if (boton) { boton.disabled = true; boton.textContent = "Respaldando…"; }
+  try {
+    const d = await enviar("/api/servidores-locales/respaldar", { id: SL.sel });
+    SL.respaldos = d.respaldos || [];
+    pintarRespaldosLocal();
+    slPista(`respaldo listo · ${d.nombre} (${d.archivos} archivos)`);
+  } catch (e) { slPista(String(e.message), true); }
+  finally { if (boton) { boton.disabled = false; boton.textContent = "Respaldar mundo"; } }
+}
+
+async function restaurarRespaldoLocal(r) {
+  if (!SL.sel || !r) return;
+  if (!confirm(`¿Restaurar ${r.nombre}? El mundo actual se reemplaza por el del respaldo.`)) return;
+  try {
+    const d = await enviar("/api/servidores-locales/restaurar", { id: SL.sel, nombre: r.nombre });
+    SL.respaldos = d.respaldos || SL.respaldos;
+    pintarRespaldosLocal();
+    slPista(`mundo restaurado desde ${r.nombre} (${d.archivos} archivos)`);
+  } catch (e) { slPista(String(e.message), true); }
 }
 
 function pintarPanelLocal(s, rellenarCampos) {
@@ -428,6 +489,7 @@ function conectarServidorLocal() {
   al("local-e-guardar", "click", guardarCambiosLocal);
   al("local-e-ram", "input", (e) => { $("local-e-ram-valor").textContent = `${(e.target.value / 1024).toFixed(1)} GB`; });
   al("local-e-propiedades", "click", verPropiedadesLocal);
+  al("local-respaldo-crear", "click", crearRespaldoLocal);
   al("local-log-refrescar", "click", () => cargarLogLocal(true));
   al("local-comando-form", "submit", enviarComandoLocal);
   al("local-copiar-dir", "click", async () => {

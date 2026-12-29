@@ -12,8 +12,10 @@ import time
 import unittest
 import urllib.error
 import urllib.request
+import zipfile
 from http.server import ThreadingHTTPServer
 from pathlib import Path
+from unittest import mock
 
 RAIZ = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(RAIZ))
@@ -354,6 +356,205 @@ class ProcesoSimulado(ServidorLocalBase):
         self.assertTrue(self.srv._puerto_libre(s["puerto"]))
 
 
+class RespaldosMundo(ServidorLocalBase):
+    def _servidor_con_mundo(self, nombre="Mundo"):
+        s = self._crear(nombre)
+        carpeta = self.srv.carpeta(s["id"])
+        mundo = carpeta / "world"
+        (mundo / "region").mkdir(parents=True)
+        (mundo / "level.dat").write_bytes(b"nivel-v1")
+        (mundo / "region" / "r.0.0.mca").write_bytes(b"region-v1")
+        (mundo / "session.lock").write_bytes(b"lock")
+        return s["id"], carpeta, mundo
+
+    def test_respaldar_listar_y_restaurar_mundo(self):
+        ident, carpeta, mundo = self._servidor_con_mundo()
+        r = self.srv.respaldar_mundo(ident)
+        self.assertTrue(r["ok"])
+        self.assertEqual(r["archivos"], 2)
+        self.assertEqual(r["mundo"], "world")
+        self.assertEqual(r["respaldos"][0]["nombre"], r["nombre"])
+        self.assertTrue(r["nombre"].startswith("mundo-"))
+        archivo = carpeta / "respaldos" / r["nombre"]
+        with zipfile.ZipFile(archivo) as z:
+            nombres = z.namelist()
+        self.assertIn("world/level.dat", nombres)
+        self.assertIn("world/region/r.0.0.mca", nombres)
+        self.assertNotIn("world/session.lock", nombres)
+        self.assertEqual(list((carpeta / "respaldos").glob("*.tmp")), [])
+
+        (mundo / "level.dat").write_bytes(b"nivel-roto")
+        (mundo / "region" / "r.0.0.mca").unlink()
+        (mundo / "basura.txt").write_text("x", encoding="utf-8")
+        vuelta = self.srv.restaurar_mundo(ident, r["nombre"])
+        self.assertTrue(vuelta["ok"])
+        self.assertEqual(vuelta["archivos"], 2)
+        self.assertEqual((mundo / "level.dat").read_bytes(), b"nivel-v1")
+        self.assertEqual((mundo / "region" / "r.0.0.mca").read_bytes(), b"region-v1")
+        self.assertFalse((mundo / "basura.txt").exists())
+        self.assertEqual(self.srv.listar_respaldos(ident)["respaldos"][0]["nombre"], r["nombre"])
+
+    def test_respaldar_omite_session_lock_y_poda(self):
+        ident, carpeta, _ = self._servidor_con_mundo()
+        for _ in range(servidor_local.MAX_RESPALDOS_MUNDO + 2):
+            self.srv.respaldar_mundo(ident)
+        lista = self.srv.listar_respaldos(ident)["respaldos"]
+        self.assertEqual(len(lista), servidor_local.MAX_RESPALDOS_MUNDO)
+
+    def test_respaldar_sin_mundo_falla(self):
+        s = self._crear("Vacio")
+        with self.assertRaises(servidor_local.FalloServidor):
+            self.srv.respaldar_mundo(s["id"])
+        with self.assertRaises(KeyError):
+            self.srv.listar_respaldos("no-existe")
+
+    def test_restaurar_rechaza_nombres_invalidos(self):
+        ident, carpeta, _ = self._servidor_con_mundo()
+        r = self.srv.respaldar_mundo(ident)
+        (carpeta / "respaldos" / "mundo-20200101-000000.zip").write_bytes(b"no zip")
+        for malo in ("", "../x.zip", "otro-20200101-000000.zip", "mundo-20200101-000000.TXT"):
+            with self.assertRaises(servidor_local.FalloServidor, msg=malo):
+                self.srv.restaurar_mundo(ident, malo)
+        with self.assertRaises(servidor_local.FalloServidor):
+            self.srv.restaurar_mundo(ident, "mundo-20200101-000000")
+        self.assertTrue(r["ok"])
+
+    def test_restaurar_rechaza_zip_danado_o_peligroso(self):
+        ident, carpeta, _ = self._servidor_con_mundo()
+        self.srv.respaldar_mundo(ident)
+        respaldos = carpeta / "respaldos"
+        malo = respaldos / "mundo-20200101-000001.zip"
+        malo.write_bytes(b"esto no es un zip")
+        with self.assertRaises(servidor_local.FalloServidor):
+            self.srv.restaurar_mundo(ident, malo.name)
+        travesia = respaldos / "mundo-20200101-000002.zip"
+        with zipfile.ZipFile(travesia, "w") as z:
+            z.writestr("world/../fuera.txt", "x")
+        with self.assertRaises(servidor_local.FalloServidor):
+            self.srv.restaurar_mundo(ident, travesia.name)
+        otro_mundo = respaldos / "mundo-20200101-000003.zip"
+        with zipfile.ZipFile(otro_mundo, "w") as z:
+            z.writestr("otro/level.dat", "x")
+        with self.assertRaises(servidor_local.FalloServidor):
+            self.srv.restaurar_mundo(ident, otro_mundo.name)
+        vacio = respaldos / "mundo-20200101-000004.zip"
+        with zipfile.ZipFile(vacio, "w") as z:
+            z.writestr("world/", "")
+        with self.assertRaises(servidor_local.FalloServidor):
+            self.srv.restaurar_mundo(ident, vacio.name)
+        self.assertTrue((carpeta / "world" / "level.dat").is_file())
+        self.assertEqual(list(respaldos.glob(".restaurar-*")), [])
+
+    def test_restaurar_con_servidor_corriendo_falla(self):
+        ident, carpeta, _ = self._servidor_con_mundo()
+        r = self.srv.respaldar_mundo(ident)
+
+        class Vivo:
+            def poll(self):
+                return None
+
+        self.srv._procesos[ident] = Vivo()
+        try:
+            with self.assertRaises(servidor_local.FalloServidor):
+                self.srv.restaurar_mundo(ident, r["nombre"])
+        finally:
+            self.srv._procesos.pop(ident, None)
+
+    def test_level_name_invalido_se_rechaza(self):
+        ident, carpeta, _ = self._servidor_con_mundo()
+        props = (carpeta / "server.properties").read_text(encoding="utf-8")
+        props = props.replace("level-name=world", "level-name=../afuera")
+        (carpeta / "server.properties").write_text(props, encoding="utf-8")
+        with self.assertRaises(servidor_local.FalloServidor):
+            self.srv.respaldar_mundo(ident)
+
+
+
+class QuiltServidor(ServidorLocalBase):
+    def test_crear_servidor_quilt(self):
+        s = self._crear("Quilt Cueva", cargador="quilt", cargador_version="0.24.0")
+        self.assertEqual(s["cargador"], "quilt")
+        self.assertEqual(s["cargador_version"], "0.24.0")
+        self.assertEqual(s["estado"], "sin-instalar")
+        with self.assertRaises(servidor_local.FalloServidor):
+            self._crear("Sin version", cargador="quilt")
+
+    def test_instalar_quilt_usa_instalador_oficial(self):
+        s = self._crear("Quilt Real", cargador="quilt", cargador_version="0.24.0")
+        ident = s["id"]
+        carpeta = self.srv.carpeta(ident)
+        java_falso = self.tmp / "java.exe"
+        java_falso.write_bytes(b"x")
+
+        class Detector:
+            def elegir(self, datos, mayor):
+                return {"ruta": str(java_falso)}
+
+            def instalar(self, datos, mayor):
+                raise AssertionError("no debe descargar java si ya hay")
+
+        self.srv._java_detector = lambda: Detector()
+        vistos = {}
+
+        def traer_falso(url, destino, *a, **k):
+            vistos["url"] = url
+            Path(destino).parent.mkdir(parents=True, exist_ok=True)
+            Path(destino).write_bytes(b"jar" * 400000)
+
+        class Resultado:
+            returncode = 0
+
+        def run_falso(orden, **k):
+            vistos["orden"] = orden
+            (carpeta / "quilt-server-launch.jar").write_bytes(b"launcher")
+            (carpeta / "server.jar").write_bytes(b"server")
+            return Resultado()
+
+        with mock.patch.object(servidor_local, "traer", side_effect=traer_falso), \
+                mock.patch.object(servidor_local.subprocess, "run", side_effect=run_falso), \
+                mock.patch.object(servidor_local.catalogo, "java_para", return_value=17):
+            r = self.srv._instalar(ident)
+        self.assertTrue(r["ok"])
+        orden = vistos["orden"]
+        self.assertIn("install", orden)
+        self.assertIn("server", orden)
+        self.assertIn("1.21.1", orden)
+        self.assertIn("0.24.0", orden)
+        self.assertTrue(any("--install-dir=" in a for a in orden))
+        self.assertIn("--download-server", orden)
+        info = json.loads((carpeta / "vespera-server.json").read_text(encoding="utf-8"))
+        self.assertEqual(info["tipo"], "quilt")
+        self.assertEqual(info["jar"], "quilt-server-launch.jar")
+        self.assertEqual(info["loader"], "0.24.0")
+
+    def test_instalar_quilt_falla_si_instalador_no_deja_lanzador(self):
+        s = self._crear("Quilt Malo", cargador="quilt", cargador_version="0.24.0")
+        ident = s["id"]
+        java_falso = self.tmp / "java.exe"
+        java_falso.write_bytes(b"x")
+
+        class Detector:
+            def elegir(self, datos, mayor):
+                return {"ruta": str(java_falso)}
+
+        self.srv._java_detector = lambda: Detector()
+
+        class Resultado:
+            returncode = 1
+
+        def traer_falso(url, destino, *a, **k):
+            Path(destino).parent.mkdir(parents=True, exist_ok=True)
+            Path(destino).write_bytes(b"jar" * 400000)
+
+        with mock.patch.object(servidor_local, "traer", side_effect=traer_falso), \
+                mock.patch.object(servidor_local.subprocess, "run", return_value=Resultado()), \
+                mock.patch.object(servidor_local.catalogo, "java_para", return_value=17):
+            with self.assertRaises(servidor_local.FalloServidor) as error:
+                self.srv._instalar(ident)
+        self.assertIn("Quilt no pudo instalarse", str(error.exception))
+        self.assertEqual(self.srv.obtener(ident)["estado"], "error")
+
+
 class ApiServidorLocal(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -419,6 +620,47 @@ class ApiServidorLocal(unittest.TestCase):
         borrado = self._json("/api/servidores-locales/borrar", {"id": ident})
         self.assertTrue(borrado["ok"])
         self.creados.remove(ident)
+
+    def test_respaldos_de_mundo_por_api(self):
+        puerto = puerto_libre()
+        d = self._json("/api/servidores-locales/crear", {
+            "nombre": "Api Mundo", "mc": "1.21.1", "cargador": "vanilla",
+            "ram": 2048, "puerto": puerto,
+        })
+        ident = d["servidor"]["id"]
+        self.creados.append(ident)
+        mundo = self.servidor.servidores_locales.carpeta(ident) / "world"
+        mundo.mkdir(parents=True)
+        (mundo / "level.dat").write_bytes(b"api-v1")
+
+        r = self._json("/api/servidores-locales/respaldar", {"id": ident})
+        self.assertTrue(r["ok"])
+        nombre = r["nombre"]
+        lista = self._json(f"/api/servidores-locales/respaldos?id={ident}")
+        self.assertEqual([x["nombre"] for x in lista["respaldos"]], [nombre])
+
+        (mundo / "level.dat").write_bytes(b"api-roto")
+        vuelta = self._json("/api/servidores-locales/restaurar", {"id": ident, "nombre": nombre})
+        self.assertTrue(vuelta["ok"])
+        self.assertEqual((mundo / "level.dat").read_bytes(), b"api-v1")
+
+        codigo, texto = self._error("/api/servidores-locales/restaurar",
+                                    {"id": ident, "nombre": "../afuera.zip"})
+        self.assertEqual(codigo, 400)
+        self.assertIn("invalido", texto)
+        self._json("/api/servidores-locales/borrar", {"id": ident})
+        self.creados.remove(ident)
+
+    def test_crear_con_quilt_por_api(self):
+        d = self._json("/api/servidores-locales/crear", {
+            "nombre": "Api Quilt", "mc": "1.21.1", "cargador": "quilt",
+            "cargador_version": "0.24.0", "ram": 2048, "puerto": puerto_libre(),
+        })
+        self.assertTrue(d["ok"])
+        ident = d["servidor"]["id"]
+        self.creados.append(ident)
+        self.assertEqual(d["servidor"]["cargador"], "quilt")
+        self.assertEqual(d["servidor"]["cargador_version"], "0.24.0")
 
     def test_crear_invalido_por_api_da_400(self):
         codigo, texto = self._error("/api/servidores-locales/crear", {"nombre": "", "mc": "1.21.1"})

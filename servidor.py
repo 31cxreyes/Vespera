@@ -592,6 +592,11 @@ class Manejador(BaseHTTPRequestHandler):
                 self._json(servidores_locales.propiedades(ident))
                 return
 
+            if ruta == "/api/servidores-locales/respaldos":
+                ident = (consulta.get("id") or [""])[0].strip()
+                self._json(servidores_locales.listar_respaldos(ident))
+                return
+
             if ruta == "/api/cargadores":
                 mc = (consulta.get("mc") or [""])[0].strip()
                 if not mc:
@@ -1253,6 +1258,13 @@ class Manejador(BaseHTTPRequestHandler):
             ident = str(cuerpo.get("id", ""))
             _abrir(servidores_locales.carpeta(ident))
             return {"ok": True}
+
+        if ruta == "/api/servidores-locales/respaldar":
+            return servidores_locales.respaldar_mundo(str(cuerpo.get("id", "")))
+
+        if ruta == "/api/servidores-locales/restaurar":
+            return servidores_locales.restaurar_mundo(
+                str(cuerpo.get("id", "")), str(cuerpo.get("nombre", "")))
 
         if ruta == "/api/ajustes":
             return {"ok": True, "ajustes": instancias.cambiar_ajustes(cuerpo)}

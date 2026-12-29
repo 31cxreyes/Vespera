@@ -21,6 +21,7 @@ ui/fuentes/*.otf
 
 # --- configuracion local del usuario ---
 /Vespera.exe
+/vespera-backend.exe
 perfiles.json
 config.local.json
 *.local.json

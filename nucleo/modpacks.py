@@ -21,6 +21,9 @@ from . import cargadores, catalogo, instancias as instmod, modrinth
 LIMITE_ZIP = 1024 * 1024 * 1024
 LIMITE_DESCOMPRIMIDO = 4 * 1024 * 1024 * 1024
 _SHA512_RE = re.compile(r"^[0-9a-fA-F]{128}$")
+_DEPENDENCIAS_MRPACK = frozenset({
+    "minecraft", "forge", "neoforge", "fabric-loader", "quilt-loader",
+})
 _RESERVADOS_WIN = frozenset({
     "con", "prn", "aux", "nul",
     "com1", "com2", "com3", "com4", "com5", "com6", "com7", "com8", "com9",
@@ -72,23 +75,43 @@ def _leer_json_zip(z: zipfile.ZipFile, nombre: str) -> dict | None:
 
 
 def _dependencias_mrpack(indice: dict) -> tuple[str, str, str]:
+    if indice.get("formatVersion") != 1:
+        raise FalloModpack("version de formato de mrpack no soportada (se espera 1)")
+    juego = str(indice.get("game") or "").strip().lower()
+    if juego != "minecraft":
+        raise FalloModpack("el mrpack no es de Minecraft")
     deps = indice.get("dependencies") or {}
     if not isinstance(deps, dict):
         raise FalloModpack("el mrpack no declara dependencias")
+    desconocidas = sorted(k for k in deps if str(k) not in _DEPENDENCIAS_MRPACK)
+    if desconocidas:
+        raise FalloModpack(f"el mrpack pide dependencias desconocidas: {', '.join(desconocidas)}")
     mc = str(deps.get("minecraft") or "").strip()
     if not mc:
         raise FalloModpack("el mrpack no dice la version de Minecraft")
-    pares = (
+    encontrados = []
+    for clave, cargador in (
         ("forge", "forge"),
         ("neoforge", "neoforge"),
         ("fabric-loader", "fabric"),
         ("quilt-loader", "quilt"),
-    )
-    for clave, cargador in pares:
+    ):
         valor = str(deps.get(clave) or "").strip()
         if valor:
-            return mc, cargador, valor
+            encontrados.append((cargador, valor))
+    if len(encontrados) > 1:
+        raise FalloModpack("el mrpack declara mas de un cargador")
+    if encontrados:
+        return mc, encontrados[0][0], encontrados[0][1]
     return mc, "vanilla", ""
+
+
+def _registrar_ruta(vistas: set[str], relativo: str) -> None:
+    """Rechaza dos entradas que solo cambian mayusculas/minusculas."""
+    clave = relativo.replace("\\", "/").casefold()
+    if clave in vistas:
+        raise FalloModpack(f"el pack repite una ruta: {relativo}")
+    vistas.add(clave)
 
 
 def _cargar_cf(manifiesto: dict) -> tuple[str, str, str, str]:
@@ -166,10 +189,14 @@ def inspeccionar(archivo: Path) -> dict:
         raise FalloModpack("el archivo no es un zip valido") from fallo
 
 
-def _extraer_overrides(z: zipfile.ZipFile, juego: Path, prefijos: tuple[str, ...]) -> int:
+def _extraer_overrides(z: zipfile.ZipFile, juego: Path, prefijos: tuple[str, ...],
+                       acumulado: list[int] | None = None) -> int:
+    """Copia una capa de overrides. Cada capa detecta duplicados por mayusculas;
+    una capa posterior (client-overrides) puede pisar a proposito a la anterior."""
     copiados = 0
-    total = 0
+    vistas: set[str] = set()
     juego = Path(juego)
+    total = acumulado if acumulado is not None else [0]
     for info in z.infolist():
         nombre = _seguro_miembro(info.filename)
         if info.is_dir():
@@ -183,8 +210,9 @@ def _extraer_overrides(z: zipfile.ZipFile, juego: Path, prefijos: tuple[str, ...
             continue
         if not relativo or relativo.endswith("/"):
             continue
-        total += max(0, info.file_size)
-        if total > LIMITE_DESCOMPRIMIDO:
+        _registrar_ruta(vistas, relativo)
+        total[0] += max(0, info.file_size)
+        if total[0] > LIMITE_DESCOMPRIMIDO:
             raise FalloModpack("el pack descomprimido es demasiado grande")
         destino = (juego / relativo).resolve()
         if juego.resolve() not in destino.parents and destino != juego.resolve():
@@ -200,15 +228,20 @@ def _bajar_archivos_mrpack(z_unused, indice: dict, juego: Path, decir) -> int:
     archivos = indice.get("files") or []
     bajados = 0
     juego = Path(juego)
+    vistas: set[str] = set()
     for item in archivos:
         if not isinstance(item, dict):
             continue
         env = item.get("env") or {}
-        if isinstance(env, dict) and env.get("client") == "unsupported":
+        if not isinstance(env, dict):
+            env = {}
+        if env.get("client") == "unsupported":
             continue
         ruta = _seguro_miembro(str(item.get("path") or ""))
         if not ruta:
             continue
+        _registrar_ruta(vistas, ruta)
+        opcional = env.get("client") == "optional"
         hashes = item.get("hashes") or {}
         if not isinstance(hashes, dict) or not hashes.get("sha512"):
             raise FalloModpack(f"{Path(ruta).name} no declara sha512; se rechaza")
@@ -224,6 +257,8 @@ def _bajar_archivos_mrpack(z_unused, indice: dict, juego: Path, decir) -> int:
         destino = (juego / ruta).resolve()
         if juego.resolve() not in destino.parents and destino != juego.resolve():
             raise FalloModpack("el pack intenta escribir fuera de la instancia")
+        if opcional:
+            destino = destino.with_name(destino.name + ".disabled")
         decir("descargando", Path(ruta).name)
         ultimo = None
         for url in permitidas:
@@ -302,7 +337,9 @@ def importar(datos: Path, archivo: Path, instancias: instmod.Instancias,
             indice = _leer_json_zip(z, "modrinth.index.json") or {}
             say("descargando", "archivos del pack")
             _bajar_archivos_mrpack(z, indice, juego, say)
-            _extraer_overrides(z, juego, ("overrides/", "client-overrides/"))
+            acumulado = [0]
+            _extraer_overrides(z, juego, ("overrides/",), acumulado)
+            _extraer_overrides(z, juego, ("client-overrides/",), acumulado)
         elif tipo == "curseforge":
             _extraer_overrides(z, juego, ("overrides/",))
             # jars sueltos en la raiz o en mods/

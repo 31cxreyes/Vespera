@@ -20,6 +20,7 @@ Estados: idea, lista, en curso, en revision, hecha, descartada.
 | V15 | P1 | Actualizar mods instalados: buscar updates, fijar version (pin) y volver atras (rollback) | Con 3 mods Modrinth, "Buscar actualizaciones" lista solo los que tienen version nueva; pin bloquea; rollback restaura el jar anterior | hecha |
 | V16 | P2 | Gestor de resource packs y shaders: listar, buscar en Modrinth, activar/desactivar y ordenar | Instalar con hash verificado en `resourcepacks/` o `shaderpacks/`, activar en `options.txt`/`iris.properties` y listar instalados con estado | lista |
 | V17 | P3 | Compartir servidor local: manifiesto + codigo de invitacion y sincronizacion de mods/configs del cliente por LAN | "Compartir" genera codigo/manifiesto; "Unirse" en otra PC crea instancia y descarga mods con SHA-512 | lista |
+| V19 | P1 | Endurecer import `.mrpack`: `formatVersion`/`game`, cargador unico, orden de capas, duplicados por mayusculas y opcionales `.disabled` | Pack con `client-overrides` pisa a `overrides`, duplicados se rechazan y opcional queda `.disabled` | hecha |
 
 ## Hechas en la ronda 2026-12-28
 
@@ -37,7 +38,7 @@ Estados: idea, lista, en curso, en revision, hecha, descartada.
 
 ## Informe de @cazador (2026-12-28)
 
-- **`.mrpack` (Prism/Modrinth App/spec, solo comportamiento)**: validar `formatVersion == 1` y `game == "minecraft"`; orden de overrides `overrides` antes que `client-overrides` (hoy un `client-overrides` primero puede ser pisado); opcionales como `.disabled`; duplicados por mayusculas (`sodium.jar` vs `SODIUM.jar`). -> V19 (endurecer import).
+- **`.mrpack` (Prism/Modrinth App/spec, solo comportamiento)**: validar `formatVersion == 1` y `game == "minecraft"`; orden de overrides `overrides` antes que `client-overrides`; opcionales como `.disabled`; duplicados por mayusculas (`sodium.jar` vs `SODIUM.jar`). -> **V19 hecha en la ronda 2026-12-28** (mas validacion de cargador unico y dependencias conocidas, omision de `client: unsupported`, limite de descompresion compartido).
 - **Modrinth API**: `POST /v2/version_files` (lookup por SHA-512) y `POST /v2/version_files/update` (update en lote) para V15; ignorar dependencias `optional`/`incompatible`; detectar "ya instalado" por nombre laxo.
 - **Crashes/logs (V9)**: Crash-Assistant (referencia, all rights reserved) y mcla (AGPL, solo patron) inspiran 14 reglas clean-room: OOM heap, mods duplicados, conflicto Mixin `@Redirect`, Java 17 vs clase Java 21, jar corrupto, hs_err con driver, dependencia faltante, log sano sin falsos positivos. -> V9.
 - **Host/Origin**: confirmadas las brechas ya corregidas en `fcabdef`/`7b23cc6` (Origin de otro puerto local y split IPv6 con token); revisar `[::1]` en modo token con la nueva `_origen_valido`.
@@ -62,7 +63,7 @@ Fuentes verificadas: Modrinth App (changelogs 0.12.0, 0.17.1, 0.20.0, 0.23.0; no
 ## Siguiente ronda sugerida
 
 1. V9 (analizador de crashes) - alto impacto para jugadores nuevos; ideas de @cazador listas.
-2. V19 (endurecer import `.mrpack`: formatVersion/game, orden de overrides, duplicados por mayusculas, opcionales `.disabled`).
-3. V14 (catalogo de modpacks en la UI) - el 70% de las piezas ya existe.
+2. V14 (catalogo de modpacks en la UI) - el 70% de las piezas ya existe.
+3. V20 (opcional): `POST /v2/version_files/update` en lote para buscar actualizaciones de mods.
 4. V18 (P3): token de telIfono rotable por dispositivo + aviso de red de confianza / HTTPS autofirmado.
 5. Verificar `gh`, documentar `ruff`, actualizar `ARSENAL.md`; relanzar agentes si se cortan.

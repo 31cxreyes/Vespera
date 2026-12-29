@@ -8,6 +8,15 @@ de GitHub y muestra estas mismas notas con `Ver cambios`.
 
 ### Agregado
 
+- **Importacion `.mrpack` endurecida (V19)**: se exige `formatVersion: 1`,
+  `game: "minecraft"`, una sola dependencia de cargador entre las conocidas
+  (`forge`, `neoforge`, `fabric-loader`, `quilt-loader`) y version de
+  Minecraft. Las capas se aplican en orden fijo `overrides/` y luego
+  `client-overrides/` (el cliente pisa al base), se rechazan rutas repetidas
+  que solo cambian mayusculas dentro de cada capa y en `files`, los archivos
+  con `env.client: "optional"` se guardan como `.disabled` y los
+  `env.client: "unsupported"` se omiten. El limite de descompresion se
+  comparte entre capas.
 - **Actualizaciones, pin y rollback de mods (V15)**: `mods.buscar_actualizaciones()`
   consulta Modrinth por cada mod instalado desde ahí y respeta los fijados;
   `mods.actualizar()` baja la última versión compatible (o una `version_id`),

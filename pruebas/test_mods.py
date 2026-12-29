@@ -657,6 +657,100 @@ class MrpackSeguro(unittest.TestCase):
         juego = self.lib.juego(resultado["instancia"]["id"])
         self.assertEqual((juego / "mods" / "fabric-api.jar").read_bytes(), b"jar")
 
+    def _pack_crudo(self, indice: dict, extras: dict[str, bytes] | None = None) -> Path:
+        ruta = self.raiz / "crudo.mrpack"
+        with zipfile.ZipFile(ruta, "w") as z:
+            z.writestr("modrinth.index.json", json.dumps(indice))
+            for nombre, datos in (extras or {}).items():
+                z.writestr(nombre, datos)
+        return ruta
+
+    def _base(self) -> dict:
+        return {
+            "formatVersion": 1, "game": "minecraft", "name": "Pack",
+            "dependencies": {"minecraft": "1.20.1", "fabric-loader": "0.16.0"},
+            "files": [],
+        }
+
+    def test_rechaza_format_version_desconocida(self):
+        indice = self._base()
+        indice["formatVersion"] = 2
+        with self.assertRaises(modpacks.FalloModpack):
+            modpacks.inspeccionar(self._pack_crudo(indice))
+
+    def test_rechaza_juego_que_no_es_minecraft(self):
+        indice = self._base()
+        indice["game"] = "terraria"
+        with self.assertRaises(modpacks.FalloModpack):
+            modpacks.inspeccionar(self._pack_crudo(indice))
+
+    def test_rechaza_dependencia_desconocida(self):
+        indice = self._base()
+        indice["dependencies"]["liteloader"] = "1.0"
+        with self.assertRaises(modpacks.FalloModpack):
+            modpacks.inspeccionar(self._pack_crudo(indice))
+
+    def test_rechaza_dos_cargadores(self):
+        indice = self._base()
+        indice["dependencies"]["quilt-loader"] = "0.26.0"
+        with self.assertRaises(modpacks.FalloModpack):
+            modpacks.inspeccionar(self._pack_crudo(indice))
+
+    def test_client_overrides_pisa_overrides(self):
+        ruta = self._pack_crudo(self._base(), {
+            "overrides/config/opciones.txt": b"base",
+            "client-overrides/config/opciones.txt": b"cliente",
+            "overrides/mods/a.jar": b"jar",
+        })
+        with mock.patch.object(modpacks.catalogo, "existe", return_value=True):
+            resultado = modpacks.importar(self.datos, ruta, self.lib)
+        juego = self.lib.juego(resultado["instancia"]["id"])
+        self.assertEqual((juego / "config" / "opciones.txt").read_bytes(), b"cliente")
+        self.assertTrue((juego / "mods" / "a.jar").is_file())
+
+    def test_rechaza_duplicados_por_mayusculas(self):
+        ruta = self._pack_crudo(self._base(), {
+            "overrides/mods/Sodium.jar": b"a",
+            "overrides/mods/sodium.jar": b"b",
+        })
+        with mock.patch.object(modpacks.catalogo, "existe", return_value=True):
+            with self.assertRaises(modpacks.FalloModpack):
+                modpacks.importar(self.datos, ruta, self.lib)
+
+    def test_rechaza_duplicados_en_files(self):
+        def falso_descargar(url, destino, esperado):
+            Path(destino).parent.mkdir(parents=True, exist_ok=True)
+            Path(destino).write_bytes(b"jar")
+
+        with mock.patch.object(modpacks.modrinth, "descargar", side_effect=falso_descargar):
+            with self.assertRaises(modpacks.FalloModpack):
+                self._importar([
+                    {"path": "mods/X.jar", "hashes": {"sha512": self.SHA},
+                     "downloads": ["https://cdn.modrinth.com/data/x.jar"]},
+                    {"path": "mods/x.jar", "hashes": {"sha512": self.SHA},
+                     "downloads": ["https://cdn.modrinth.com/data/x.jar"]},
+                ])
+
+    def test_opcional_se_instala_desactivado(self):
+        def falso_descargar(url, destino, esperado):
+            Path(destino).parent.mkdir(parents=True, exist_ok=True)
+            Path(destino).write_bytes(b"jar")
+
+        with mock.patch.object(modpacks.modrinth, "descargar", side_effect=falso_descargar):
+            resultado = self._importar([{
+                "path": "mods/opcional.jar", "hashes": {"sha512": self.SHA},
+                "downloads": ["https://cdn.modrinth.com/data/opcional.jar"],
+                "env": {"client": "optional", "server": "optional"},
+            }, {
+                "path": "mods/servidor.jar", "hashes": {"sha512": self.SHA},
+                "downloads": ["https://cdn.modrinth.com/data/servidor.jar"],
+                "env": {"client": "unsupported", "server": "required"},
+            }])
+        juego = self.lib.juego(resultado["instancia"]["id"])
+        self.assertTrue((juego / "mods" / "opcional.jar.disabled").is_file())
+        self.assertFalse((juego / "mods" / "opcional.jar").exists())
+        self.assertFalse((juego / "mods" / "servidor.jar").exists())
+
     def test_rutas_ads_y_reservadas_se_rechazan(self):
         for malo in ("overrides/config/a.txt:ads", "overrides/CON", "overrides/aux.jar",
                      "overrides/config/trailing.", "overrides/config/trailing ",

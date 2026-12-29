@@ -79,6 +79,21 @@ class TokenYOrigen(unittest.TestCase):
         self.assertEqual(remoto.direccion_telefono("127.0.0.1", 8765, "tok"), "")
         self.assertEqual(remoto.direccion_telefono("0.0.0.0", 8765, None), "")
 
+    def test_host_permitido_solo_este_equipo(self):
+        for host in ("127.0.0.1", "127.0.0.1:8765", "localhost:8765", "[::1]:8765",
+                     "LOCALHOST", "localhost."):
+            self.assertTrue(remoto.host_permitido(host), host)
+        for host in ("evil.example", "evil.example:8765", "192.168.0.128:8765",
+                     "127.0.0.1#evil.example", "localhost:99999", "localhost:abc",
+                     "localhost/evil", "localhost\\evil", "", "   ", "127.0.0.1:1:2",
+                     "[::1]evil", "[::1"):
+            self.assertFalse(remoto.host_permitido(host), host)
+        with mock.patch.object(remoto, "ip_local", return_value="192.168.0.128"):
+            self.assertTrue(remoto.host_permitido("192.168.0.128:8765", con_token=True))
+            self.assertFalse(remoto.host_permitido("192.168.0.128:8765", con_token=False))
+            self.assertFalse(remoto.host_permitido("192.168.0.99:8765", con_token=True))
+            self.assertFalse(remoto.host_permitido("evil.example", con_token=True))
+
     def test_prioriza_red_local_sobre_vpn(self):
         self.assertEqual(
             remoto._elegir_ip(["10.2.0.2", "192.168.0.128", "127.0.0.1"]),
@@ -160,6 +175,69 @@ class PuertaBackend(unittest.TestCase):
         estado, cabeceras, _ = self.abrir("/?token=otra")
         self.assertEqual(estado, 401)
         self.assertNotIn("Set-Cookie", cabeceras)
+
+    def _crudo(self, metodo, ruta, host, cuerpo=b"", cabeceras=None):
+        import http.client
+
+        con = http.client.HTTPConnection("127.0.0.1", self.http.server_address[1], timeout=5)
+        try:
+            cabeceras = dict(cabeceras or {})
+            cabeceras["Host"] = host
+            con.request(metodo, ruta, body=cuerpo, headers=cabeceras)
+            resp = con.getresponse()
+            return resp.status, resp.read()
+        finally:
+            con.close()
+
+    def test_host_ajeno_bloquea_get_y_post(self):
+        estado, cuerpo = self._crudo("GET", "/api/inicio", "evil.example")
+        self.assertEqual(estado, 403)
+        self.assertIn(b"host no permitido", cuerpo)
+        estado, cuerpo = self._crudo(
+            "POST", "/api/no-existe", "evil.example:8765",
+            cuerpo=json.dumps({}).encode("utf-8"),
+            cabeceras={"Content-Type": "application/json", "X-Vespera-Token": "clave-de-prueba"},
+        )
+        self.assertEqual(estado, 403)
+        self.assertIn(b"host no permitido", cuerpo)
+        estado, cuerpo = self._crudo("GET", "/?token=clave-de-prueba", "evil.example")
+        self.assertEqual(estado, 403)
+        estado, _ = self._crudo("GET", "/api/inicio", "localhost:%d" % self.http.server_address[1],
+                                cabeceras={"X-Vespera-Token": "clave-de-prueba"})
+        self.assertEqual(estado, 200)
+
+
+class PuertaSinToken(unittest.TestCase):
+    """En loopback sin clave el Host ajeno tambien se rechaza."""
+
+    def test_dns_rebinding_sin_token(self):
+        import http.client
+        import servidor
+
+        anterior = servidor.TOKEN
+        servidor.TOKEN = None
+        srv = ThreadingHTTPServer(("127.0.0.1", 0), servidor.Manejador)
+        srv.daemon_threads = True
+        hilo = threading.Thread(target=srv.serve_forever, daemon=True)
+        hilo.start()
+        try:
+            con = http.client.HTTPConnection("127.0.0.1", srv.server_address[1], timeout=5)
+            try:
+                con.request("GET", "/api/inicio", headers={"Host": "ataque.example"})
+                resp = con.getresponse()
+                cuerpo = resp.read()
+                self.assertEqual(resp.status, 403)
+                self.assertIn(b"host no permitido", cuerpo)
+            finally:
+                con.close()
+            peticion = urllib.request.Request(
+                f"http://127.0.0.1:{srv.server_address[1]}/api/inicio")
+            with urllib.request.urlopen(peticion, timeout=5) as resp:
+                self.assertEqual(resp.status, 200)
+        finally:
+            srv.shutdown()
+            srv.server_close()
+            servidor.TOKEN = anterior
 
 
 if __name__ == "__main__":

@@ -83,6 +83,10 @@ servidor.py --host 0.0.0.0 --puerto 8765
   launcher de PC sigue igual.
 - En red local (`--host 0.0.0.0`) la clave es obligatoria; el enlace con
   `?token=` deja la cookie y limpia la URL.
+- Toda petición exige `Host` de este equipo: `remoto.host_permitido()` acepta
+  loopback (`127.*`, `localhost`, `::1`) y, solo con token en modo red, la IP
+  local o el nombre de la PC; cualquier otro `Host` recibe 403 en GET y POST
+  (bloqueo de DNS rebinding).
 - `ui/estilo.css` incluye un bloque `@media (max-width: 760px)`: rail como
   chips horizontales, una columna, sin hover y campos de 16 px.
 - El APK debug permite HTTP en claro (`usesCleartextTraffic=true`); el proyecto

@@ -4,11 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Vespera — launcher de Minecraft: Java Edition</title>
-<meta name="description" content="Vespera es un launcher de escritorio para Minecraft: Java Edition: cualquier versión, instancias separadas, mods, shaders, mundos y música. Descarga el instalador para Windows x64.">
+<meta name="description" content="Vespera es un launcher de escritorio para Minecraft: Java Edition: cualquier versión, instancias separadas, mods, shaders, mundos, respaldos con restaurar, presets JVM y tu propio servidor local. Instalador para Windows x64.">
 <meta name="theme-color" content="#120e18">
 <meta property="og:title" content="Vespera — launcher de Minecraft: Java Edition">
-<meta property="og:description" content="Cualquier versión, cada instancia en su rincón. Instalador para Windows x64.">
+<meta property="og:description" content="Cualquier versión, cada instancia en su rincón y tu propio servidor local. Instalador para Windows x64.">
 <meta property="og:type" content="website">
+<meta property="og:image" content="ventana.png">
 <link rel="icon" type="image/png" href="favicon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -29,8 +30,10 @@
   </a>
   <nav class="navegacion" aria-label="Principal">
     <a href="#capacidades">Qué trae</a>
+    <a href="#capturas">Capturas</a>
+    <a href="#comparativa">Comparativa</a>
+    <a href="#preguntas">Preguntas</a>
     <a href="#descargar">Descargar</a>
-    <a href="#cambios">Cambios</a>
     <a href="https://github.com/31cxreyes/Vespera" rel="noopener">GitHub</a>
   </nav>
 </header>
@@ -40,7 +43,7 @@
     <div class="hero-texto">
       <p class="ceja">Launcher de Minecraft: Java Edition</p>
       <h1>Vespera</h1>
-      <p class="bajada">Cualquier versión publicada, cada instancia en su rincón y todo lo demás resuelto antes de tocar Jugar. Sin pelear con carpetas, Java ni versiones sueltas.</p>
+      <p class="bajada">Cualquier versión publicada, cada instancia en su rincón y todo lo demás resuelto antes de tocar Jugar. Sin pelear con carpetas, Java ni versiones sueltas. Y ahora también tu propio servidor local, desde la misma ventana.</p>
       <div class="hero-acciones">
         <a class="boton-principal" data-descargar href="https://github.com/31cxreyes/Vespera/releases/latest">
           <span>Descargar para Windows</span>
@@ -92,18 +95,129 @@
       <li>
         <span class="indice" aria-hidden="true">04</span>
         <div class="capacidad">
-          <h3>Mundos, servidores y música</h3>
-          <p>Lee los mundos reales de cada instancia, abre su carpeta, respalda en zip y entra directo. Mide el latido de tus servidores y lleva tu música, cola y listas en un reproductor sin anuncios.</p>
+          <h3>Tu propio servidor local</h3>
+          <p>Crea y administra servidores Vanilla, Fabric, Forge o NeoForge desde la vista <em>Tu servidor</em>: RAM, puerto, dificultad, máximo de jugadores, online-mode, argumentos JVM, consola en vivo, comandos de consola, reinicio y vista de <code>server.properties</code>. Cada servidor vive en su propia carpeta y el borrado va a la papelera.</p>
         </div>
       </li>
       <li>
         <span class="indice" aria-hidden="true">05</span>
         <div class="capacidad">
-          <h3>Asistente y actualizador</h3>
-          <p>La primera vez te guía paso a paso en modo básico o experto. Después, Ajustes consulta el último release de GitHub, muestra los cambios y verifica el SHA-256 del instalador antes de bajarlo.</p>
+          <h3>Respaldos con historial y presets JVM</h3>
+          <p>Antes de reinstalar un cargador se guarda un respaldo liviano, y Ajustes lista los últimos tres de la instancia activa con botón <strong>Restaurar</strong> (antes de restaurar se salva el estado actual). Los presets de argumentos JVM son un clic: G1GC equilibrado, ZGC en Java 21 o más, o SerialGC ligero.</p>
+        </div>
+      </li>
+      <li>
+        <span class="indice" aria-hidden="true">06</span>
+        <div class="capacidad">
+          <h3>Mundos, servidores, música y actualizador</h3>
+          <p>Lee los mundos reales de cada instancia, abre su carpeta, respalda en zip y entra directo. Mide el latido de tus servidores, lleva tu música con cola y listas sin anuncios, y el actualizador consulta el último release de GitHub y verifica su SHA-256.</p>
         </div>
       </li>
     </ol>
+  </section>
+
+  <section class="seccion" id="capturas" aria-labelledby="titulo-capturas">
+    <header class="seccion-cabeza">
+      <p class="ceja">Capturas</p>
+      <h2 id="titulo-capturas">Así se ve por dentro.</h2>
+      <p class="seccion-bajada">Capturas reales de la interfaz de escritorio.</p>
+    </header>
+    <div class="galeria">
+      <figure class="galeria-principal">
+        <div class="galeria-marco">
+          <img src="servidor-local.png" width="1320" height="820" loading="lazy" alt="Vista Tu servidor de Vespera: servidor Fabric 1.21.1 corriendo, controles de iniciar, reiniciar, detener, reinstalar y borrar; sliders de RAM, puerto, jugadores, dificultad, online-mode, argumentos JVM y consola en vivo.">
+        </div>
+        <figcaption><strong>Tu servidor.</strong> Un Fabric 1.21.1 corriendo con 4 GB, puerto 25565 y consola en vivo. Los botones cambian según el estado del proceso.</figcaption>
+      </figure>
+      <figure class="galeria-secundaria">
+        <div class="galeria-marco">
+          <img src="respaldos.png" width="1320" height="820" loading="lazy" alt="Ajustes de Vespera: argumentos JVM con preset ZGC, shaders apagados y lista Respaldos de esta instancia con dos respaldos y botón Restaurar.">
+        </div>
+        <figcaption><strong>Ajustes.</strong> Presets JVM y el historial de respaldos livianos con fecha, tamaño y Restaurar.</figcaption>
+      </figure>
+      <figure class="galeria-secundaria">
+        <div class="galeria-marco">
+          <img src="instancias.png" width="1320" height="820" loading="lazy" alt="Vista Instancias de Vespera: tres instancias (Vespera 26.3 Vanilla, Aventura con amigos 1.21.1 Fabric, Creativo 1.20.1 Forge) con filtro e importar pack.">
+        </div>
+        <figcaption><strong>Instancias.</strong> Versión, cargador y RAM a la vista; importar un pack o crear una nueva toma un botón.</figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <section class="seccion" id="comparativa" aria-labelledby="titulo-comparativa">
+    <header class="seccion-cabeza">
+      <p class="ceja">Comparativa honesta</p>
+      <h2 id="titulo-comparativa">Lo que hace bien y lo que todavía le falta.</h2>
+      <p class="seccion-bajada">Vespera está en desarrollo activo. Esta tabla dice la verdad, también cuando no nos deja bien: lo que aún no tiene, lo resolvemos diciendo con qué alternativa hacerlo hoy.</p>
+    </header>
+    <div class="tabla-envoltura">
+      <table class="tabla-comparativa">
+        <thead>
+          <tr>
+            <th scope="col">Función</th>
+            <th scope="col">Vespera</th>
+            <th scope="col">Quién lo hace mejor hoy</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <th scope="row">Cualquier versión de Mojang y snapshots</th>
+            <td><span class="marca-si">Sí</span></td>
+            <td>—</td>
+          </tr>
+          <tr>
+            <th scope="row">Instancias separadas con su RAM, Java y carpeta</th>
+            <td><span class="marca-si">Sí</span></td>
+            <td>—</td>
+          </tr>
+          <tr>
+            <th scope="row">Vanilla, Forge, NeoForge, Fabric y Quilt</th>
+            <td><span class="marca-si">Sí</span></td>
+            <td>—</td>
+          </tr>
+          <tr>
+            <th scope="row">Mods desde Modrinth e importar <code>.mrpack</code></th>
+            <td><span class="marca-si">Sí</span></td>
+            <td>Catálogos más amplios y CurseForge integrado: Prism Launcher, Modrinth App y CurseForge App. Vespera todavía no descarga del catálogo de CurseForge.</td>
+          </tr>
+          <tr>
+            <th scope="row">Crear y administrar tu servidor local (Vanilla, Fabric, Forge, NeoForge)</th>
+            <td><span class="marca-si">Sí</span></td>
+            <td>— El launcher oficial, Prism y Modrinth App no traen gestor de servidores locales. Quilt aún no está soportado como servidor en Vespera.</td>
+          </tr>
+          <tr>
+            <th scope="row">Presets JVM, RAM recomendada y respaldos con botón Restaurar</th>
+            <td><span class="marca-si">Sí</span></td>
+            <td>Varios launchers permiten copias completas de instancias; el historial liviano con Restaurar directo en Ajustes es propio de Vespera.</td>
+          </tr>
+          <tr>
+            <th scope="row">Inicio de sesión con cuenta de Microsoft (cuentas premium)</th>
+            <td><span class="marca-no">No (en trámite)</span></td>
+            <td>Launcher oficial, Prism Launcher y Modrinth App. Vespera espera la aprobación de su Application ID; hoy arranca en modo offline con tu nombre de jugador.</td>
+          </tr>
+          <tr>
+            <th scope="row">Catálogo de CurseForge</th>
+            <td><span class="marca-no">No</span></td>
+            <td>CurseForge App y Prism Launcher.</td>
+          </tr>
+          <tr>
+            <th scope="row">Linux, macOS o Android</th>
+            <td><span class="marca-no">No</span></td>
+            <td>Prism Launcher y Modrinth App (Windows, Linux y macOS); Fold Craft Launcher y Zalith Launcher (Android). Vespera es solo Windows 10/11 x64 por ahora.</td>
+          </tr>
+          <tr>
+            <th scope="row">Temas y personalización de la interfaz</th>
+            <td><span class="marca-no">No</span></td>
+            <td>Prism Launcher. Vespera trae una interfaz oscura propia con modo básico y experto.</td>
+          </tr>
+          <tr>
+            <th scope="row">Instalador firmado (sin aviso de SmartScreen)</th>
+            <td><span class="marca-no">No</span></td>
+            <td>El launcher oficial y la mayoría de launchers establecidos. El instalador de Vespera todavía no tiene certificado de firma de código.</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
   </section>
 
   <section class="descarga" id="descargar" aria-labelledby="titulo-descargar">
@@ -118,6 +232,14 @@
         </a>
         <a class="enlace-sec" href="https://github.com/31cxreyes/Vespera/releases" rel="noopener">Todos los releases</a>
       </div>
+      <ul class="requisitos" aria-label="Requisitos">
+        <li><strong>Sistema:</strong> Windows 10 u 11 de 64 bits.</li>
+        <li><strong>Memoria:</strong> 4 GB de RAM para Vanilla; 8 GB o más si vas a usar mods o un servidor local.</li>
+        <li><strong>Disco:</strong> 2 GB libres para el launcher y las primeras versiones; cada instancia suma según su versión y mods.</li>
+        <li><strong>Java y Python:</strong> no hace falta instalarlos. Vespera detecta el Java del equipo y, si falta el que pide una versión, descarga un Temurin JRE de Adoptium.</li>
+        <li><strong>Internet:</strong> solo para la primera descarga, mods y actualizaciones; después podés jugar sin conexión.</li>
+      </ul>
+      <p class="aviso-smartscreen"><strong>Aviso de SmartScreen:</strong> el instalador todavía no está firmado con un certificado de código, así que Windows puede mostrar «Windows protegió tu PC». Comprobá el SHA-256 de la ficha contra el del release y, si coincide, elegí «Más información» → «Ejecutar de todas formas».</p>
     </div>
     <div class="descarga-ficha" aria-label="Datos del instalador">
       <div class="ficha-fila"><span>Versión</span><strong data-version>0.2.0</strong></div>
@@ -130,6 +252,55 @@
         </div>
         <code id="sha-instalador">se publica en cada release de GitHub</code>
       </div>
+    </div>
+  </section>
+
+  <section class="seccion preguntas" id="preguntas" aria-labelledby="titulo-preguntas">
+    <header class="seccion-cabeza">
+      <p class="ceja">Preguntas frecuentes</p>
+      <h2 id="titulo-preguntas">Lo que conviene saber antes de instalar.</h2>
+    </header>
+    <div class="preguntas-lista">
+      <details open>
+        <summary>¿Vespera es gratis?</summary>
+        <p>Sí. Es código abierto bajo licencia MIT, sin anuncios, sin suscripción y sin cuentas de Vespera. El código está en <a href="https://github.com/31cxreyes/Vespera" rel="noopener">GitHub</a>.</p>
+      </details>
+      <details>
+        <summary>¿Necesito una cuenta de Microsoft o una cuenta premium?</summary>
+        <p>Hoy no para jugar en modo offline: escribís tu nombre de jugador y listo. El inicio de sesión con cuenta Microsoft está pendiente de la aprobación del Application ID ante Microsoft y Mojang; cuando se apruebe, se integrará en el launcher. Para entrar a servidores premium o con tu cuenta oficial, por ahora usá el launcher oficial, Prism Launcher o Modrinth App.</p>
+      </details>
+      <details>
+        <summary>¿Tengo que instalar Java o Python?</summary>
+        <p>No. El instalador incluye todo lo que Vespera necesita para funcionar. El launcher revisa los Java del equipo, elige el que pide cada versión de Minecraft y, si no lo encuentra, descarga un Temurin JRE de Adoptium dentro de su carpeta de datos.</p>
+      </details>
+      <details>
+        <summary>¿Funciona en Linux, macOS o Android?</summary>
+        <p>Todavía no: esta versión es solo para Windows 10/11 de 64 bits. Para Linux o macOS están Prism Launcher y Modrinth App; para Android, Fold Craft Launcher o Zalith Launcher.</p>
+      </details>
+      <details>
+        <summary>¿Por qué Windows muestra un aviso de SmartScreen?</summary>
+        <p>Porque el instalador aún no está firmado con un certificado de firma de código. Windows desconfía de los programas nuevos sin firma. Verificá que el SHA-256 del archivo coincida con el publicado en el release y en esta página, y recién entonces elegí «Más información» → «Ejecutar de todas formas».</p>
+      </details>
+      <details>
+        <summary>¿De dónde salen las descargas?</summary>
+        <p>Directo de las fuentes oficiales: Mojang (versiones, librerías y assets), Adoptium (Java), Modrinth (mods y modpacks), Fabric, Forge y NeoForge (cargadores) y GitHub (actualizaciones del launcher). Vespera no tiene servidores propios por donde pasen tus descargas.</p>
+      </details>
+      <details>
+        <summary>¿Dónde se guardan mis instancias, mundos y respaldos?</summary>
+        <p>En <code>%APPDATA%\Vespera</code> (se puede cambiar con la variable <code>VESPERA_DATOS</code>). Los respaldos livianos de instancia se guardan en la carpeta <code>respaldos/instancias</code> y los últimos tres se listan en Ajustes con su botón Restaurar. Los servidores locales se guardan en <code>servidores-locales</code>, uno por carpeta, y se borran a la papelera.</p>
+      </details>
+      <details>
+        <summary>¿Qué puedo hacer con un servidor local?</summary>
+        <p>Crear un servidor Vanilla (descarga el <code>server.jar</code> oficial), Fabric (con su lanzador oficial) o Forge/NeoForge (con <code>--installServer</code>), ajustar RAM, puerto, jugadores, dificultad, online-mode y argumentos JVM, iniciarlo, ver la consola en vivo, mandar comandos, reiniciarlo, reinstalarlo, ver su <code>server.properties</code> y borrarlo a la papelera. Acepta el EULA por vos al crearlo y trae online-mode desactivado por defecto para probar en tu red local. Quilt todavía no está soportado como servidor local.</p>
+      </details>
+      <details>
+        <summary>¿Vespera recopila datos o tiene telemetría?</summary>
+        <p>No. No hay analíticas, ni rastreo, ni cuentas de Vespera. El launcher solo hace las peticiones necesarias a Mojang, Adoptium, Modrinth y GitHub para descargar versiones, mods y actualizaciones.</p>
+      </details>
+      <details>
+        <summary>¿Vespera es un producto oficial de Minecraft?</summary>
+        <p>No. Vespera no está aprobado ni asociado con Mojang ni con Microsoft. Minecraft es una marca de Mojang Synergies AB.</p>
+      </details>
     </div>
   </section>
 
@@ -158,6 +329,8 @@
     <p>Launcher de escritorio para Minecraft: Java Edition. Código abierto bajo licencia MIT.</p>
   </div>
   <nav class="pie-enlaces" aria-label="Enlaces del proyecto">
+    <a href="#comparativa">Comparativa</a>
+    <a href="#preguntas">Preguntas</a>
     <a href="https://github.com/31cxreyes/Vespera" rel="noopener">Repositorio</a>
     <a href="https://github.com/31cxreyes/Vespera/releases" rel="noopener">Releases</a>
     <a href="https://github.com/31cxreyes/Vespera/blob/main/CHANGELOG.md" rel="noopener">Changelog</a>

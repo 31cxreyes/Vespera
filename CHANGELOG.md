@@ -41,6 +41,23 @@ de GitHub y muestra estas mismas notas con `Ver cambios`.
 - Pruebas `pruebas/test_servidor_local.py` (CRUD, validaciones, proceso
   simulado, consola y API) y `pruebas/test_respaldo_jvm.py` (restaurar y
   presets), además de los estados visuales `local` y `ajustes-respaldos`.
+- **Sitio web completo**: tres capturas nuevas (`servidor-local.png`,
+  `respaldos.png` e `instancias.png`), galería con la vista *Tu servidor*,
+  comparativa honesta contra Prism Launcher, Modrinth App, CurseForge App y el
+  launcher oficial (incluye lo que Vespera todavía no tiene), requisitos,
+  aviso de SmartScreen y diez preguntas frecuentes.
+- **Agentes de mejora**: `.opencode/agents/` y `opencode.jsonc` en
+  `02_Vespera`, con director, constructor, critico, disenador, investigador,
+  validador, arsenal, cazador y seguridad; `docs/mejora/` guarda backlog,
+  arsenal, fuentes y guia de agentes.
+
+### Seguridad
+
+- **Validación de `Host` en la API local**: `remoto.host_permitido()` rechaza
+  con 403 cualquier petición cuyo `Host` no sea de este equipo (loopback,
+  nombre local o, con token en modo red, la IP o el nombre de la PC), en GET
+  y POST, para cerrar la puerta a DNS rebinding. Si la cabecera `Host` es
+  ajena no se atiende nada: ni estáticos, ni login por token, ni API.
 
 ## [0.2.0] - 2026-12-28
 

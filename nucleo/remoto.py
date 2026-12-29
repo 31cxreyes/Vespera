@@ -26,6 +26,40 @@ def es_local(host: str) -> bool:
     return host in LOCALES or host.startswith("127.")
 
 
+def host_permitido(cabecera: str, con_token: bool = False) -> bool:
+    """True si la cabecera Host apunta a este equipo (bloquea DNS rebinding).
+
+    En loopback solo valen los nombres locales. En modo red (con token) se
+    acepta ademas la IP y el nombre de esta PC, que es como entra el telefono.
+    """
+    host = (cabecera or "").strip().lower()
+    if not host or any(c in host for c in "/\\@ \t"):
+        return False
+    if host.startswith("["):
+        nombre, cierre, resto = host[1:].partition("]")
+        if not cierre or (resto and not resto.startswith(":")):
+            return False
+        puerto = resto[1:] if resto else ""
+    else:
+        nombre, _, puerto = host.partition(":")
+        if ":" in puerto:
+            return False
+    if puerto and (not puerto.isdigit() or not 0 < int(puerto) <= 65535):
+        return False
+    nombre = nombre.strip().rstrip(".")
+    if not nombre:
+        return False
+    if es_local(nombre):
+        return True
+    if not con_token:
+        return False
+    propio = (socket.gethostname() or "").strip().lower().rstrip(".")
+    if propio and nombre in (propio, f"{propio}.local"):
+        return True
+    ip = (ip_local() or "").strip().lower()
+    return bool(ip) and nombre == ip
+
+
 def token_guardado(datos: Path) -> str:
     """Lee la clave del telefono o crea una nueva si no existe."""
     ruta = Path(datos) / ARCHIVO_TOKEN

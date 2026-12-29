@@ -415,6 +415,10 @@ class Manejador(BaseHTTPRequestHandler):
             TOKEN,
         )
 
+    def _host_valido(self) -> bool:
+        """Bloquea DNS rebinding: el Host debe ser de este equipo."""
+        return remoto.host_permitido(self.headers.get("Host", ""), TOKEN is not None)
+
     def _origen_valido(self) -> bool:
         """Evita CSRF desde otras webs cuando el servidor corre sin token en loopback."""
         origen = (self.headers.get("Origin") or "").strip()
@@ -462,6 +466,9 @@ class Manejador(BaseHTTPRequestHandler):
         url = urlparse(self.path)
         ruta, consulta = url.path, parse_qs(url.query)
 
+        if not self._host_valido():
+            self._json({"error": "host no permitido"}, 403)
+            return
         if TOKEN and ruta in ("/", "/index.html") and self._entrar(TOKEN, consulta):
             return
         if not self._autorizado(consulta):
@@ -867,6 +874,10 @@ class Manejador(BaseHTTPRequestHandler):
         url = urlparse(self.path)
         consulta = parse_qs(url.query)
 
+        if not self._host_valido():
+            self._descartar_cuerpo_corto()
+            self._json({"ok": False, "motivo": "host no permitido"}, 403)
+            return
         if not self._origen_valido():
             self._descartar_cuerpo_corto()
             self._json({"ok": False, "motivo": "origen no permitido"}, 403)

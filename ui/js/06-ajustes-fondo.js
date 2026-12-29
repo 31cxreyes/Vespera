@@ -8,6 +8,104 @@ function pintarAjustesGlobales() {
   if (cajaCristal) cajaCristal.checked = cristal;
   aplicarOscuridadFondo(S.ajustes.oscurecer_fondo || 0);
   aplicarCristal(cristal);
+  cargarTelefonos();
+}
+
+function pintarTelefonos() {
+  const caja = $("lista-telefonos");
+  const estado = $("telefono-estado");
+  if (!caja || !estado) return;
+  const info = S.telefonoInfo || {};
+  const lista = S.telefonos || [];
+  if (info.modo_red) {
+    const donde = info.ip ? `${info.ip}:${info.puerto}` : `puerto ${info.puerto || ""}`;
+    estado.textContent = `red local activa en http://${donde} · ${lista.length} ${lista.length === 1 ? "teléfono" : "teléfonos"}`;
+  } else {
+    estado.textContent = "modo local: iniciá el backend con --host 0.0.0.0 para entrar desde el teléfono";
+  }
+  if (info.aviso) $("telefono-aviso").textContent = info.aviso;
+  caja.innerHTML = "";
+  lista.forEach((d) => {
+    const t = document.createElement("div");
+    t.className = "tarjeta";
+    const creado = d.creado ? d.creado.replace("T", " ").replace("Z", " UTC") : "";
+    t.innerHTML = `
+      <div>
+        <div class="tarjeta-nombre">${esc(d.nombre)}</div>
+        <div class="tarjeta-meta">${esc(d.id)}${creado ? " · " + esc(creado) : ""}</div>
+      </div>
+      <div class="tarjeta-acciones">
+        <button data-a="rotar">Rotar clave</button>
+        <button data-a="revocar">Revocar</button>
+      </div>`;
+    t.querySelector('[data-a="rotar"]').addEventListener("click", () => rotarTelefono(d.id));
+    t.querySelector('[data-a="revocar"]').addEventListener("click", () => revocarTelefono(d));
+    caja.appendChild(t);
+  });
+}
+
+async function cargarTelefonos() {
+  if (!$("lista-telefonos")) return;
+  try {
+    const d = await pedir("/api/telefono");
+    S.telefonoInfo = d;
+    S.telefonos = d.dispositivos || [];
+  } catch (e) {
+    S.telefonoInfo = null;
+    S.telefonos = [];
+  }
+  pintarTelefonos();
+}
+
+function mostrarEnlaceTelefono(enlace) {
+  const caja = $("telefono-enlace-caja");
+  const campo = $("telefono-enlace");
+  if (!caja || !campo) return;
+  campo.value = enlace || "";
+  caja.classList.toggle("oculto", !enlace);
+}
+
+async function crearTelefono() {
+  const entrada = $("telefono-nombre");
+  const boton = $("telefono-crear");
+  if (boton) {
+    boton.disabled = true;
+    boton.textContent = "Agregando…";
+  }
+  try {
+    const d = await enviar("/api/telefono/dispositivos", {
+      nombre: (entrada && entrada.value.trim()) || "",
+    });
+    if (entrada) entrada.value = "";
+    mostrarEnlaceTelefono(d.dispositivo && d.dispositivo.enlace);
+    await cargarTelefonos();
+    aviso("teléfono agregado · copiá el enlace ahora, no se vuelve a mostrar");
+  } catch (e) { aviso(String(e.message), true); }
+  finally {
+    if (boton) {
+      boton.disabled = false;
+      boton.textContent = "Agregar teléfono";
+    }
+  }
+}
+
+async function rotarTelefono(id) {
+  try {
+    const d = await enviar("/api/telefono/dispositivos/rotar", { id });
+    mostrarEnlaceTelefono(d.dispositivo && d.dispositivo.enlace);
+    await cargarTelefonos();
+    aviso("clave rotada · el enlace anterior ya no sirve");
+  } catch (e) { aviso(String(e.message), true); }
+}
+
+async function revocarTelefono(dispositivo) {
+  if (!dispositivo) return;
+  try {
+    await enviar("/api/telefono/dispositivos/revocar", { id: dispositivo.id });
+    mostrarEnlaceTelefono("");
+    await cargarTelefonos();
+    aviso(`acceso revocado para ${dispositivo.nombre}`);
+  } catch (e) { aviso(String(e.message), true); }
 }
 
 function aplicarModoInterfaz() {

@@ -12,7 +12,6 @@ ruta caiga dentro de datos/.
 from __future__ import annotations
 
 import argparse
-import hmac
 import json
 import mimetypes
 import os
@@ -54,6 +53,8 @@ cuenta = Cuenta(DATOS)
 fases: dict[str, dict] = {}
 cerrojo = threading.Lock()
 TOKEN: str | None = None
+TOKENS: list[str] | None = None
+TOKENS_AUTO = False
 DEV = False
 VERSION = actualizador.VERSION
 
@@ -407,17 +408,28 @@ class Manejador(BaseHTTPRequestHandler):
             raise ValueError("el cuerpo debe ser un objeto JSON")
         return datos
 
+    def _tokens_gate(self) -> list[str] | None:
+        """Claves aceptadas: fijas/automaticas de red y telefonos registrados."""
+        if TOKENS is None:
+            if TOKEN is None:
+                return None
+            if isinstance(TOKEN, str):
+                return [TOKEN]
+            return list(TOKEN)
+        return remoto.tokens_vigentes(DATOS, TOKENS, TOKENS_AUTO)
+
     def _autorizado(self, consulta: dict, permitir_query: bool = True) -> bool:
         return remoto.autorizado(
             self.headers.get("Cookie", ""),
             consulta if permitir_query else {},
             self.headers.get("X-Vespera-Token", ""),
-            TOKEN,
+            self._tokens_gate(),
         )
 
     def _host_valido(self) -> bool:
         """Bloquea DNS rebinding: el Host debe ser de este equipo."""
-        return remoto.host_permitido(self.headers.get("Host", ""), TOKEN is not None)
+        return remoto.host_permitido(self.headers.get("Host", ""),
+                                     TOKENS is not None or TOKEN is not None)
 
     def _origen_valido(self) -> bool:
         """Evita CSRF: si hay Origin debe ser este mismo servidor (host y puerto)."""
@@ -454,13 +466,21 @@ class Manejador(BaseHTTPRequestHandler):
             return False
         return True
 
-    def _entrar(self, token: str, consulta: dict) -> bool:
+    def _entrar(self, tokens, consulta: dict) -> bool:
         """El enlace con ?token= deja la cookie y limpia la URL."""
         dado = (consulta.get("token") or [""])[0].strip()
-        if not token or not dado or not hmac.compare_digest(dado, token):
+        if not dado:
+            return False
+        if isinstance(tokens, str):
+            tokens = [tokens]
+        valido = ""
+        for clave in (tokens or []):
+            if clave and remoto._igual(dado, clave):
+                valido = clave
+        if not valido:
             return False
         self.send_response(302)
-        self.send_header("Set-Cookie", remoto.cookie_para(token))
+        self.send_header("Set-Cookie", remoto.cookie_para(valido))
         self.send_header("Location", "/")
         self.send_header("Cache-Control", "no-store")
         self.send_header("Content-Length", "0")
@@ -494,7 +514,7 @@ class Manejador(BaseHTTPRequestHandler):
         if ruta.startswith("/api/") and not self._origen_valido():
             self._json({"error": "origen no permitido"}, 403)
             return
-        if TOKEN and ruta in ("/", "/index.html") and self._entrar(TOKEN, consulta):
+        if ruta in ("/", "/index.html") and self._entrar(self._tokens_gate(), consulta):
             return
         if not self._autorizado(consulta):
             self._sin_clave()
@@ -721,6 +741,19 @@ class Manejador(BaseHTTPRequestHandler):
                     self._json({"ok": False, "motivo": str(fallo), "resultados": []})
                     return
                 self._json({"ok": True, "resultados": resultados})
+                return
+
+            if ruta == "/api/telefono":
+                puerto = int(self.server.server_address[1])
+                self._json({
+                    "ok": True,
+                    "modo_red": TOKENS is not None,
+                    "auto": TOKENS_AUTO,
+                    "ip": remoto.ip_local(),
+                    "puerto": puerto,
+                    "dispositivos": remoto.listar_dispositivos(DATOS),
+                    "aviso": remoto.aviso_red(),
+                })
                 return
 
             if ruta == "/api/mundos":
@@ -1527,6 +1560,31 @@ class Manejador(BaseHTTPRequestHandler):
             fondo.quitar(DATOS)
             return {"ok": True, **fondo.estado(DATOS, instancias.ajustes)}
 
+        if ruta == "/api/telefono/dispositivos":
+            puerto = int(self.server.server_address[1])
+            nuevo = remoto.crear_dispositivo(DATOS, str(cuerpo.get("nombre") or ""))
+            nuevo["enlace"] = remoto.direccion_telefono("0.0.0.0", puerto, nuevo["token"])
+            return {"ok": True, "dispositivo": nuevo}
+
+        if ruta == "/api/telefono/dispositivos/revocar":
+            return {"ok": True,
+                    "revocado": remoto.revocar_dispositivo(DATOS, str(cuerpo.get("id") or ""))}
+
+        if ruta == "/api/telefono/dispositivos/rotar":
+            puerto = int(self.server.server_address[1])
+            item = remoto.rotar_dispositivo(DATOS, str(cuerpo.get("id") or ""),
+                                            str(cuerpo.get("nombre") or ""))
+            item["enlace"] = remoto.direccion_telefono("0.0.0.0", puerto, item["token"])
+            return {"ok": True, "dispositivo": item}
+
+        if ruta == "/api/telefono/principal/rotar":
+            if not TOKENS_AUTO:
+                return {"ok": False, "motivo": "el token principal esta fijado por --token o "
+                                               "VESPERA_TOKEN; no hay archivo que rotar"}
+            puerto = int(self.server.server_address[1])
+            nuevo = remoto.rotar_token(DATOS)
+            return {"ok": True, "enlace": remoto.direccion_telefono("0.0.0.0", puerto, nuevo)}
+
         if ruta == "/api/abrir":
             ident = str(cuerpo.get("instancia", ""))
             instancias.obtener(ident)
@@ -1544,7 +1602,7 @@ class Manejador(BaseHTTPRequestHandler):
 
 
 def main() -> int:
-    global TOKEN, DEV
+    global TOKEN, TOKENS, TOKENS_AUTO, DEV
 
     ap = argparse.ArgumentParser(description="Servidor local de Vespera")
     ap.add_argument("--puerto", type=int, default=8765)
@@ -1561,8 +1619,19 @@ def main() -> int:
     UI.mkdir(exist_ok=True)
     DATOS.mkdir(exist_ok=True)
     DEV = desarrollo.activo(DATOS)
-    TOKEN = remoto.preparar_token(DATOS, args.host, args.token,
-                                  os.environ.get("VESPERA_TOKEN", ""))
+    pedido = (args.token or "").strip()
+    entorno = (os.environ.get("VESPERA_TOKEN", "") or "").strip()
+    modo = remoto.modo_token(args.host, pedido, entorno)
+    TOKENS_AUTO = modo == "auto"
+    if modo == "local":
+        TOKENS = None
+        TOKEN = None
+    elif modo == "auto":
+        TOKENS = []
+        TOKEN = remoto.token_guardado(DATOS)
+    else:
+        TOKENS = [pedido or entorno]
+        TOKEN = TOKENS[0]
     try:
         servidor = ThreadingHTTPServer((args.host, args.puerto), Manejador)
     except OSError as fallo:
@@ -1582,6 +1651,7 @@ def main() -> int:
     enlace = remoto.direccion_telefono(args.host, puerto, TOKEN)
     if enlace:
         print(f"Telefono: {enlace}", flush=True)
+        print(remoto.aviso_red(), flush=True)
     try:
         servidor.serve_forever()
     except KeyboardInterrupt:

@@ -20,10 +20,12 @@ Estados: idea, lista, en curso, en revision, hecha, descartada.
 | V15 | P1 | Actualizar mods instalados: buscar updates, fijar version (pin) y volver atras (rollback) | Con 3 mods Modrinth, "Buscar actualizaciones" lista solo los que tienen version nueva; pin bloquea; rollback restaura el jar anterior | hecha |
 | V16 | P2 | Gestor de resource packs y shaders: listar, buscar en Modrinth, activar/desactivar y ordenar | Instalar con hash verificado en `resourcepacks/` o `shaderpacks/`, activar en `options.txt`/`iris.properties` y listar instalados con estado | hecha (resource packs completos; shaders: instalar/buscar y activar pack por nombre, falta selector en UI) |
 | V17 | P3 | Compartir servidor local: manifiesto + codigo de invitacion y sincronizacion de mods/configs del cliente por LAN | "Compartir" genera codigo/manifiesto; "Unirse" en otra PC crea instancia y descarga mods con SHA-512 | lista |
+| V18 | P3 | Token de telefono rotable por dispositivo + aviso de red de confianza / HTTPS | Rotar o revocar un dispositivo corta su cookie al instante sin afectar a los demas; hay aviso claro de red/HTTP | hecha (HTTP con aviso; HTTPS autofirmado queda como mejora futura) |
 | V19 | P1 | Endurecer import `.mrpack`: `formatVersion`/`game`, cargador unico, orden de capas, duplicados por mayusculas y opcionales `.disabled` | Pack con `client-overrides` pisa a `overrides`, duplicados se rechazan y opcional queda `.disabled` | hecha |
 
 ## Hechas en la ronda 2026-12-28
 
+- **V18**: `nucleo/remoto.py` con dispositivos en `datos/telefonos.json` (alta, lista, rotar, revocar), token principal rotable en modo automatico, gate multi-clave que relee claves en cada peticion, endpoints `/api/telefono*` y bloque **Telefono en la red local** en Ajustes (experto) con aviso de red de confianza; pruebas unitarias y HTTP en `pruebas/test_remoto.py`.
 - **V16**: `nucleo/recursos.py` (listar/activar/importar/buscar/instalar resource packs), `shaders.instalar_modrinth` y `shaders.activar` por nombre, endpoints `/api/recursos*`, seccion Resource packs en Ajustes; pruebas en `pruebas/test_recursos.py` y `pruebas/test_respaldo_jvm.py`.
 - **V14**: `modpacks.instalar_modrinth()` + `GET /api/modpacks/buscar` + `POST /api/modpacks/instalar`; catalogo de modpacks con filtros en la vista Instancias; pruebas en `pruebas/test_mods.py` y `pruebas/test_respaldo_jvm.py`.
 - **V9**: `nucleo/crashes.py` (16 reglas clean-room), `GET /api/log` con `diagnostico`/`causa`, recuadro de diagnostico en la vista Registro y causa automatica en el aviso de crash; pruebas en `pruebas/test_crashes.py` y `pruebas/test_respaldo_jvm.py`.
@@ -67,8 +69,8 @@ Fuentes verificadas: Modrinth App (changelogs 0.12.0, 0.17.1, 0.20.0, 0.23.0; no
 
 ## Siguiente ronda sugerida
 
-1. V17 (compartir servidor local) o V18 (token de telefono rotable / HTTPS).
-2. V11 (verificar `gh`, `oxlint`, `gitleaks`, `ripgrep`) y actualizar `ARSENAL.md`.
+1. V17 (compartir servidor local) - manifiesto + sincronizacion de mods por LAN.
+2. V10 (servidor local Quilt + backups del mundo del servidor) o V8 (CurseForge con clave opcional).
 3. V20 (opcional): `POST /v2/version_files/update` en lote para buscar actualizaciones de mods.
-4. V18 (P3): token de telIfono rotable por dispositivo + aviso de red de confianza / HTTPS autofirmado.
-5. Verificar `gh`, documentar `ruff`, actualizar `ARSENAL.md`; relanzar agentes si se cortan.
+4. V11 (verificar `gh`, `oxlint`, `gitleaks`, `ripgrep`) y actualizar `ARSENAL.md`; documentar `ruff`.
+5. HTTPS autofirmado para el telefono (mejora futura de V18); relanzar agentes si se cortan.

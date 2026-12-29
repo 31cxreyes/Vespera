@@ -78,8 +78,13 @@ servidor.py --host 0.0.0.0 --puerto 8765
    misma API y ui/ que usa la PC
 ```
 
-- `nucleo/remoto.py`: genera/lee `datos/token-telefono.txt`, valida cookie o
-  cabecera con comparación de tiempo constante y arma el enlace de consola.
+- `nucleo/remoto.py`: genera/lee `datos/token-telefono.txt` (clave principal
+  rotable en modo automático) y `datos/telefonos.json` (un teléfono por
+  dispositivo con su propia clave). Valida cookie o cabecera con comparación de
+  tiempo constante contra todas las claves vigentes, que se releen en cada
+  petición: rotar o revocar un dispositivo corta su acceso al instante. Arma el
+  enlace de consola y el aviso de red de confianza (sin HTTPS el enlace viaja en
+  claro).
 - En loopback (`--host 127.0.0.1`, valor por defecto) no hay clave: el
   launcher de PC sigue igual.
 - En red local (`--host 0.0.0.0`) la clave es obligatoria; el enlace con
@@ -123,6 +128,8 @@ datos/
   servidores-locales/     una carpeta por servidor local (server.jar, server.properties, mods, world, logs/vespera.log)
   actualizaciones/        instaladores verificados por SHA-256
   cache/                  manifiesto, Java detectado, descargas temporales
+  token-telefono.txt      clave principal de la red local (modo --host 0.0.0.0)
+  telefonos.json          claves por telefono registrado (id, nombre, token, creado)
 ```
 
 `instancias.json` guarda por instancia: nombre, versión, RAM, ancho, alto,
@@ -350,6 +357,11 @@ sincronizacion de versiones esta en `docs/PUBLICAR.md`.
 | POST | `/api/recursos/instalar` | descarga e instala un resource pack o shader de Modrinth |
 | POST | `/api/instancias/duplicar` | copia una instancia |
 | POST | `/api/instancias/exportar` | zip de la instancia; con `formato: "mrpack"` genera un `.mrpack` valido |
+| GET | `/api/telefono` | estado de la red local y telefonos registrados (sin claves) |
+| POST | `/api/telefono/dispositivos` | registra un telefono y devuelve su clave y enlace una sola vez |
+| POST | `/api/telefono/dispositivos/rotar` | genera clave nueva para un telefono; la anterior deja de valer |
+| POST | `/api/telefono/dispositivos/revocar` | elimina un telefono y corta su cookie |
+| POST | `/api/telefono/principal/rotar` | rota la clave principal automatica de `token-telefono.txt` |
 
 Todo se sirve solo en `127.0.0.1`. Las rutas que abren carpetas se validan
 contra `datos/` para que la interfaz no pueda pedir cualquier ruta del disco.

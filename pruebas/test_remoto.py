@@ -103,6 +103,93 @@ class TokenYOrigen(unittest.TestCase):
         self.assertEqual(remoto._elegir_ip(["127.0.0.1", "169.254.1.1", "basura"]), "")
 
 
+class DispositivosTelefono(unittest.TestCase):
+    def setUp(self):
+        self.caja = tempfile.TemporaryDirectory()
+        self.datos = Path(self.caja.name)
+
+    def tearDown(self):
+        self.caja.cleanup()
+
+    def test_crear_listar_sin_exponer_token(self):
+        d = remoto.crear_dispositivo(self.datos, "  Pixel de Verse  ")
+        self.assertEqual(d["nombre"], "Pixel de Verse")
+        self.assertGreaterEqual(len(d["token"]), 24)
+        self.assertEqual(len(d["id"]), 8)
+        self.assertTrue(d["creado"].endswith("Z"))
+        lista = remoto.listar_dispositivos(self.datos)
+        self.assertEqual(len(lista), 1)
+        self.assertNotIn("token", lista[0])
+        self.assertEqual(lista[0]["id"], d["id"])
+        self.assertEqual(remoto.tokens_dispositivos(self.datos), [d["token"]])
+
+    def test_nombre_limpio_y_limite(self):
+        self.assertEqual(remoto.nombre_dispositivo("a\nb\tc\x00"), "a b c")
+        self.assertEqual(remoto.nombre_dispositivo("   "), "Telefono")
+        self.assertEqual(len(remoto.nombre_dispositivo("x" * 90)), remoto.LARGO_NOMBRE)
+        for i in range(remoto.MAX_DISPOSITIVOS):
+            remoto.crear_dispositivo(self.datos, f"T{i}")
+        with self.assertRaises(ValueError):
+            remoto.crear_dispositivo(self.datos, "sobra")
+
+    def test_rotar_invalida_la_clave_anterior(self):
+        d = remoto.crear_dispositivo(self.datos, "Uno")
+        r = remoto.rotar_dispositivo(self.datos, d["id"])
+        self.assertEqual(r["id"], d["id"])
+        self.assertNotEqual(r["token"], d["token"])
+        self.assertEqual(remoto.tokens_dispositivos(self.datos), [r["token"]])
+        r2 = remoto.rotar_dispositivo(self.datos, d["id"], "Renombrado")
+        self.assertEqual(r2["nombre"], "Renombrado")
+        with self.assertRaises(KeyError):
+            remoto.rotar_dispositivo(self.datos, "no-existe")
+
+    def test_revocar_quita_el_token(self):
+        d = remoto.crear_dispositivo(self.datos, "Dos")
+        self.assertTrue(remoto.revocar_dispositivo(self.datos, d["id"]))
+        self.assertFalse(remoto.revocar_dispositivo(self.datos, d["id"]))
+        self.assertEqual(remoto.tokens_dispositivos(self.datos), [])
+        self.assertEqual(remoto.listar_dispositivos(self.datos), [])
+
+    def test_archivo_corrupto_no_rompe(self):
+        (self.datos / remoto.ARCHIVO_DISPOSITIVOS).write_text("{no json", encoding="utf-8")
+        self.assertEqual(remoto.listar_dispositivos(self.datos), [])
+        d = remoto.crear_dispositivo(self.datos, "Nuevo")
+        self.assertEqual(remoto.listar_dispositivos(self.datos)[0]["id"], d["id"])
+
+    def test_tokens_vigentes_incluye_principal_y_dispositivos(self):
+        principal = remoto.token_guardado(self.datos)
+        d = remoto.crear_dispositivo(self.datos, "Uno")
+        self.assertEqual(remoto.tokens_vigentes(self.datos, [], auto=True),
+                         [principal, d["token"]])
+        self.assertEqual(remoto.tokens_vigentes(self.datos, ["fija"], auto=False),
+                         ["fija", d["token"]])
+        nuevo = remoto.rotar_token(self.datos)
+        self.assertNotEqual(nuevo, principal)
+        self.assertEqual(remoto.tokens_vigentes(self.datos, [], auto=True)[0], nuevo)
+        self.assertNotIn(principal, remoto.tokens_vigentes(self.datos, [], auto=True))
+
+    def test_autorizado_acepta_lista_de_claves(self):
+        claves = ["uno", "dos"]
+        self.assertTrue(remoto.autorizado("", {}, "dos", claves))
+        self.assertTrue(remoto.autorizado("", {"token": ["uno"]}, "", claves))
+        self.assertFalse(remoto.autorizado("", {}, "tres", claves))
+        self.assertFalse(remoto.autorizado("", {}, "", claves))
+        self.assertTrue(remoto.autorizado("", {}, "", []))
+        self.assertFalse(remoto.autorizado("", {}, "clave-\u00f1", "clave"))
+
+    def test_modo_token_y_aviso(self):
+        self.assertEqual(remoto.modo_token("127.0.0.1"), "local")
+        self.assertEqual(remoto.modo_token("127.0.0.1", "fija"), "fijo")
+        self.assertEqual(remoto.modo_token("0.0.0.0"), "auto")
+        self.assertEqual(remoto.modo_token("0.0.0.0", "", "entorno"), "fijo")
+        self.assertIn("confianza", remoto.aviso_red())
+
+    def test_telefono_no_ve_la_clave_en_listar(self):
+        d = remoto.crear_dispositivo(self.datos, "Secreto")
+        volcado = json.dumps(remoto.listar_dispositivos(self.datos))
+        self.assertNotIn(d["token"], volcado)
+
+
 class _SinRedireccion(urllib.request.HTTPRedirectHandler):
     def redirect_request(self, req, fp, code, msg, headers, newurl):
         return None
@@ -315,6 +402,176 @@ class PuertaSinToken(unittest.TestCase):
             srv.shutdown()
             srv.server_close()
             servidor.TOKEN = anterior
+
+
+class TelefonoPorApi(unittest.TestCase):
+    """Red local con token automatico: alta, rotacion y revocacion por dispositivo."""
+
+    @classmethod
+    def setUpClass(cls):
+        import servidor
+
+        cls.servidor = servidor
+        cls.caja = tempfile.TemporaryDirectory()
+        cls.datos = Path(cls.caja.name)
+        cls.previos = (servidor.DATOS, servidor.TOKEN, servidor.TOKENS, servidor.TOKENS_AUTO)
+        servidor.DATOS = cls.datos
+        servidor.TOKEN = remoto.token_guardado(cls.datos)
+        servidor.TOKENS = []
+        servidor.TOKENS_AUTO = True
+        cls.http = ThreadingHTTPServer(("127.0.0.1", 0), servidor.Manejador)
+        cls.http.daemon_threads = True
+        cls.hilo = threading.Thread(target=cls.http.serve_forever, daemon=True)
+        cls.hilo.start()
+        cls.base = f"http://127.0.0.1:{cls.http.server_address[1]}"
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.http.shutdown()
+        cls.http.server_close()
+        (cls.servidor.DATOS, cls.servidor.TOKEN,
+         cls.servidor.TOKENS, cls.servidor.TOKENS_AUTO) = cls.previos
+        cls.caja.cleanup()
+
+    def setUp(self):
+        for nombre in (remoto.ARCHIVO_DISPOSITIVOS, remoto.ARCHIVO_TOKEN):
+            (self.datos / nombre).unlink(missing_ok=True)
+        remoto.token_guardado(self.datos)
+
+    def abrir(self, ruta, datos=None, token="", cookie="", metodo=None):
+        cabeceras = {}
+        if token:
+            cabeceras["X-Vespera-Token"] = token
+        if cookie:
+            cabeceras["Cookie"] = cookie
+        if datos is not None:
+            datos = json.dumps(datos).encode("utf-8")
+            cabeceras["Content-Type"] = "application/json"
+        peticion = urllib.request.Request(self.base + ruta, data=datos, headers=cabeceras,
+                                          method=metodo)
+        abridor = urllib.request.build_opener(_SinRedireccion)
+        try:
+            with abridor.open(peticion, timeout=5) as respuesta:
+                return respuesta.status, dict(respuesta.headers), respuesta.read()
+        except urllib.error.HTTPError as fallo:
+            try:
+                return fallo.code, dict(fallo.headers), fallo.read()
+            finally:
+                fallo.close()
+
+    def test_alta_uso_rotacion_y_revocacion(self):
+        principal = remoto.token_guardado(self.datos)
+        estado, _, _ = self.abrir("/")
+        self.assertEqual(estado, 401)
+
+        estado, _, cuerpo = self.abrir("/api/telefono/dispositivos",
+                                       {"nombre": "Pixel de Verse"}, token=principal)
+        self.assertEqual(estado, 200, cuerpo)
+        alta = json.loads(cuerpo)["dispositivo"]
+        self.assertEqual(alta["nombre"], "Pixel de Verse")
+        self.assertTrue(alta["enlace"].endswith("/?token=" + alta["token"]))
+        token = alta["token"]
+
+        estado, _, cuerpo = self.abrir("/api/telefono", token=token)
+        self.assertEqual(estado, 200)
+        info = json.loads(cuerpo)
+        self.assertTrue(info["ok"] and info["modo_red"] and info["auto"])
+        self.assertEqual([d["id"] for d in info["dispositivos"]], [alta["id"]])
+        self.assertNotIn("token", info["dispositivos"][0])
+        self.assertNotIn(token, cuerpo.decode("utf-8"))
+
+        estado, cabeceras, _ = self.abrir("/?token=" + token)
+        self.assertEqual(estado, 302)
+        cookie = cabeceras.get("Set-Cookie", "").split(";", 1)[0]
+        estado, _, _ = self.abrir("/", cookie=cookie)
+        self.assertEqual(estado, 200)
+
+        estado, _, cuerpo = self.abrir("/api/telefono/dispositivos/rotar",
+                                       {"id": alta["id"]}, token=token)
+        self.assertEqual(estado, 200)
+        rotado = json.loads(cuerpo)["dispositivo"]
+        self.assertNotEqual(rotado["token"], token)
+        estado, _, _ = self.abrir("/api/telefono", token=token)
+        self.assertEqual(estado, 401)
+        estado, _, _ = self.abrir("/api/telefono", cookie=cookie)
+        self.assertEqual(estado, 401)
+        estado, _, _ = self.abrir("/api/telefono", token=rotado["token"])
+        self.assertEqual(estado, 200)
+
+        estado, _, cuerpo = self.abrir("/api/telefono/dispositivos/revocar",
+                                       {"id": alta["id"]}, token=rotado["token"])
+        self.assertEqual(estado, 200)
+        self.assertTrue(json.loads(cuerpo)["revocado"])
+        estado, _, _ = self.abrir("/api/telefono", token=rotado["token"])
+        self.assertEqual(estado, 401)
+        estado, _, _ = self.abrir("/api/telefono", token=principal)
+        self.assertEqual(estado, 200)
+
+    def test_rotar_principal_invalida_el_token_anterior(self):
+        principal = remoto.token_guardado(self.datos)
+        estado, _, cuerpo = self.abrir("/api/telefono/principal/rotar", {}, token=principal)
+        self.assertEqual(estado, 200)
+        respuesta = json.loads(cuerpo)
+        self.assertTrue(respuesta["ok"])
+        nuevo = respuesta["enlace"].split("?token=", 1)[1]
+        self.assertNotEqual(nuevo, principal)
+        estado, _, _ = self.abrir("/api/telefono", token=principal)
+        self.assertEqual(estado, 401)
+        estado, _, _ = self.abrir("/api/telefono", token=nuevo)
+        self.assertEqual(estado, 200)
+
+    def test_rotar_principal_rechaza_token_fijo(self):
+        previo_auto, previos_tokens = self.servidor.TOKENS_AUTO, self.servidor.TOKENS
+        try:
+            self.servidor.TOKENS_AUTO = False
+            self.servidor.TOKENS = ["clave-fija"]
+            estado, _, cuerpo = self.abrir("/api/telefono/principal/rotar", {},
+                                           token="clave-fija")
+            self.assertEqual(estado, 200)
+            self.assertFalse(json.loads(cuerpo)["ok"])
+        finally:
+            self.servidor.TOKENS_AUTO, self.servidor.TOKENS = previo_auto, previos_tokens
+
+    def test_alta_sin_nombre_usa_telefono(self):
+        principal = remoto.token_guardado(self.datos)
+        estado, _, cuerpo = self.abrir("/api/telefono/dispositivos", {}, token=principal)
+        self.assertEqual(estado, 200)
+        self.assertEqual(json.loads(cuerpo)["dispositivo"]["nombre"], "Telefono")
+
+
+class TelefonoSinToken(unittest.TestCase):
+    def test_listar_en_loopback_sin_clave(self):
+        import http.client
+        import servidor
+
+        with tempfile.TemporaryDirectory() as caja:
+            previos = (servidor.DATOS, servidor.TOKEN, servidor.TOKENS, servidor.TOKENS_AUTO)
+            srv = None
+            try:
+                servidor.DATOS = Path(caja)
+                servidor.TOKEN = None
+                servidor.TOKENS = None
+                servidor.TOKENS_AUTO = False
+                srv = ThreadingHTTPServer(("127.0.0.1", 0), servidor.Manejador)
+                srv.daemon_threads = True
+                threading.Thread(target=srv.serve_forever, daemon=True).start()
+                con = http.client.HTTPConnection("127.0.0.1", srv.server_address[1], timeout=5)
+                try:
+                    con.request("GET", "/api/telefono")
+                    resp = con.getresponse()
+                    cuerpo = resp.read()
+                    self.assertEqual(resp.status, 200)
+                finally:
+                    con.close()
+                info = json.loads(cuerpo)
+                self.assertFalse(info["modo_red"])
+                self.assertEqual(info["dispositivos"], [])
+            finally:
+                if srv is not None:
+                    srv.shutdown()
+                    srv.server_close()
+                (servidor.DATOS, servidor.TOKEN,
+                 servidor.TOKENS, servidor.TOKENS_AUTO) = previos
 
 
 if __name__ == "__main__":

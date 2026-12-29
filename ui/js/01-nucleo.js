@@ -31,6 +31,8 @@ const S = {
   packsCatalogo: [],
   recursos: [],
   busquedaRecursos: [],
+  telefonos: [],
+  telefonoInfo: null,
   version: "",
   actualizacion: null,
 };

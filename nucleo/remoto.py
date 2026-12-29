@@ -9,14 +9,19 @@ escucha en la red local (``--host 0.0.0.0``) exige un token guardado en
 from __future__ import annotations
 
 import hmac
+import json
 import secrets
 import socket
+from datetime import datetime, timezone
 from http.cookies import SimpleCookie
 from pathlib import Path
 
 ARCHIVO_TOKEN = "token-telefono.txt"
+ARCHIVO_DISPOSITIVOS = "telefonos.json"
 COOKIE = "vespera_token"
 DURACION_COOKIE = 60 * 60 * 24 * 30
+MAX_DISPOSITIVOS = 16
+LARGO_NOMBRE = 40
 LOCALES = {"127.0.0.1", "localhost", "::1"}
 
 
@@ -99,16 +104,191 @@ def _leer_cookie(cabecera: str) -> dict[str, str]:
     return {clave: galleta.value for clave, galleta in caja.items()}
 
 
-def autorizado(cookie: str, consulta: dict, cabecera: str, esperado: str | None) -> bool:
-    """Acepta la clave por cabecera, cookie o query; sin clave configurada, todo pasa."""
+def _igual(a: str, b: str) -> bool:
+    """compare_digest tolerante a texto no ASCII (cookie o cabecera basura)."""
+    try:
+        return hmac.compare_digest(a, b)
+    except TypeError:
+        return hmac.compare_digest(a.encode("utf-8", "replace"), b.encode("utf-8", "replace"))
+
+
+def autorizado(cookie: str, consulta: dict, cabecera: str, esperado) -> bool:
+    """Acepta la clave por cabecera, cookie o query; sin clave configurada, todo pasa.
+
+    ``esperado`` puede ser una clave o una lista de claves validas (dispositivos).
+    """
     if not esperado:
+        return True
+    if isinstance(esperado, str):
+        esperados = [esperado]
+    else:
+        esperados = [str(t) for t in esperado if t]
+    if not esperados:
         return True
     recibido = (cabecera or "").strip()
     if not recibido and cookie:
         recibido = _leer_cookie(cookie).get(COOKIE, "")
     if not recibido and consulta:
         recibido = (consulta.get("token") or [""])[0].strip()
-    return bool(recibido) and hmac.compare_digest(recibido, esperado)
+    if not recibido:
+        return False
+    valida = False
+    for clave in esperados:
+        valida = _igual(recibido, clave) or valida
+    return valida
+
+
+def nombre_dispositivo(nombre: str) -> str:
+    """Nombre corto y limpio para un telefono registrado."""
+    texto = "".join(" " if (ord(c) < 32 or ord(c) == 127) else c
+                    for c in str(nombre or ""))
+    texto = " ".join(texto.split())[:LARGO_NOMBRE].strip()
+    return texto or "Telefono"
+
+
+def _ruta_dispositivos(datos: Path) -> Path:
+    return Path(datos) / ARCHIVO_DISPOSITIVOS
+
+
+def _cargar_dispositivos(datos: Path) -> list[dict]:
+    ruta = _ruta_dispositivos(datos)
+    try:
+        datos_json = json.loads(ruta.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return []
+    lista = datos_json.get("dispositivos") if isinstance(datos_json, dict) else None
+    if not isinstance(lista, list):
+        return []
+    salida = []
+    vistos = set()
+    for item in lista:
+        if not isinstance(item, dict):
+            continue
+        ident = str(item.get("id") or "").strip()
+        token = str(item.get("token") or "").strip()
+        if not ident or not token or ident in vistos:
+            continue
+        vistos.add(ident)
+        salida.append({
+            "id": ident,
+            "nombre": nombre_dispositivo(item.get("nombre", "")),
+            "token": token,
+            "creado": str(item.get("creado") or ""),
+        })
+    return salida
+
+
+def _guardar_dispositivos(datos: Path, lista: list[dict]) -> None:
+    ruta = _ruta_dispositivos(datos)
+    ruta.parent.mkdir(parents=True, exist_ok=True)
+    temporal = ruta.with_name(ruta.name + ".tmp")
+    carga = json.dumps({"version": 1, "dispositivos": lista}, ensure_ascii=False, indent=1)
+    temporal.write_text(carga + "\n", encoding="utf-8")
+    temporal.replace(ruta)
+
+
+def _publico(item: dict) -> dict:
+    return {"id": item["id"], "nombre": item["nombre"], "creado": item.get("creado", "")}
+
+
+def listar_dispositivos(datos: Path) -> list[dict]:
+    """Telefonos registrados sin exponer su clave."""
+    return [_publico(d) for d in _cargar_dispositivos(datos)]
+
+
+def tokens_dispositivos(datos: Path) -> list[str]:
+    return [d["token"] for d in _cargar_dispositivos(datos)]
+
+
+def crear_dispositivo(datos: Path, nombre: str = "") -> dict:
+    """Registra un telefono nuevo con su propia clave; la clave se devuelve una vez."""
+    lista = _cargar_dispositivos(datos)
+    if len(lista) >= MAX_DISPOSITIVOS:
+        raise ValueError(f"ya hay {MAX_DISPOSITIVOS} telefonos registrados; revoca alguno")
+    existentes = {d["id"] for d in lista}
+    ident = secrets.token_hex(4)
+    while ident in existentes:
+        ident = secrets.token_hex(4)
+    item = {
+        "id": ident,
+        "nombre": nombre_dispositivo(nombre),
+        "token": secrets.token_urlsafe(18),
+        "creado": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+    }
+    lista.append(item)
+    _guardar_dispositivos(datos, lista)
+    return {**_publico(item), "token": item["token"]}
+
+
+def revocar_dispositivo(datos: Path, ident: str) -> bool:
+    """Elimina un telefono; su cookie deja de valer en la siguiente peticion."""
+    ident = str(ident or "").strip()
+    lista = _cargar_dispositivos(datos)
+    nueva = [d for d in lista if d["id"] != ident]
+    if len(nueva) == len(lista):
+        return False
+    _guardar_dispositivos(datos, nueva)
+    return True
+
+
+def rotar_dispositivo(datos: Path, ident: str, nombre: str = "") -> dict:
+    """Genera una clave nueva para un telefono; la anterior deja de valer."""
+    ident = str(ident or "").strip()
+    lista = _cargar_dispositivos(datos)
+    for item in lista:
+        if item["id"] == ident:
+            item["token"] = secrets.token_urlsafe(18)
+            if str(nombre or "").strip():
+                item["nombre"] = nombre_dispositivo(nombre)
+            _guardar_dispositivos(datos, lista)
+            return {**_publico(item), "token": item["token"]}
+    raise KeyError(ident)
+
+
+def rotar_token(datos: Path) -> str:
+    """Reemplaza la clave principal de la red local por una nueva."""
+    token = secrets.token_urlsafe(18)
+    ruta = Path(datos) / ARCHIVO_TOKEN
+    ruta.parent.mkdir(parents=True, exist_ok=True)
+    temporal = ruta.with_name(ruta.name + ".tmp")
+    temporal.write_text(token + "\n", encoding="utf-8")
+    temporal.replace(ruta)
+    return token
+
+
+def tokens_vigentes(datos: Path, fijos: list[str] | None = None, auto: bool = False) -> list[str]:
+    """Claves aceptadas ahora: fijas, la principal (si es automatica) y los telefonos."""
+    salida: list[str] = []
+    for token in (fijos or []):
+        if token and token not in salida:
+            salida.append(token)
+    if auto:
+        try:
+            principal = token_guardado(datos)
+        except OSError:
+            principal = ""
+        if principal and principal not in salida:
+            salida.append(principal)
+    for token in tokens_dispositivos(datos):
+        if token and token not in salida:
+            salida.append(token)
+    return salida
+
+
+def modo_token(host: str, pedido: str = "", entorno: str = "") -> str:
+    """Como se protege el backend: local (sin clave), fijo (dada) o auto (archivo)."""
+    if (pedido or "").strip():
+        return "fijo"
+    if es_local(host):
+        return "local"
+    if (entorno or "").strip():
+        return "fijo"
+    return "auto"
+
+
+def aviso_red() -> str:
+    return ("Aviso: el telefono solo debe usarse en una red local de confianza; "
+            "sin HTTPS el enlace con la clave viaja en claro.")
 
 
 def cookie_para(token: str) -> str:

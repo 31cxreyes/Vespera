@@ -476,6 +476,23 @@
       </div>
     </div>
 
+    <div class="aj-bloque panel-vidrio solo-experto" id="telefono-bloque">
+      <div class="aj-titulo">Teléfono en la red local</div>
+      <div class="campo">
+        <p class="pista" id="telefono-estado">telefono sin comprobar</p>
+        <p class="pista" id="telefono-aviso">Usá solo una red local de confianza. Sin HTTPS el enlace con la clave viaja en claro: no abras el puerto a internet.</p>
+        <div class="fila">
+          <input id="telefono-nombre" maxlength="40" placeholder="nombre del teléfono, ej. Pixel de Verse" autocomplete="off" aria-label="Nombre del teléfono">
+          <button type="button" class="mini" id="telefono-crear">Agregar teléfono</button>
+        </div>
+        <div class="lista-tarjetas" id="lista-telefonos"></div>
+        <div class="campo oculto" id="telefono-enlace-caja">
+          <label for="telefono-enlace">Enlace para el teléfono (se muestra una sola vez)</label>
+          <input id="telefono-enlace" readonly aria-label="Enlace para el teléfono">
+        </div>
+      </div>
+    </div>
+
     <div class="aj-bloque panel-vidrio">
       <div class="aj-titulo">Fondo de pantalla</div>
       <div class="campo">

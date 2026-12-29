@@ -8,6 +8,20 @@ de GitHub y muestra estas mismas notas con `Ver cambios`.
 
 ### Agregado
 
+- **Telefono con clave rotable por dispositivo (V18)**: `nucleo/remoto.py` suma un
+  registro de telefonos (`datos/telefonos.json`) con clave propia por dispositivo
+  (`crear_dispositivo`, `listar_dispositivos`, `rotar_dispositivo`,
+  `revocar_dispositivo`, `tokens_vigentes`, `rotar_token`, `modo_token`).
+  El backend acepta cualquiera de las claves vigentes y las relee en cada
+  peticion, asi que revocar o rotar corta el acceso al instante; `autorizado()`
+  acepta una lista de claves y tolera texto no ASCII. Endpoints nuevos:
+  `GET /api/telefono`, `POST /api/telefono/dispositivos`,
+  `POST /api/telefono/dispositivos/rotar`,
+  `POST /api/telefono/dispositivos/revocar` y
+  `POST /api/telefono/principal/rotar`. Ajustes (modo experto) suma el bloque
+  **Telefono en la red local** con estado, alta, rotacion, revocacion, enlace de
+  un solo uso y aviso de red de confianza. La consola imprime el aviso al
+  arrancar en red local.
 - **Gestor de resource packs y shaders desde Modrinth (V16)**: `nucleo/recursos.py`
   lista los packs de `resourcepacks/` (zip o carpeta), los activa/desactiva en
   `options.txt` conservando el resto de opciones y limpia

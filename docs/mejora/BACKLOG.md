@@ -24,6 +24,15 @@ Estados: idea, lista, en curso, en revision, hecha, descartada.
 | V19 | P1 | Endurecer import `.mrpack`: `formatVersion`/`game`, cargador unico, orden de capas, duplicados por mayusculas y opcionales `.disabled` | Pack con `client-overrides` pisa a `overrides`, duplicados se rechazan y opcional queda `.disabled` | hecha |
 | V20 | P2 | `POST /v2/version_files/update` en lote para buscar actualizaciones de mods | Una sola peticion con todos los SHA-512 de los mods no fijados; si falla, cae a la consulta por mod | hecha |
 
+## Hechas en la ronda 2026-12-29/30 (UX de jugador)
+
+- **Ola 1 (0a2fc31)**: toasts globales (`#toasts`, `avisar()`), buscadores compactos `.fila-herramienta` en mods/modpacks/recursos/shaders, Inicio vacio con titular y CTA ("Crear mi primera instancia"/"Importar un modpack"), "Seguir jugando" con hasta 4 mundos, estados vacios de Mods (Vanilla + "Limpiar busqueda"), etiqueta "Jugador".
+- **Ola 2 (f5a7316)**: asistente "Crear y jugar" (primera vez sin paso de modo, release recomendada preseleccionada con chip, "Crear y jugar" + "Solo crear"), trampa de foco en el modal, `aria-pressed`/`aria-current` y retorno de foco.
+- **Ola 3a (c3b8b54)**: pestanas en Instancias ("Mis instancias" y "Catalogo de modpacks") con `tablist`, `aria-selected`, roving tabindex y flechas/Home/End; captura visual `instancias-catalogo`.
+- **Ola 3b (8b08212, 21e315d)**: hallazgos de axe-core corregidos (`#ajuste-jvm-preset` con nombre accesible, "Tu servidor" con `aria-label` coherente), pestanas de Musica accesibles (`#musica-tabs`).
+- **Ola 3c (en curso)**: Ajustes por secciones + autoguardado coherente (worktree `wt-ajustes-secciones`, rama `ux/ajustes-secciones`).
+- **Pendiente**: integrar axe-core en `capturas_ui.mjs`/`test_visual.py`; recompilar instalador al cerrar la ola.
+
 ## Hechas en la ronda 2026-12-28
 
 - **V20**: `modrinth.actualizaciones_en_lote` (`POST /v2/version_files/update` con hash SHA-512 de cada jar, cargador y version de Minecraft) integrado en `mods.buscar_actualizaciones` con caida automatica a la consulta por mod; pruebas en `pruebas/test_mods.py`.

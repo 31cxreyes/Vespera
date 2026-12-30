@@ -408,16 +408,20 @@ class ApiRespaldosYJvm(unittest.TestCase):
                 r = self._json("/api/mods/actualizar", {
                     "instancia": ident, "archivo": "sodium.jar", "version_id": "v2"})
                 self.assertTrue(r["ok"])
+                actual = None
                 limite = time.time() + 20
                 while time.time() < limite:
                     mods_ahora = self._json(f"/api/mods?instancia={ident}")["mods"]
-                    actual = mods_ahora[0]
-                    if actual["version"] == "0.6.0":
-                        break
+                    # Mientras se reemplaza el jar la lista puede quedar vacia un instante.
+                    if mods_ahora:
+                        actual = mods_ahora[0]
+                        if actual["version"] == "0.6.0":
+                            break
                     time.sleep(0.05)
             finally:
                 parche_vid.stop()
                 parche_desc.stop()
+            self.assertIsNotNone(actual)
             self.assertEqual(actual["version"], "0.6.0")
             self.assertEqual(actual["historial"], 1)
             self.assertTrue((carpeta / "sodium-0.6.0.jar").is_file())

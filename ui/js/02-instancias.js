@@ -57,9 +57,13 @@ function pintarEstadoTira(fase) {
 }
 
 function tarjetaInstancia(i, alElegir) {
-  const b = document.createElement("button");
-  b.type = "button";
-  b.className = `item-instancia${S.activa && i.id === S.activa.id ? " activo" : ""}`;
+  const clave = claveInstanciaSegura(i.id);
+  const tarjeta = document.createElement("div");
+  tarjeta.className = `item-instancia${S.activa && i.id === S.activa.id ? " activo" : ""}`;
+  tarjeta.dataset.id = clave;
+  const principal = document.createElement("button");
+  principal.type = "button";
+  principal.className = "item-instancia-principal";
   const texto = document.createElement("span");
   texto.className = "item-texto";
   const nombre = document.createElement("span");
@@ -73,9 +77,37 @@ function tarjetaInstancia(i, alElegir) {
   const etiqueta = document.createElement("span");
   etiqueta.className = "item-etiqueta";
   etiqueta.textContent = NOMBRE_CARGADOR[cargador] || "Vanilla";
-  b.append(texto, etiqueta);
-  b.addEventListener("click", alElegir);
-  return b;
+  principal.append(texto, etiqueta);
+  const favorita = esFavoritaInstancia(clave);
+  const estrella = document.createElement("button");
+  estrella.type = "button";
+  estrella.className = "item-fav";
+  estrella.dataset.favId = clave;
+  estrella.setAttribute("aria-label", "Favorita");
+  estrella.setAttribute("aria-pressed", favorita ? "true" : "false");
+  estrella.title = favorita ? "Quitar de favoritas" : "Marcar como favorita";
+  const icono = document.createElement("span");
+  icono.className = "item-fav-icono";
+  icono.setAttribute("aria-hidden", "true");
+  icono.textContent = favorita ? "★" : "☆";
+  estrella.appendChild(icono);
+  estrella.addEventListener("click", (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    const caja = tarjeta.parentElement;
+    alternarFavoritaInstancia(clave);
+    pintarRail();
+    if (!caja) return;
+    const botones = caja.querySelectorAll(".item-fav");
+    const deNuevo = Array.from(botones).find((b) => b.dataset.favId === clave);
+    if (deNuevo) deNuevo.focus({ preventScroll: true });
+  });
+  tarjeta.addEventListener("click", (e) => {
+    if (e.target instanceof Element && e.target.closest(".item-fav")) return;
+    alElegir();
+  });
+  tarjeta.append(principal, estrella);
+  return tarjeta;
 }
 
 function mostrarTabInstancias(tab, enfocar = false) {
@@ -98,24 +130,35 @@ function mostrarTabInstancias(tab, enfocar = false) {
     catalogo.classList.toggle("oculto", clave !== "catalogo");
     catalogo.hidden = clave !== "catalogo";
   }
+  const orden = $("instancias-orden");
+  if (orden) {
+    orden.classList.toggle("oculto", clave !== "mis");
+    orden.hidden = clave !== "mis";
+  }
 }
 
 function pintarRail() {
+  cargarPreferenciasInstancias();
+  purgarPreferenciasInstancias();
+  sincronizarControlOrden();
   const caja = $("lista-instancias");
   const cajaInicio = $("lista-instancias-inicio");
-  const aguja = S.filtro.toLowerCase();
+  const todas = S.instancias || [];
+  const aguja = String(S.filtro || "").toLowerCase();
   if (caja) caja.innerHTML = "";
   if (cajaInicio) cajaInicio.innerHTML = "";
-  $("instancias-cuenta").textContent = `${S.instancias.length} instancia${S.instancias.length === 1 ? "" : "s"}`;
+  $("instancias-cuenta").textContent = `${todas.length} instancia${todas.length === 1 ? "" : "s"}`;
 
-  const visibles = S.instancias.filter((i) =>
-    !aguja || i.nombre.toLowerCase().includes(aguja) || String(i.version).toLowerCase().includes(aguja)
+  const filtradas = todas.filter((i) =>
+    !aguja || String(i.nombre || "").toLowerCase().includes(aguja)
+    || String(i.version || "").toLowerCase().includes(aguja)
     || String(i.mc || "").toLowerCase().includes(aguja));
+  const visibles = ordenarInstancias(filtradas, S.favoritas, S.recientes, S.instanciasOrden);
 
   if (!visibles.length) {
     const vacio = document.createElement("p");
     vacio.className = "pista";
-    vacio.textContent = S.instancias.length ? "sin coincidencias" : "todavía no hay instancias · creá una con el asistente";
+    vacio.textContent = todas.length ? "sin coincidencias" : "todavía no hay instancias · creá una con el asistente";
     if (caja) caja.appendChild(vacio.cloneNode(true));
     if (cajaInicio) cajaInicio.appendChild(vacio);
     return;
@@ -204,6 +247,7 @@ async function seleccionar(id) {
   const i = S.instancias.find((x) => x.id === id);
   if (!i) return;
   S.activa = i;
+  marcarRecienteInstancia(i.id);
   S.jugando = false;
   S.faltaJava = null;
   S.mundos = [];

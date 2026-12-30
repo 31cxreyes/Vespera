@@ -162,6 +162,7 @@ const BASE = `(() => {
     if (jb) { jb.disabled = false; jb.classList.remove("corriendo"); }
     S.ajustes.modo = "experto";
     S.ajustesSeccion = null;
+    if (typeof reiniciarPreferenciasInstancias === "function") reiniciarPreferenciasInstancias();
     if (typeof aplicarModoInterfaz === "function") aplicarModoInterfaz();
     if (window.__demoInstancias) S.instancias = JSON.parse(JSON.stringify(window.__demoInstancias));
     if (S.instancias.length) {
@@ -195,6 +196,103 @@ const ESTADOS = [
     js: `(async () => { ${BASE}; aviso("no se pudo preparar la instancia · falta Java 25", true); document.getElementById("crash-caja").classList.remove("oculto"); document.getElementById("crash-texto").textContent = "El proceso termino con codigo 1. Revisa el registro para mas detalle."; return true; })()`,
   },
   { nombre: "instancias", js: `(async () => { ${BASE}; mostrarDrawer("instancias"); await new Promise(r => setTimeout(r, 150)); return true; })()` },
+  {
+    nombre: "instancias-favoritos",
+    js: `(async () => { ${BASE}; mostrarDrawer("instancias"); mostrarTabInstancias("mis");
+      marcarRecienteInstancia("creativo"); marcarRecienteInstancia("aventura");
+      alternarFavoritaInstancia("creativo"); pintarRail();
+      await new Promise(r => setTimeout(r, 150)); return true; })()`,
+    prueba: async () => {
+      const r = await evalJs(`(async () => {
+        reiniciarPreferenciasInstancias(); pintarRail();
+        const sel = document.getElementById("instancias-orden");
+        const nombres = () => [...document.querySelectorAll("#lista-instancias .item-instancia .item-nombre")].map(n => n.textContent);
+        const cambiarOrden = (valor) => { sel.value = valor; sel.dispatchEvent(new Event("change", { bubbles: true })); };
+        const out = {};
+        out.opciones = [...sel.options].map(o => o.value + ":" + o.textContent);
+        out.etiqueta = sel.getAttribute("aria-label");
+        cambiarOrden("nombre");
+        out.porNombre = nombres();
+        const activaAntes = S.activa && S.activa.id;
+        const estrella = document.querySelector('#lista-instancias .item-fav[data-fav-id="creativo"]');
+        out.estrellaNombre = estrella ? estrella.getAttribute("aria-label") : null;
+        out.estrellaAntes = estrella ? estrella.getAttribute("aria-pressed") : null;
+        estrella.focus(); estrella.click();
+        await new Promise(r => setTimeout(r, 60));
+        const fav = document.querySelector('#lista-instancias .item-fav[data-fav-id="creativo"]');
+        out.fav = {
+          pressed: fav ? fav.getAttribute("aria-pressed") : null,
+          foco: document.activeElement && document.activeElement.dataset ? document.activeElement.dataset.favId : null,
+          activa: S.activa && S.activa.id,
+          activaAntes,
+          orden: nombres(),
+          storage: localStorage.getItem("vespera.instancias.favoritas"),
+        };
+        const buscar = document.getElementById("buscar");
+        buscar.value = "o"; buscar.dispatchEvent(new Event("input", { bubbles: true }));
+        out.filtro = { valor: S.filtro, orden: nombres() };
+        buscar.value = ""; buscar.dispatchEvent(new Event("input", { bubbles: true }));
+        out.trasFiltro = nombres();
+        S.preferenciasInstanciasListas = false; S.favoritas = []; S.recientes = {};
+        cargarPreferenciasInstancias();
+        out.recargado = [...S.favoritas];
+        localStorage.setItem("vespera.instancias.favoritas", "{roto");
+        S.preferenciasInstanciasListas = false; cargarPreferenciasInstancias();
+        out.invalido = [...S.favoritas];
+        localStorage.setItem("vespera.instancias.favoritas", JSON.stringify(out.recargado));
+        S.preferenciasInstanciasListas = false; S.favoritas = []; S.recientes = {}; S.instanciasOrden = "recientes";
+        localStorage.removeItem("vespera.instancias.favoritas"); localStorage.removeItem("vespera.instancias.recientes");
+        cargarPreferenciasInstancias();
+        marcarRecienteInstancia("creativo");
+        await seleccionar("aventura");
+        await new Promise(r => setTimeout(r, 250));
+        cambiarOrden("recientes");
+        out.recientes = { orden: nombres(), activa: S.activa && S.activa.id, storage: localStorage.getItem("vespera.instancias.recientes") };
+        const favOtra = document.querySelector('#lista-instancias .item-fav[data-fav-id="creativo"]');
+        if (favOtra) favOtra.click();
+        await new Promise(r => setTimeout(r, 60));
+        out.final = nombres();
+        return out;
+      })()`);
+      if (r.etiqueta !== "Ordenar instancias") throw new Error("falta aria-label del orden: " + JSON.stringify(r));
+      if (r.opciones.join("|") !== "recientes:Recientes|nombre:Nombre|version:Versión") {
+        throw new Error("opciones de orden inesperadas: " + JSON.stringify(r.opciones));
+      }
+      if (r.porNombre.join("|") !== "Aventura con amigos|Creativo|Vespera") {
+        throw new Error("orden por nombre incorrecto: " + JSON.stringify(r.porNombre));
+      }
+      if (r.estrellaNombre !== "Favorita" || r.estrellaAntes !== "false") {
+        throw new Error("estrella sin nombre o aria-pressed inicial: " + JSON.stringify(r));
+      }
+      if (r.fav.pressed !== "true" || r.fav.storage !== '["creativo"]') {
+        throw new Error("favorita no persistida/aria-pressed: " + JSON.stringify(r.fav));
+      }
+      if (r.fav.activa !== r.fav.activaAntes) throw new Error("alternar favorita cambió S.activa: " + JSON.stringify(r.fav));
+      if (r.fav.foco !== "creativo") throw new Error("el foco no volvió a la estrella: " + JSON.stringify(r.fav));
+      if (r.fav.orden.join("|") !== "Creativo|Aventura con amigos|Vespera") {
+        throw new Error("la favorita no quedó primera: " + JSON.stringify(r.fav.orden));
+      }
+      if (r.filtro.valor !== "o" || r.filtro.orden.join("|") !== "Creativo|Aventura con amigos") {
+        throw new Error("filtro + orden/favoritas incorrecto: " + JSON.stringify(r.filtro));
+      }
+      if (r.trasFiltro.join("|") !== "Creativo|Aventura con amigos|Vespera") {
+        throw new Error("no se restauró la lista al limpiar la búsqueda: " + JSON.stringify(r.trasFiltro));
+      }
+      if (r.recargado.join("|") !== "creativo" || r.invalido.length !== 0) {
+        throw new Error("persistencia/lectura defensiva falló: " + JSON.stringify({ rec: r.recargado, inv: r.invalido }));
+      }
+      if (r.recientes.activa !== "aventura" || r.recientes.orden.join("|") !== "Aventura con amigos|Creativo|Vespera") {
+        throw new Error("recientes no respetaron selección: " + JSON.stringify(r.recientes));
+      }
+      if (!r.recientes.storage.includes('"aventura"') || !r.recientes.storage.includes('"creativo"')) {
+        throw new Error("recientes no se guardaron: " + JSON.stringify(r.recientes.storage));
+      }
+      if (r.final.join("|") !== "Creativo|Aventura con amigos|Vespera") {
+        throw new Error("favorita final no quedó primera: " + JSON.stringify(r.final));
+      }
+      return true;
+    },
+  },
   {
     nombre: "instancias-catalogo",
     js: `(async () => { ${BASE}; mostrarDrawer("instancias"); mostrarTabInstancias("catalogo");

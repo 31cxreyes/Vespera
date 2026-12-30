@@ -623,8 +623,36 @@ body.fondo-propio #fondo { background-color: #0c0a12; background-size: cover; ba
 .jugar:focus-visible { outline-offset: 2px; }
 
 .item-instancia:active, .tarjeta:active { transform: none; }
-.item-instancia:focus-visible { border-color: var(--acento); }
+.item-instancia:focus-visible, .item-instancia:focus-within { border-color: var(--acento); }
 .item-instancia:hover .item-nombre, .tarjeta:hover .tarjeta-nombre { color: var(--acento-2); }
+.item-instancia-principal {
+  display: flex; flex: 1 1 auto; min-width: 0; justify-content: space-between; align-items: center;
+  gap: 12px; padding: 0; border: 0; border-radius: 8px; background: none; color: inherit;
+  text-align: left; font: inherit;
+}
+.item-instancia-principal:focus-visible { outline: 2px solid var(--acento); outline-offset: 4px; }
+.item-fav {
+  display: inline-flex; flex: 0 0 auto; align-items: center; justify-content: center;
+  width: 36px; height: 36px; min-width: 36px; min-height: 36px; padding: 0;
+  border: 1px solid var(--linea); border-radius: 999px; background: rgba(255,255,255,0.04);
+  color: var(--suave); line-height: 1;
+  transition: color var(--rapido) var(--curva), border-color var(--rapido) var(--curva), background var(--rapido) var(--curva);
+}
+.item-fav:hover { color: var(--acento-2); border-color: var(--acento); background: var(--acento-suave); }
+.item-fav[aria-pressed="true"] { color: var(--acento); border-color: var(--acento-borde); background: var(--acento-suave); }
+.item-fav:active { transform: translateY(1px); }
+.item-fav:focus-visible { outline: 2px solid var(--acento); outline-offset: 2px; }
+.item-fav-icono { font-size: 17px; line-height: 1; pointer-events: none; }
+.instancias-orden {
+  border: 1px solid var(--linea); background: rgba(255,255,255,0.04);
+  border-radius: 10px; padding: 6px 9px; min-height: 34px; color: var(--texto);
+  font-size: 13px; line-height: 1.2;
+}
+.instancias-orden:hover { border-color: var(--acento); }
+.instancias-orden:focus-visible { outline: 2px solid var(--acento); outline-offset: 2px; }
+@media (max-width: 760px) {
+  .vista-botones .instancias-orden { flex: 1 1 auto; min-width: 0; }
+}
 
 .mini, .fantasma, .tarjeta-acciones button { line-height: 1.2; }
 .mini:hover, .fantasma:hover, .tarjeta-acciones button:hover {

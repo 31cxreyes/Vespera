@@ -127,6 +127,11 @@
     <div class="vista-cabeza">
       <span class="rotulo" id="instancias-cuenta">0 instancias</span>
       <div class="vista-botones">
+        <select id="instancias-orden" class="instancias-orden" aria-label="Ordenar instancias">
+          <option value="recientes">Recientes</option>
+          <option value="nombre">Nombre</option>
+          <option value="version">Versión</option>
+        </select>
         <button type="button" class="mini" id="pack-importar">Importar pack</button>
         <button type="button" class="mini" id="nueva">+ Nueva instancia</button>
         <input type="file" id="archivo-pack" accept=".mrpack,.zip,application/zip" hidden>
@@ -891,6 +896,7 @@
 
 <script src="js/01-nucleo.js"></script>
 <script src="js/02-instancias.js"></script>
+<script src="js/02b-instancias-preferencias.js"></script>
 <script src="js/03-mundos.js"></script>
 <script src="js/04-servidores-cuenta.js"></script>
 <script src="js/05-jugar.js"></script>

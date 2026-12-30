@@ -8,6 +8,24 @@ de GitHub y muestra estas mismas notas con `Ver cambios`.
 
 ### Agregado
 
+- **Orden y favoritas en Mis instancias**: la cabecera de Instancias suma el
+  select `#instancias-orden` ("Recientes" por defecto, "Nombre" y "Versión")
+  junto a Importar pack y + Nueva instancia, sobre las pestañas y sin
+  depender del modo de interfaz. Cada tarjeta de Mis instancias (y de Inicio)
+  pasa a ser un contenedor con botón principal y botón estrella hermano
+  (`aria-label="Favorita"`, `aria-pressed` sincronizado, operables con
+  Enter/Space, objetivo táctil de 36 px y `:focus-visible`); las favoritas van
+  primero en los tres órdenes y alternarlas no cambia `S.activa` y devuelve el
+  foco a la estrella. El orden se aplica solo a la copia filtrada de
+  `pintarRail()` sin mutar `S.instancias` ni `S.filtro`. Favoritas, recientes
+  (marcados al seleccionar y al lanzar Jugar) y orden se guardan en
+  `localStorage` con claves `vespera.instancias.favoritas`,
+  `vespera.instancias.recientes` y `vespera.instancias.orden` usando `i.id`
+  como clave estable, con lectura defensiva y purga de ids ausentes. Nueva
+  captura visual `instancias-favoritos` con pruebas de comportamiento y
+  cobertura en `pruebas/test_ux_instancias.py` y
+  `pruebas/test_accesibilidad.py`. Lógica en
+  `ui/js/02b-instancias-preferencias.js`.
 - **Instancias en dos pestanas**: la vista Instancias ya no mezcla la lista con
   el catalogo; arriba hay un `tablist` con "Mis instancias" (lista, filtro e
   importar pack) y "Catalogo de modpacks" (busqueda en Modrinth con filtros de

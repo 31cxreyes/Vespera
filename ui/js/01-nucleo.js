@@ -88,7 +88,10 @@ function mostrarDrawer(vista) {
     v.classList.toggle("activa", v.id === `vista-${vista}`);
   });
   document.querySelectorAll(".sb-item[data-vista]").forEach((b) => {
-    b.classList.toggle("activo", b.dataset.vista === vista);
+    const activo = b.dataset.vista === vista;
+    b.classList.toggle("activo", activo);
+    if (activo) b.setAttribute("aria-current", "page");
+    else b.removeAttribute("aria-current");
   });
   alAbrirVista(vista);
 }

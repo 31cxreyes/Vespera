@@ -220,13 +220,16 @@ function conectarEventos() {
   // asistente
   $("wizard-atras").addEventListener("click", wzAtras);
   $("wizard-siguiente").addEventListener("click", wzSiguiente);
+  if ($("wizard-solo-crear")) $("wizard-solo-crear").addEventListener("click", () => finalizarWizard(false));
   $("wizard-cerrar").addEventListener("click", wzCancelar);
   document.querySelectorAll("#wz-modos .wz-opcion").forEach((b) => {
     b.addEventListener("click", () => {
       if (W.ocupado) return;
       W.d.modo = b.dataset.wmodo === "experto" ? "experto" : "guiado";
       document.querySelectorAll("#wz-modos .wz-opcion").forEach((x) => {
-        x.classList.toggle("elegida", x === b);
+        const activo = x === b;
+        x.classList.toggle("elegida", activo);
+        x.setAttribute("aria-pressed", activo ? "true" : "false");
       });
       $("wizard").classList.toggle("modo-experto", W.d.modo === "experto");
     });
@@ -273,6 +276,7 @@ function conectarEventos() {
   if (typeof conectarActualizador === "function") conectarActualizador();
 
   document.addEventListener("keydown", (e) => {
+    if (W.abierto) wzTrampaFoco(e);
     const enCampo = e.target instanceof Element
       && /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName);
     if (e.key === "Escape") {

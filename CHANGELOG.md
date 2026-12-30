@@ -8,6 +8,15 @@ de GitHub y muestra estas mismas notas con `Ver cambios`.
 
 ### Agregado
 
+- **Asistente "Crear y jugar" y foco accesible**: el asistente de primera vez
+  ya no arranca con el paso de modo (queda en Ajustes); preselecciona la ultima
+  release estable con chip "Recomendada" al entrar a version, enfoca el
+  buscador y al terminar el boton principal dice "Crear y jugar" (cierra,
+  selecciona la instancia y lanza Minecraft) con "Solo crear" al lado. El modal
+  ahora atrapa Tab dentro de la caja, enfoca el primer control util al abrir,
+  devuelve el foco al boton que lo abrio al cerrar, marca `aria-pressed` en las
+  tarjetas de opcion y `aria-current="page"` en la barra lateral y
+  `aria-current="step"` en el paso actual.
 - **Avisos globales y UX de jugador**: los mensajes de exito/error ahora tambien
   aparecen como toasts (`#toasts`, `avisar()`) en cualquier vista y sobre el
   asistente, en vez de quedar ocultos en Inicio; errores persistentes con boton

@@ -15,6 +15,7 @@ const W = {
   javaCargando: false,
   javaBajando: 0,
   ramTocada: false,
+  retornoFoco: null,
 };
 let wzRamSugerida = null;
 
@@ -50,8 +51,8 @@ function pasosWizard(modo, interfaz) {
     return basica ? ["version", "cargador", "ajustes", "instalar"] : ["java", "version", "cargador", "ajustes", "instalar"];
   }
   return basica
-    ? ["modo", "jugador", "version", "cargador", "ajustes", "instalar"]
-    : ["modo", "jugador", "java", "version", "cargador", "ajustes", "instalar"];
+    ? ["jugador", "version", "cargador", "ajustes", "instalar"]
+    : ["jugador", "java", "version", "cargador", "ajustes", "instalar"];
 }
 const ETIQUETAS_PASO = {
   modo: "modo", jugador: "jugador", java: "java", version: "versión",
@@ -76,6 +77,7 @@ async function esperarFase(clave, alProgreso, sigueVivo = () => true, intentos =
 }
 
 function abrirWizard(modo) {
+  W.retornoFoco = document.activeElement instanceof HTMLElement ? document.activeElement : null;
   W.modo = modo === "nueva" ? "nueva" : "primera";
   W.pasos = pasosWizard(W.modo, S.ajustes.modo === "experto" ? "experto" : "guiado");
   W.paso = 0;
@@ -131,7 +133,9 @@ function abrirWizard(modo) {
   S.tipo = "release";
   S.versiones = [];
   document.querySelectorAll("#wz-modos .wz-opcion").forEach((b) => {
-    b.classList.toggle("elegida", b.dataset.wmodo === W.d.modo);
+    const activo = b.dataset.wmodo === W.d.modo;
+    b.classList.toggle("elegida", activo);
+    b.setAttribute("aria-pressed", activo ? "true" : "false");
   });
   $("wizard").classList.toggle("modo-experto", W.d.modo === "experto");
   $("wizard").classList.toggle("modo-basico", W.d.modo !== "experto");
@@ -139,6 +143,42 @@ function abrirWizard(modo) {
   pintarCuenta(S.cuenta);
   pintarJavaWizard();
   irPasoWizard(0);
+  wzEnfocarInicial();
+}
+
+function wzEnfocables() {
+  const caja = document.querySelector(".wizard-caja");
+  if (!caja) return [];
+  return Array.from(caja.querySelectorAll(
+    'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])',
+  )).filter((el) => !el.disabled && !el.hidden && el.offsetParent !== null
+    && !el.closest(".oculto") && !el.closest("[hidden]"));
+}
+
+function wzEnfocarInicial() {
+  if (!W.abierto) return;
+  const paso = document.querySelector("#wizard .wz-paso.activa");
+  const campo = paso && paso.querySelector("input:not([type=hidden]):not(:disabled), select:not(:disabled), .elegida:not(:disabled)");
+  const boton = $("wizard-siguiente");
+  const meta = (campo && !campo.closest(".oculto") ? campo : null)
+    || (boton && !boton.disabled ? boton : null)
+    || wzEnfocables()[0];
+  if (meta) meta.focus({ preventScroll: true });
+}
+
+function wzTrampaFoco(evento) {
+  if (!W.abierto || evento.key !== "Tab") return;
+  const lista = wzEnfocables();
+  if (!lista.length) return;
+  const primero = lista[0];
+  const ultimo = lista[lista.length - 1];
+  if (evento.shiftKey && document.activeElement === primero) {
+    evento.preventDefault();
+    ultimo.focus();
+  } else if (!evento.shiftKey && document.activeElement === ultimo) {
+    evento.preventDefault();
+    primero.focus();
+  }
 }
 
 function irPasoWizard(indice) {
@@ -154,7 +194,10 @@ function irPasoWizard(indice) {
   W.pasos.forEach((p, n) => {
     const li = document.createElement("li");
     if (n < indice) li.className = "hecho";
-    else if (n === indice) li.className = "actual";
+    else if (n === indice) {
+      li.className = "actual";
+      li.setAttribute("aria-current", "step");
+    }
     const sp = document.createElement("span");
     sp.textContent = ETIQUETAS_PASO[p] || p;
     li.appendChild(sp);
@@ -176,6 +219,11 @@ function irPasoWizard(indice) {
     if (!S.versiones.length) cargarVersiones();
     else pintarVersiones();
     actualizarJavaVersionTexto();
+    setTimeout(() => {
+      if (W.abierto && W.pasos[W.paso] === "version" && $("wz-version-buscar")) {
+        $("wz-version-buscar").focus({ preventScroll: true });
+      }
+    }, 0);
   }
   if (clave === "cargador") cargarCargadoresWizard();
   if (clave === "ajustes") {
@@ -183,6 +231,7 @@ function irPasoWizard(indice) {
   }
   if (clave === "instalar" && !W.instalacion) iniciarInstalacion();
   wzActualizarPie();
+  if (W.abierto) setTimeout(wzEnfocarInicial, 0);
 }
 
 function wzActualizarPie() {
@@ -219,19 +268,22 @@ function wzActualizarPie() {
     texto = "Crear instancia";
     if (!habilitado) pista = "la instancia necesita un nombre";
   }
+  let soloCrear = false;
   if (clave === "instalar") {
     const inst = W.instalacion || {};
     if (W.ocupado) { texto = "Instalando…"; habilitado = false; }
-    else if (inst.estado === "listo") { texto = "Entrar a Vespera"; habilitado = true; }
+    else if (inst.estado === "listo") { texto = "Crear y jugar"; habilitado = true; soloCrear = true; }
     else if (inst.estado === "error") {
-      texto = inst.creada ? "Entrar a Vespera" : "Reintentar";
+      texto = inst.creada ? "Crear y jugar" : "Reintentar";
       habilitado = true;
+      soloCrear = Boolean(inst.creada);
     } else { texto = "Crear instancia"; habilitado = false; }
   }
   if (W.ocupado && clave !== "instalar") { habilitado = false; texto = "Instalando…"; }
 
   boton.textContent = texto;
   boton.disabled = !habilitado;
+  if ($("wizard-solo-crear")) $("wizard-solo-crear").classList.toggle("oculto", !soloCrear);
   $("wizard-pista").textContent = pista;
 }
 
@@ -283,7 +335,7 @@ function wzSiguiente() {
   if (clave === "instalar") {
     const inst = W.instalacion || {};
     if (W.ocupado) return;
-    if (inst.estado === "listo" || (inst.estado === "error" && inst.creada)) return finalizarWizard();
+    if (inst.estado === "listo" || (inst.estado === "error" && inst.creada)) return finalizarWizard(true);
     if (inst.estado === "error" && !inst.creada) return iniciarInstalacion();
   }
 }
@@ -399,7 +451,9 @@ async function cargarVersiones() {
     if (W.sesion !== sesion) return;
     S.versiones = (d.versiones || []).slice(0, 120);
   } catch { if (W.sesion === sesion) S.versiones = []; }
+  const primera = !W.d.version && !buscar && S.tipo === "release" ? S.versiones[0] : null;
   pintarVersiones();
+  if (primera && W.abierto && W.pasos[W.paso] === "version") elegirVersionWizard(primera);
 }
 
 function pintarVersiones() {
@@ -414,11 +468,14 @@ function pintarVersiones() {
     caja.appendChild(p);
     return;
   }
-  S.versiones.forEach((v) => {
+  S.versiones.forEach((v, n) => {
     const b = document.createElement("button");
     b.type = "button";
-    b.className = `version${S.elegida === v.id ? " elegida" : ""}`;
-    b.innerHTML = `<span class="version-id">${esc(v.id)}</span>
+    const elegida = S.elegida === v.id;
+    b.className = `version${elegida ? " elegida" : ""}`;
+    b.setAttribute("aria-pressed", elegida ? "true" : "false");
+    const chip = n === 0 && S.tipo === "release" ? ' <span class="chip-rec">Recomendada</span>' : "";
+    b.innerHTML = `<span class="version-id">${esc(v.id)}${chip}</span>
       <span class="version-meta">${esc(v.fecha || "")} · Java ${esc(v.java)}</span>`;
     b.addEventListener("click", () => elegirVersionWizard(v));
     caja.appendChild(b);
@@ -731,7 +788,7 @@ async function iniciarInstalacion() {
   wzActualizarPie();
 }
 
-async function finalizarWizard() {
+async function finalizarWizard(lanzar = false) {
   const inst = W.instalacion && W.instalacion.instancia;
   const id = inst ? inst.id : null;
   const conError = Boolean(W.instalacion && W.instalacion.estado === "error" && W.instalacion.creada);
@@ -742,6 +799,10 @@ async function finalizarWizard() {
     if (id) {
       await seleccionar(id);
       aviso(conError ? "instancia creada · revisá el cargador en Ajustes" : "instancia lista", conError);
+      if (lanzar && !conError) {
+        aviso("abriendo Minecraft…");
+        await jugar();
+      }
     }
   } catch (e) { aviso(String(e.message), true); }
 }
@@ -753,6 +814,11 @@ function cerrarWizard() {
   W.sesion += 1;
   W.instalacion = null;
   $("wizard").hidden = true;
+  const volver = W.retornoFoco;
+  W.retornoFoco = null;
+  if (volver && document.contains(volver) && !volver.disabled) {
+    volver.focus({ preventScroll: true });
+  }
 }
 
 function wzCancelar() {

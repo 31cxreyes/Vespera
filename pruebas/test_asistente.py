@@ -31,6 +31,26 @@ class AsistenteClases(unittest.TestCase):
             self.assertIn(f'data-paso="{paso}"', html)
         self.assertIn('id="wz-jugador"', html)
 
+    def test_primera_vez_sin_paso_modo_y_cta_crear_y_jugar(self):
+        html = (RAIZ / "ui" / "index.html").read_text(encoding="utf-8")
+        self.assertIn('id="wizard-solo-crear"', html)
+        self.assertIn('["jugador", "version", "cargador", "ajustes", "instalar"]', JS)
+        self.assertIn('["jugador", "java", "version", "cargador", "ajustes", "instalar"]', JS)
+        self.assertIn('texto = "Crear y jugar"', JS)
+        self.assertIn("return finalizarWizard(true)", JS)
+        self.assertIn('chip-rec">Recomendada', JS)
+        self.assertIn(".chip-rec {", CSS)
+        self.assertIn('classList.toggle("oculto", !soloCrear)', JS)
+
+    def test_foco_del_modal_y_aria(self):
+        self.assertIn("function wzTrampaFoco(evento)", JS)
+        self.assertIn("function wzEnfocables()", JS)
+        self.assertIn('if (W.abierto) wzTrampaFoco(e);', JS)
+        self.assertIn('b.setAttribute("aria-pressed"', JS)
+        self.assertIn('li.setAttribute("aria-current", "step")', JS)
+        self.assertIn('b.setAttribute("aria-current", "page")', JS)
+        self.assertIn("volver.focus({ preventScroll: true })", JS)
+
     def test_listas_del_asistente_tienen_estilo(self):
         self.assertIn('b.className = `version${', JS)
         self.assertIn(".version {", CSS)

@@ -518,6 +518,12 @@ body.con-player .contenido { padding-bottom: 92px; }
 .wz-titulo { margin: 6px 0 10px; font-size: var(--t-2xl); }
 .wz-kicker { color: var(--acento); letter-spacing: 0.14em; text-transform: uppercase; font-size: 11px; }
 .wz-opciones, .wz-cargadores { display: grid; gap: 10px; }
+.chip-rec {
+  display: inline-block; margin-left: 6px; padding: 2px 7px; border-radius: 999px;
+  background: var(--acento-suave); color: var(--acento-2); border: 1px solid var(--acento-borde);
+  font-family: var(--ui); font-size: 10px; font-weight: 700; letter-spacing: 0.04em;
+  text-transform: uppercase; vertical-align: middle;
+}
 .wz-opcion {
   text-align: left; border: 1px solid var(--linea); background: rgba(255,255,255,0.03);
   border-radius: 14px; padding: 14px;

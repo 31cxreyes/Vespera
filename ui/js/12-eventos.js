@@ -109,6 +109,7 @@ function conectarEventos() {
   $("ajuste-modo-interfaz").addEventListener("change", () => guardarModoInterfaz());
   $("ajuste-cristal").addEventListener("change", programarGuardadoCristal);
   conectarAjustesSecciones();
+  conectarSelectorInterfaz();
   $("shader-importar").addEventListener("click", () => $("archivo-shader").click());
   if ($("recursos-refrescar")) $("recursos-refrescar").addEventListener("click", cargarRecursos);
   if ($("telefono-crear")) $("telefono-crear").addEventListener("click", crearTelefono);

@@ -11,6 +11,7 @@ async function iniciar() {
     S.instancias = d.instancias || [];
     S.instanciasCargadas = true;
     S.ajustes = d.ajustes || {};
+    if (typeof aplicarInterfaz === "function") aplicarInterfaz(S.ajustes.interfaz);
     S.java = d.java || [];
     S.configurado = d.configurado !== false;
     S.modo = d.modo || S.ajustes.modo || "guiado";

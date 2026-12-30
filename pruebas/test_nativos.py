@@ -142,7 +142,8 @@ class SelectOscuro(unittest.TestCase):
         css = (Path(__file__).resolve().parent.parent / "ui" / "estilo.css").read_text(encoding="utf-8")
         self.assertIn("color-scheme: dark", css)
         self.assertIn("select option", css)
-        self.assertIn("background-color: #1c1726", css)
+        self.assertIn("--panel-solido: #1c1726;", css)
+        self.assertIn("background-color: var(--panel-solido);", css)
 
 
 if __name__ == "__main__":

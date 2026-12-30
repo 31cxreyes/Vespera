@@ -35,6 +35,9 @@ ESTADOS_CLAVE = {
     "ajustes-actualizador-error", "ajustes-respaldos",
     "ajustes-basico", "ajustes-telefono", "asistente-modo", "asistente-version",
     "asistente-instalar", "reproductor", "inicio-vacio",
+    "interfaz-aurora", "interfaz-aurora-ajustes",
+    "interfaz-estacion", "interfaz-estacion-ajustes",
+    "interfaz-nocturna", "interfaz-nocturna-ajustes",
 }
 
 
@@ -55,7 +58,7 @@ class RegresionVisual(unittest.TestCase):
             for intento in range(2):
                 proceso = subprocess.run(
                     [NODE, str(SCRIPT), cls.url, str(cls.salida), str(EDGE)],
-                    cwd=str(RAIZ), capture_output=True, text=True, timeout=300,
+                    cwd=str(RAIZ), capture_output=True, text=True, timeout=420,
                 )
                 salida = f"{proceso.stdout}\n{proceso.stderr}"
                 reporte = None

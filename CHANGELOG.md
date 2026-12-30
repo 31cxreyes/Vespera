@@ -28,6 +28,23 @@ de GitHub y muestra estas mismas notas con `Ver cambios`.
   `ui/estilo.css`, mock en `pruebas/mock_ui.py`, captura visual
   `ajustes-telefono` y pruebas en `pruebas/test_ux_ajustes.py`,
   `pruebas/test_accesibilidad.py` y `pruebas/test_diseno.py`.
+- **Cuatro interfaces intercambiables**: Ajustes › Apariencia suma el bloque
+  "Interfaz" (visible en modo básico y experto, arriba de Fondo de pantalla)
+  con radios nativos `name="ajuste-interfaz"` dentro de un `radiogroup`
+  "Estilo de interfaz" y miniaturas CSS: **Vespera** (la vista clásica, por
+  defecto), **Aurora** (navegación superior turquesa, superficies planas,
+  Ajustes segmentados e Inicio como banda ancha), **Estación** (riel de iconos
+  de 76 px con etiqueta al pasar el foco, densidad compacta, mono en títulos y
+  Ajustes en lista lateral) y **Nocturna** (dock flotante centrado, tarjetas de
+  24 px, títulos grandes y Ajustes en tarjetas). El mismo HTML cambia con
+  `body[data-interfaz]` mediante variables de layout y tokens de color; el
+  selector aplica al instante, autoguarda con debounce de 180 ms, token y
+  reversión (`#ajuste-interfaz-estado`), y `POST /api/ajustes` persiste
+  `interfaz` con lista blanca en `nucleo/instancias.py` (valores desconocidos o
+  archivos viejos caen a `vespera`). Seis capturas visuales nuevas (inicio y
+  Ajustes › Apariencia por variante, con recarga real en Nocturna), cobertura
+  en `pruebas/test_ux_interfaces.py` y `pruebas/test_accesibilidad.py`. Lógica
+  en `ui/js/06e-interfaces.js`.
 - **Orden y favoritas en Mis instancias**: la cabecera de Instancias suma el
   select `#instancias-orden` ("Recientes" por defecto, "Nombre" y "Versión")
   junto a Importar pack y + Nueva instancia, sobre las pestañas y sin

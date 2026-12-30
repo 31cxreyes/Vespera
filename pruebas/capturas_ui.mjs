@@ -162,6 +162,11 @@ const BASE = `(() => {
     if (jb) { jb.disabled = false; jb.classList.remove("corriendo"); }
     S.ajustes.modo = "experto";
     S.ajustesSeccion = null;
+    if (typeof AUTO_AJUSTES !== "undefined") {
+      clearTimeout(AUTO_AJUSTES.esperas.interfaz);
+      AUTO_AJUSTES.confirmado.interfaz = "vespera";
+    }
+    if (typeof aplicarInterfaz === "function") aplicarInterfaz("vespera");
     if (typeof reiniciarPreferenciasInstancias === "function") reiniciarPreferenciasInstancias();
     if (typeof aplicarModoInterfaz === "function") aplicarModoInterfaz();
     if (window.__demoInstancias) S.instancias = JSON.parse(JSON.stringify(window.__demoInstancias));
@@ -184,6 +189,12 @@ const BASE = `(() => {
   if (typeof mostrarDrawer === "function") mostrarDrawer("inicio");
   return true;
 })()`;
+
+const INTERFACES_CAPTURA = [
+  { variante: "aurora", inicio: "interfaz-aurora", ajustes: "interfaz-aurora-ajustes" },
+  { variante: "estacion", inicio: "interfaz-estacion", ajustes: "interfaz-estacion-ajustes" },
+  { variante: "nocturna", inicio: "interfaz-nocturna", ajustes: "interfaz-nocturna-ajustes" },
+];
 
 const ESTADOS = [
   { nombre: "inicio", js: BASE },
@@ -674,7 +685,160 @@ const ESTADOS = [
       return true;
     },
   },
+  ...estadosInterfaz(),
 ];
+
+async function comprobarInterfaz(variante, conAjustes, recargada = false) {
+  if (recargada) {
+    const t0 = Date.now();
+    while (Date.now() - t0 < 9000) {
+      try {
+        const listo = await evalJs(`typeof S !== "undefined" && Boolean(S.instanciasCargadas) && document.querySelectorAll(".sb-item").length > 0 && document.readyState === "complete" && window.__recargaInterfaz !== true`);
+        if (listo) break;
+      } catch { /* la pagina se esta recargando */ }
+      await sleep(120);
+    }
+    await evalJs(`(async () => {
+      const listo = () => typeof S !== "undefined" && Boolean(S.instanciasCargadas) && document.querySelectorAll(".sb-item").length > 0;
+      const t0 = Date.now();
+      while (!listo() && Date.now() - t0 < 6000) await new Promise((r) => setTimeout(r, 50));
+      await new Promise((r) => setTimeout(r, 260));
+      window.__demoInstancias = JSON.parse(JSON.stringify(S.instancias));
+      mostrarDrawer("ajustes");
+      mostrarSeccionAjustes("apariencia");
+      await new Promise((r) => setTimeout(r, 160));
+      return true;
+    })()`);
+  }
+  const datos = await evalJs(`(async () => {
+    const variante = ${JSON.stringify(variante)};
+    const conAjustes = ${conAjustes ? "true" : "false"};
+    const body = document.body;
+    const nav = document.getElementById("sb");
+    const tira = document.getElementById("estado-tira");
+    const cabecera = document.querySelector(".barra-superior");
+    const cuenta = document.getElementById("jugador-caja");
+    const vistaAjustes = document.getElementById("vista-ajustes");
+    const panel = document.getElementById("ajustes-panel-apariencia");
+    const nr = nav.getBoundingClientRect();
+    const tr = tira.getBoundingClientRect();
+    const hr = cabecera.getBoundingClientRect();
+    const cr = cuenta.getBoundingClientRect();
+    const vw = window.innerWidth;
+    const vh = window.innerHeight;
+    const stNav = getComputedStyle(nav);
+    const items = [...nav.querySelectorAll(".sb-item")].filter((b) => getComputedStyle(b).display !== "none");
+    const activo = nav.querySelector(".sb-item.activo");
+    const ar = activo ? activo.getBoundingClientRect() : null;
+    const radios = [...document.querySelectorAll('input[name="ajuste-interfaz"]')];
+    const radioMarcado = document.querySelector('input[name="ajuste-interfaz"]:checked');
+    const pista = document.getElementById("ajuste-interfaz-estado").textContent;
+    const enAjustes = vistaAjustes.classList.contains("activa") && panel.classList.contains("activa");
+    const destino = nav.querySelector('.sb-item[data-vista="instancias"]');
+    if (!destino) return { error: "sin acceso a Instancias en la navegacion" };
+    destino.click();
+    const vistaTrasClick = S.vista;
+    if (conAjustes) {
+      mostrarDrawer("ajustes");
+      mostrarSeccionAjustes("apariencia");
+    } else {
+      mostrarDrawer("inicio");
+    }
+    return {
+      declarado: body.dataset.interfaz,
+      S: S.ajustes && S.ajustes.interfaz,
+      Sinterfaz: S.interfaz,
+      radioMarcado: radioMarcado ? radioMarcado.value : null,
+      radios: radios.length,
+      navVisible: stNav.display !== "none" && stNav.visibility !== "hidden" && nr.width > 0 && nr.height > 0,
+      navDentro: nr.left >= -1 && nr.top >= -1 && nr.right <= vw + 1 && nr.bottom <= vh + 1,
+      navSobreTira: nr.bottom <= tr.top + 1,
+      navBajoCabecera: nr.top >= hr.bottom - 1,
+      navZ: Number(stNav.zIndex) || 0,
+      items: items.length,
+      itemsConCaja: items.every((b) => {
+        const r = b.getBoundingClientRect();
+        return r.width >= 24 && r.height >= 24;
+      }),
+      activoVisible: Boolean(ar && ar.width > 0 && ar.height > 0 && ar.left >= -1 && ar.right <= vw + 1 && ar.top >= -1 && ar.bottom <= vh + 1),
+      cuentaVisible: cr.width > 0 && cr.left >= -1 && cr.right <= vw + 1 && cr.top >= -1 && cr.bottom <= vh + 1,
+      sinScrollX: document.documentElement.scrollWidth <= vw + 1,
+      vistaTrasClick,
+      error: null,
+      enAjustes,
+      enAjustesTrasClick: vistaAjustes.classList.contains("activa") && panel.classList.contains("activa"),
+      pista,
+    };
+  })()`);
+  const fallo = (motivo) => {
+    throw new Error(`interfaz ${variante}: ${motivo} :: ${JSON.stringify(datos)}`);
+  };
+  if (datos.error) fallo(datos.error);
+  if (datos.declarado !== variante) fallo("data-interfaz incorrecto");
+  if (datos.S !== variante || datos.Sinterfaz !== variante) fallo("estado S.interfaz incorrecto");
+  if (!datos.navVisible || !datos.navDentro) fallo("navegacion fuera de pantalla");
+  if (!datos.navSobreTira) fallo("la navegacion tapa la tira de estado");
+  if (!datos.navBajoCabecera) fallo("la navegacion tapa la cabecera");
+  if (datos.navZ >= 30) fallo("la navegacion queda sobre los modales");
+  if (datos.items < 5 || !datos.itemsConCaja) fallo("faltan accesos de navegacion utilizables");
+  if (!datos.activoVisible) fallo("el acceso activo no se ve");
+  if (!datos.cuentaVisible) fallo("la cuenta no se ve en la cabecera");
+  if (!datos.sinScrollX) fallo("hay scroll horizontal");
+  if (datos.vistaTrasClick !== "instancias") fallo("la navegacion no cambio de vista");
+  if (conAjustes) {
+    if (!datos.enAjustes) fallo("no quedo abierta Ajustes > Apariencia");
+    if (datos.radios !== 4) fallo("faltan radios de interfaz");
+    if (datos.radioMarcado !== variante) fallo("el radio de la interfaz no esta marcado");
+    if (!datos.enAjustesTrasClick) fallo("no se pudo volver a Ajustes > Apariencia");
+    if (recargada) {
+      if (datos.pista !== "") fallo("la pista deberia arrancar vacia tras recargar");
+    } else if (datos.pista !== "Guardado") {
+      fallo("la pista no confirmo Guardado");
+    }
+    const r = await fetch(`${URL_BASE}/api/ajustes`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ interfaz: "vespera" }),
+    });
+    if (!r.ok) throw new Error("no se pudo restaurar la interfaz del mock");
+  }
+}
+
+function estadosInterfaz() {
+  const lista = [];
+  for (const caso of INTERFACES_CAPTURA) {
+    const variante = caso.variante;
+    lista.push({
+      nombre: caso.inicio,
+      variante,
+      js: `(async () => { ${BASE}; aplicarInterfaz(${JSON.stringify(variante)}); await new Promise((r) => setTimeout(r, 120)); return true; })()`,
+      prueba: () => comprobarInterfaz(variante, false),
+    });
+    lista.push({
+      nombre: caso.ajustes,
+      variante,
+      js: `(async () => {
+        ${BASE};
+        mostrarDrawer("ajustes");
+        mostrarSeccionAjustes("apariencia");
+        const radio = document.querySelector('input[name="ajuste-interfaz"][value=' + JSON.stringify(${JSON.stringify(variante)}) + ']');
+        const antes = { marcado: document.querySelector('input[name="ajuste-interfaz"]:checked').value, dato: document.body.dataset.interfaz };
+        radio.click();
+        const inmediato = { dato: document.body.dataset.interfaz, pista: document.getElementById("ajuste-interfaz-estado").textContent };
+        const pista = document.getElementById("ajuste-interfaz-estado");
+        const t0 = Date.now();
+        while (Date.now() - t0 < 4000 && pista.textContent !== "Guardado") await new Promise((r) => setTimeout(r, 40));
+        if (antes.marcado !== "vespera" || antes.dato !== "vespera") throw new Error("el selector no arranco en vespera: " + JSON.stringify(antes));
+        if (inmediato.dato !== ${JSON.stringify(variante)} || inmediato.pista !== "Guardando…") throw new Error("la interfaz no se aplico al instante: " + JSON.stringify(inmediato));
+        if (pista.textContent !== "Guardado") throw new Error("la interfaz no se autoguardo: " + pista.textContent);
+        ${variante === "nocturna" ? "window.__recargaInterfaz = true; setTimeout(() => location.reload(), 40);" : ""}
+        return true;
+      })()`,
+      prueba: () => comprobarInterfaz(variante, true, variante === "nocturna"),
+    });
+  }
+  return lista;
+}
 
 async function metricas() {
   return evalJs(`(() => {
@@ -763,7 +927,7 @@ async function main() {
       const archivo = join(SALIDA, tamano.id, `${estado.nombre}.png`);
       writeFileSync(archivo, Buffer.from(shot.result.data, "base64"));
       reporte.estados.push({
-        estado: estado.nombre, tamano: tamano.id, archivo, ...metrica,
+        estado: estado.nombre, variante: estado.variante || "vespera", tamano: tamano.id, archivo, ...metrica,
         axe: Array.isArray(axe) ? axe : [],
         erroresNuevos: erroresJs.slice(antesErrores),
         redFallidaNueva: peticionesFallidas.slice(antesRed),

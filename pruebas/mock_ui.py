@@ -15,6 +15,11 @@ from urllib.parse import parse_qs, urlparse
 
 RAIZ = Path(__file__).resolve().parent.parent
 UI = RAIZ / "ui"
+INTERFACES = ("vespera", "aurora", "estacion", "nocturna")
+AJUSTES_BASE = {
+    "jugador": "Vespera", "modo": "experto", "cuenta": "offline",
+    "interfaz": "vespera", "ultima": "vespera", "oscurecer_fondo": 0, "cristal": True,
+}
 
 INSTANCIAS = [
     {
@@ -157,6 +162,14 @@ class MockHandler(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(cuerpo)
 
+    def _ajustes(self):
+        with self.server.ajustes_lock:
+            return dict(self.server.ajustes)
+
+    def _guardar_ajustes(self, ajustes):
+        with self.server.ajustes_lock:
+            self.server.ajustes = dict(ajustes)
+
     def _archivo(self, ruta: Path):
         if not ruta.is_file():
             self.send_error(404)
@@ -196,10 +209,7 @@ class MockHandler(BaseHTTPRequestHandler):
 
         if ruta == "/api/inicio":
             return self._json({
-                "ajustes": {
-                    "jugador": "Vespera", "modo": "experto", "cuenta": "offline",
-                    "ultima": "vespera", "oscurecer_fondo": 0, "cristal": True,
-                },
+                "ajustes": self._ajustes(),
                 "instancias": INSTANCIAS,
                 "java": [
                     {"mayor": 25, "origen": "sistema", "ruta": "C:/Java/25"},
@@ -358,13 +368,12 @@ class MockHandler(BaseHTTPRequestHandler):
                 cuerpo = {}
         ruta = urlparse(self.path).path
         if ruta == "/api/ajustes":
-            ajustes = {
-                "jugador": "Vespera", "modo": "experto", "cuenta": "offline",
-                "ultima": "vespera", "oscurecer_fondo": 0, "cristal": True,
-            }
+            ajustes = self._ajustes()
             if isinstance(cuerpo, dict):
                 if "modo" in cuerpo:
                     ajustes["modo"] = "experto" if cuerpo["modo"] == "experto" else "guiado"
+                if "interfaz" in cuerpo and str(cuerpo["interfaz"]) in INTERFACES:
+                    ajustes["interfaz"] = str(cuerpo["interfaz"])
                 if "cristal" in cuerpo:
                     ajustes["cristal"] = bool(cuerpo["cristal"])
                 if "oscurecer_fondo" in cuerpo:
@@ -373,7 +382,8 @@ class MockHandler(BaseHTTPRequestHandler):
                     ajustes["jugador"] = str(cuerpo["jugador"])
                 if "configurado" in cuerpo:
                     ajustes["configurado"] = bool(cuerpo["configurado"])
-            return self._json({"ok": True, "ajustes": ajustes})
+            self._guardar_ajustes(ajustes)
+            return self._json({"ok": True, "ajustes": self._ajustes()})
         if ruta == "/api/musica/listas":
             return self._json({"ok": True, "favoritos": CANCIONES[:2], "listas": []})
         if ruta == "/api/instancias/respaldo":
@@ -442,6 +452,8 @@ def iniciar(host: str = "127.0.0.1", puerto: int = 0) -> tuple[ThreadingHTTPServ
         {"id": "e5f6a7b8", "nombre": "Moto de casa", "creado": "2026-12-27T09:15:00Z"},
     ]
     servidor = ThreadingHTTPServer((host, puerto), MockHandler)
+    servidor.ajustes = dict(AJUSTES_BASE)
+    servidor.ajustes_lock = threading.Lock()
     hilo = threading.Thread(target=servidor.serve_forever, daemon=True)
     hilo.start()
     url = f"http://{host}:{servidor.server_address[1]}"

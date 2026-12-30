@@ -7,7 +7,7 @@
 <title>Vespera</title>
 <link rel="stylesheet" href="estilo.css">
 </head>
-<body class="modo-basico">
+<body class="modo-basico" data-interfaz="vespera">
 
 <div id="fondo" aria-hidden="true"></div>
 <div id="fondo-oscuro" aria-hidden="true"></div>
@@ -529,7 +529,37 @@
 
     <div class="aj-panel" id="ajustes-panel-apariencia" role="tabpanel" aria-labelledby="ajustes-tab-apariencia">
       <div class="aj-bloque panel-vidrio">
-        <div class="aj-titulo">Interfaz</div>
+        <fieldset class="interfaz-campo">
+          <legend class="interfaz-leyenda">Interfaz</legend>
+          <p class="pista interfaz-ayuda">Elegí cómo querés ver Vespera: probá las cuatro y quedate con la que más te guste.</p>
+          <div class="interfaz-opciones" role="radiogroup" aria-label="Estilo de interfaz">
+            <label class="interfaz-opcion">
+              <input type="radio" name="ajuste-interfaz" value="vespera" aria-label="Vespera" checked>
+              <span class="interfaz-muestra interfaz-muestra--vespera" aria-hidden="true"></span>
+              <span class="interfaz-nombre">Vespera</span>
+              <span class="interfaz-desc">Barra lateral con etiquetas: la vista clásica.</span>
+            </label>
+            <label class="interfaz-opcion">
+              <input type="radio" name="ajuste-interfaz" value="aurora" aria-label="Aurora">
+              <span class="interfaz-muestra interfaz-muestra--aurora" aria-hidden="true"></span>
+              <span class="interfaz-nombre">Aurora</span>
+              <span class="interfaz-desc">Navegación superior despejada, más ancho para jugar.</span>
+            </label>
+            <label class="interfaz-opcion">
+              <input type="radio" name="ajuste-interfaz" value="estacion" aria-label="Estación">
+              <span class="interfaz-muestra interfaz-muestra--estacion" aria-hidden="true"></span>
+              <span class="interfaz-nombre">Estación</span>
+              <span class="interfaz-desc">Riel mínimo de iconos y menos aire: modo concentración.</span>
+            </label>
+            <label class="interfaz-opcion">
+              <input type="radio" name="ajuste-interfaz" value="nocturna" aria-label="Nocturna">
+              <span class="interfaz-muestra interfaz-muestra--nocturna" aria-hidden="true"></span>
+              <span class="interfaz-nombre">Nocturna</span>
+              <span class="interfaz-desc">Dock inferior con accesos grandes y directos.</span>
+            </label>
+          </div>
+          <p class="pista aj-guardado" id="ajuste-interfaz-estado" role="status" aria-live="polite"></p>
+        </fieldset>
         <div class="campo">
           <label for="ajuste-modo-interfaz">Modo de la interfaz</label>
           <select id="ajuste-modo-interfaz">
@@ -962,6 +992,7 @@
 <script src="js/06b-shaders-ui.js"></script>
 <script src="js/06c-ajustes-secciones.js"></script>
 <script src="js/06d-telefono.js"></script>
+<script src="js/06e-interfaces.js"></script>
 <script src="js/07-jugador-registro.js"></script>
 <script src="js/08-asistente.js"></script>
 <script src="js/09-musica.js"></script>

@@ -27,7 +27,9 @@ Ejemplos:
 
 ## Regla de oro: agente caido, agente relanzado
 
-Si un agente se corta por cualquier motivo (limite de uso del proveedor, error de API, timeout, sesion caida, respuesta vacia), se vuelve a levantar de inmediato: follow-up al mismo `sessionID` y, si ya no existe, relanzarlo con el encargo completo. Minimo 3 reintentos; si sigue fallando, se parte la tarea o se reasigna a otro agente, pero nunca se deja huerfana. Si el director hizo el trabajo de un agente caido, igual lo relanza cuando vuelva el servicio para que lo revise y complete.
+Si un agente se corta por cualquier motivo (limite de uso del proveedor, error de API, timeout, sesion caida, respuesta vacia, cierre inesperado), se vuelve a levantar de inmediato: follow-up al mismo `sessionID` y, si ya no existe, relanzarlo con el encargo completo. Minimo 3 reintentos; si sigue fallando, se parte la tarea o se reasigna a otro agente, pero nunca se deja huerfana. Si el corte es por limite de uso (p. ej. `Free usage limit reached`), se reintenta igual hasta 3 veces; si el limite persiste, el director o los agentes vivos cubren la tarea y el agente original se relanza cuando vuelva el servicio para que revise y complete. Si el director hizo el trabajo de un agente caido, igual lo relanza.
+
+**Al decir "continua"**: cuando Verse diga "continua" o "continue" (o equivalente), el director reactiva a TODOS los agentes del equipo (caidos, inactivos y sin encargo) con tareas concretas y sigue la conversacion y el ciclo de mejora sin esperar otra orden. No alcanza con relanzar solo al ultimo que se corto.
 
 ## Reglas que siguen todos
 

@@ -239,6 +239,14 @@ de GitHub y muestra estas mismas notas con `Ver cambios`.
 
 ### Corregido
 
+- **Accesibilidad WCAG con axe-core en la regresion visual**: el harness de
+  capturas corre `axe-core` (tags `wcag2a`, `wcag2aa`, `wcag21a`, `wcag21aa`,
+  `wcag22aa`) por cada estado y `test_visual.py` falla si hay violaciones; el CI
+  instala `axe-core@4.14.1` antes de la visual. Corregidos los hallazgos:
+  `#log-fuente` con `aria-label`, `.wizard-cuerpo` enfocable
+  (`tabindex="0"`, `role="region"`), botones del reproductor con `aria-label`
+  que incluye su texto visible (`Auto, autoplay`, `Fav, favorito`) y
+  `aria-pressed` en favorito, y `.toast-cerrar` de 24x24 px con foco visible.
 - **Nombres accesibles en controles**: el selector de presets JVM
   (`#ajuste-jvm-preset`) ahora tiene `aria-label="Preset de JVM"` y el boton
   lateral "Tu servidor" usa un `aria-label` que coincide con su texto visible

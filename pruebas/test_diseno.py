@@ -178,6 +178,10 @@ class EstadosDeComponentes(unittest.TestCase):
             ("registro", "Registro"), ("musica", "Música"), ("ajustes", "Ajustes"),
         ):
             self.assertRegex(HTML, rf'data-vista="{vista}" aria-label="{etiqueta}"')
+        self.assertRegex(HTML, r'<select id="log-fuente" class="mini" aria-label="Fuente del registro">')
+        self.assertRegex(HTML, r'<div class="wizard-cuerpo" tabindex="0" role="region" aria-label="Pasos del asistente">')
+        self.assertRegex(HTML, r'id="player-autoplay" aria-label="Auto, autoplay"')
+        self.assertRegex(HTML, r'id="player-fav" aria-label="Fav, favorito" aria-pressed="false"')
 
 
 class ModulosDeInterfaz(unittest.TestCase):

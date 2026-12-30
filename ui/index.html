@@ -406,7 +406,7 @@
     <div class="vista-cabeza">
       <span class="rotulo" id="log-resumen">registro</span>
       <div class="vista-botones">
-        <select id="log-fuente" class="mini">
+        <select id="log-fuente" class="mini" aria-label="Fuente del registro">
           <option value="juego">Juego</option>
           <option value="arranque">Arranque</option>
         </select>
@@ -746,8 +746,8 @@
     <span class="p-tiempo" id="player-duracion">0:00</span>
   </div>
   <div class="player-extras">
-    <button type="button" class="p-btn p-texto p-autoplay activo" id="player-autoplay" aria-label="Autoplay" aria-pressed="true">auto</button>
-    <button type="button" class="p-btn p-texto" id="player-fav" aria-label="Favorito">fav</button>
+    <button type="button" class="p-btn p-texto p-autoplay activo" id="player-autoplay" aria-label="Auto, autoplay" aria-pressed="true">auto</button>
+    <button type="button" class="p-btn p-texto" id="player-fav" aria-label="Fav, favorito" aria-pressed="false">fav</button>
     <select id="player-lista" class="p-lista" aria-label="Guardar en lista">
       <option value="">guardar en lista…</option>
     </select>
@@ -770,7 +770,7 @@
       <ol class="wizard-pasos" id="wizard-pasos"></ol>
       <button type="button" class="cerrar" id="wizard-cerrar" aria-label="Cerrar asistente">×</button>
     </header>
-    <div class="wizard-cuerpo">
+    <div class="wizard-cuerpo" tabindex="0" role="region" aria-label="Pasos del asistente">
       <section class="wz-paso" data-paso="modo">
         <p class="wz-kicker">primeros pasos</p>
         <h2 class="wz-titulo" id="wizard-titulo">Bienvenido a Vespera</h2>

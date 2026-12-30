@@ -90,6 +90,10 @@ jobs:
           npm install -g "oxlint@1.100.0"
           oxlint ui/js web/app.js --deny-warnings
 
+      - name: axe-core para la regresion visual
+        shell: pwsh
+        run: npm install --no-save --no-package-lock --ignore-scripts axe-core@4.14.1
+
       - name: Regresion visual en Edge headless
         shell: pwsh
         env:

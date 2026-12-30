@@ -118,6 +118,19 @@ class RegresionVisual(unittest.TestCase):
                 self.assertEqual(e.get("erroresNuevos"), [])
                 self.assertEqual(e.get("redFallidaNueva"), [])
 
+    def test_accesibilidad_axe_sin_violaciones(self):
+        if not self.reporte.get("axe"):
+            return
+        hallazgos = []
+        for e in self.reporte["estados"]:
+            for v in e.get("axe") or []:
+                ejemplos = ", ".join(v.get("ejemplos") or [])
+                hallazgos.append(
+                    f"{e['estado']}/{e['tamano']}: {v['id']} ({v.get('impacto')}, "
+                    f"{v.get('nodos')} nodos) {ejemplos}"
+                )
+        self.assertEqual(hallazgos, [])
+
     def test_cada_estado_genera_una_captura_legible(self):
         for e in self.reporte["estados"]:
             with self.subTest(tamano=e["tamano"], estado=e["estado"]):

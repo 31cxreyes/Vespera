@@ -1,14 +1,22 @@
 // Capturas visuales de Vespera con Edge headless por CDP.
 // Uso: node pruebas/capturas_ui.mjs <url> <carpeta-salida> [ruta-edge]
 import { spawn } from "node:child_process";
-import { mkdirSync, writeFileSync, rmSync, existsSync } from "node:fs";
+import { mkdirSync, writeFileSync, rmSync, existsSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join, resolve } from "node:path";
+import { dirname, join, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
 
 const URL_BASE = process.argv[2] || "http://127.0.0.1:8811";
 const SALIDA = resolve(process.argv[3] || "pruebas/capturas-salida");
 const EDGE = process.argv[4] || process.env.EDGE_PATH
   || "C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe";
+
+const AQUI = dirname(fileURLToPath(import.meta.url));
+const AXE = [
+  process.env.VESPERA_AXE,
+  join(AQUI, "..", "node_modules", "axe-core", "axe.min.js"),
+  join(process.cwd(), "node_modules", "axe-core", "axe.min.js"),
+].filter(Boolean).find((p) => existsSync(p)) || "";
 
 const TAMANOS = [
   { id: "escritorio", width: 1320, height: 820 },
@@ -206,6 +214,15 @@ const ESTADOS = [
     js: `(async () => { ${BASE}; S.ajustes.modo = "experto"; aplicarModoInterfaz(); mostrarDrawer("ajustes"); mostrarSeccionAjustes("apariencia"); await new Promise(r => setTimeout(r, 250)); return true; })()`,
     prueba: async () => {
       const cristal = await evalJs(`(async () => {
+        const esperarPista = async (id, ms = 3000) => {
+          const t0 = Date.now();
+          while (Date.now() - t0 < ms) {
+            const p = document.getElementById(id).textContent;
+            if (p === "Guardado" || p.startsWith("No se pudo")) return p;
+            await new Promise(r => setTimeout(r, 40));
+          }
+          return document.getElementById(id).textContent;
+        };
         const caja = document.getElementById("ajuste-cristal");
         const antes = caja.checked;
         caja.click();
@@ -214,19 +231,19 @@ const ESTADOS = [
           claseCristal: document.body.classList.contains("cristal"),
           pista: document.getElementById("ajuste-cristal-estado").textContent,
         };
-        await new Promise(r => setTimeout(r, 420));
+        const pistaApagado = await esperarPista("ajuste-cristal-estado");
         const apagado = {
           checked: caja.checked,
           claseCristal: document.body.classList.contains("cristal"),
-          pista: document.getElementById("ajuste-cristal-estado").textContent,
+          pista: pistaApagado,
           guardado: S.ajustes.cristal,
         };
         caja.click();
-        await new Promise(r => setTimeout(r, 420));
+        const pistaEncendido = await esperarPista("ajuste-cristal-estado");
         const encendido = {
           checked: caja.checked,
           claseCristal: document.body.classList.contains("cristal"),
-          pista: document.getElementById("ajuste-cristal-estado").textContent,
+          pista: pistaEncendido,
           guardado: S.ajustes.cristal,
         };
         return { antes, inmediato, apagado, encendido };
@@ -242,23 +259,32 @@ const ESTADOS = [
         throw new Error("el cristal no se autoguardó al encenderlo: " + JSON.stringify(cristal));
       }
       const modo = await evalJs(`(async () => {
+        const esperarPista = async (id, ms = 3000) => {
+          const t0 = Date.now();
+          while (Date.now() - t0 < ms) {
+            const p = document.getElementById(id).textContent;
+            if (p === "Guardado" || p.startsWith("No se pudo")) return p;
+            await new Promise(r => setTimeout(r, 40));
+          }
+          return document.getElementById(id).textContent;
+        };
         const sel = document.getElementById("ajuste-modo-interfaz");
         sel.value = "guiado";
         sel.dispatchEvent(new Event("change", { bubbles: true }));
-        await new Promise(r => setTimeout(r, 260));
+        const pistaBasico = await esperarPista("ajuste-modo-estado");
         const basico = {
           modo: S.ajustes.modo,
           bodyBasico: document.body.classList.contains("modo-basico"),
-          pista: document.getElementById("ajuste-modo-estado").textContent,
+          pista: pistaBasico,
           avanzadoOculto: document.getElementById("ajustes-tab-avanzado").classList.contains("oculto"),
         };
         sel.value = "experto";
         sel.dispatchEvent(new Event("change", { bubbles: true }));
-        await new Promise(r => setTimeout(r, 260));
+        const pistaExperto = await esperarPista("ajuste-modo-estado");
         const experto = {
           modo: S.ajustes.modo,
           bodyExperto: document.body.classList.contains("modo-experto"),
-          pista: document.getElementById("ajuste-modo-estado").textContent,
+          pista: pistaExperto,
           avanzadoOculto: document.getElementById("ajustes-tab-avanzado").classList.contains("oculto"),
         };
         return { basico, experto };
@@ -494,7 +520,16 @@ async function main() {
   if (!lista) throw new Error("la interfaz no termino de cargar las instancias");
   await evalJs(`window.__demoInstancias = JSON.parse(JSON.stringify(S.instancias)); true`);
 
-  const reporte = { url: URL_BASE, estados: [], errores: [], tamanos: TAMANOS.map((t) => t.id) };
+  let axeListo = false;
+  if (AXE) {
+    await evalJs(`${readFileSync(AXE, "utf8")}\n;typeof axe !== "undefined"`);
+    axeListo = Boolean(await evalJs(`typeof axe !== "undefined" && typeof axe.run === "function"`));
+    if (!axeListo) throw new Error(`axe-core no se pudo inicializar desde ${AXE}`);
+  }
+
+  const reporte = {
+    url: URL_BASE, axe: axeListo, estados: [], errores: [], tamanos: TAMANOS.map((t) => t.id),
+  };
 
   for (const tamano of TAMANOS) {
     await cmd("Emulation.setDeviceMetricsOverride", {
@@ -505,19 +540,33 @@ async function main() {
       const antesErrores = erroresJs.length;
       const antesRed = peticionesFallidas.length;
       let metrica;
+      let axe = [];
       try {
         await evalJs(estado.js);
         if (estado.prueba) await estado.prueba();
         await sleep(220);
         metrica = await metricas();
+        if (axeListo) {
+          axe = await evalJs(`(async () => {
+            const r = await axe.run(document, {
+              resultTypes: ["violations"],
+              runOnly: { type: "tag", values: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"] },
+            });
+            return r.violations.map((v) => ({
+              id: v.id, impacto: v.impact || "minor", nodos: v.nodes.length,
+              ejemplos: v.nodes.slice(0, 3).map((n) => String((n.target || []).join(" ")).slice(0, 120)),
+            }));
+          })()`);
+        }
       } catch (e) {
-        metrica = { error: String(e.message || e) };
+        metrica = metrica || { error: String(e.message || e) };
       }
       const shot = await cmd("Page.captureScreenshot", { format: "png", fromSurface: true });
       const archivo = join(SALIDA, tamano.id, `${estado.nombre}.png`);
       writeFileSync(archivo, Buffer.from(shot.result.data, "base64"));
       reporte.estados.push({
         estado: estado.nombre, tamano: tamano.id, archivo, ...metrica,
+        axe: Array.isArray(axe) ? axe : [],
         erroresNuevos: erroresJs.slice(antesErrores),
         redFallidaNueva: peticionesFallidas.slice(antesRed),
       });
@@ -527,7 +576,8 @@ async function main() {
   reporte.errores = [...new Set(erroresJs)];
   reporte.redFallida = [...new Set(peticionesFallidas)];
   writeFileSync(join(SALIDA, "reporte.json"), JSON.stringify(reporte, null, 2));
-  console.log(`capturas=${reporte.estados.length} errores=${reporte.errores.length}`);
+  const totalAxe = reporte.estados.reduce((n, e) => n + (e.axe || []).length, 0);
+  console.log(`capturas=${reporte.estados.length} errores=${reporte.errores.length} axe=${axeListo ? totalAxe : "apagado"}`);
 }
 
 try {

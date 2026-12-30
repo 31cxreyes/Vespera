@@ -837,8 +837,10 @@ function actualizarPlayerUI() {
   $("player-play").setAttribute("aria-label", M.sonando ? "Pausar" : "Reproducir");
   $("player-play").title = M.sonando ? "Pausar" : "Reproducir";
   const fav = $("player-fav");
-  fav.classList.toggle("activo", esFavorito(M.actual.id));
-  fav.title = esFavorito(M.actual.id) ? "Quitar de favoritos" : "Agregar a favoritos";
+  const favorito = esFavorito(M.actual.id);
+  fav.classList.toggle("activo", favorito);
+  fav.setAttribute("aria-pressed", favorito ? "true" : "false");
+  fav.title = favorito ? "Quitar de favoritos" : "Agregar a favoritos";
   if (!M.sonando && !M.cargando && M.actual.duracion) {
     $("player-duracion").textContent = fmtTiempo(M.actual.duracion);
   }

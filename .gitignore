@@ -26,6 +26,9 @@ perfiles.json
 config.local.json
 *.local.json
 
+# --- node ---
+node_modules/
+
 # --- python ---
 __pycache__/
 *.py[cod]

@@ -111,19 +111,29 @@ async function buscarShaders(evento) {
   }
 }
 
-async function instalarShader(slug, boton) {
+async function instalarShader(slug, boton, tarea = null, instancia = "") {
   if (!S.activa || !slug) return;
+  const idInst = instancia || S.activa.id;
+  if (!tarea) {
+    tarea = dlCrear("shader", `Instalar shader ${slug}`, {
+      detalle: "en cola",
+      reintentar: () => instalarShader(slug, null, null, idInst),
+    });
+  }
   if (boton) {
     boton.disabled = true;
     boton.textContent = "Instalando…";
   }
   try {
+    dlActualizar(tarea, "descargando e instalando…");
     const d = await enviar("/api/recursos/instalar", {
-      instancia: S.activa.id, slug, tipo: "shader",
+      instancia: idInst, slug, tipo: "shader",
     });
+    dlCerrar(tarea, "ok", d.pack || d.archivo || slug);
     aviso(`shader instalado · ${d.pack || d.archivo || slug}`);
-    await mirarShadersPista();
+    if (S.activa && S.activa.id === idInst) await mirarShadersPista();
   } catch (e) {
+    dlCerrar(tarea, "error", String(e.message));
     aviso(String(e.message), true);
   } finally {
     if (boton) {

@@ -410,22 +410,31 @@ async function exportarMrpack() {
 const PISTA_PACK = "Importá un .mrpack de Modrinth o un .zip con mods. Un zip de CurseForge que solo lista IDs no se puede bajar sin clave de API.";
 let packZipPendiente = null;
 
-async function subirPack(archivo, mc = "", cargador = "") {
+async function subirPack(archivo, mc = "", cargador = "", tarea = null) {
+  if (!tarea) {
+    tarea = dlCrear("pack", `Importar ${archivo.name}`, {
+      detalle: "en cola",
+      reintentar: () => subirPack(archivo, mc, cargador, null),
+    });
+  }
   aviso("importando pack…");
   pintarEstadoTira({ fase: "descargando", detalle: archivo.name });
   try {
+    dlActualizar(tarea, "subiendo e instalando…");
     const r = await fetch(
       `/api/modpacks/importar?nombre=${encodeURIComponent(archivo.name.replace(/\.(mrpack|zip)$/i, ""))}&mc=${encodeURIComponent(mc)}&cargador=${encodeURIComponent(cargador)}`,
       { method: "POST", headers: { "Content-Type": "application/zip" }, body: archivo },
     );
     const d = await r.json().catch(() => ({}));
     if (!r.ok || d.ok === false) throw new Error(d.motivo || `HTTP ${r.status}`);
+    dlCerrar(tarea, "ok", d.instancia ? `pack ${d.instancia.nombre}` : "pack importado");
     await recargarInstancias();
     if (d.instancia) await seleccionar(d.instancia.id);
     aviso(`pack importado · ${d.instancia.nombre}`);
     mostrarDrawer("inicio");
     return true;
   } catch (err) {
+    dlCerrar(tarea, "error", String(err.message));
     aviso(String(err.message), true);
     return false;
   } finally {
@@ -478,10 +487,16 @@ async function buscarPacksCatalogo(evento) {
   }
 }
 
-async function instalarPackCatalogo(slug, boton) {
+async function instalarPackCatalogo(slug, boton, tarea = null, mcFijo = null, cargadorFijo = null) {
   if (!slug) return;
-  const mc = ($("pack-busca-mc") && $("pack-busca-mc").value.trim()) || "";
-  const cargador = ($("pack-busca-cargador") && $("pack-busca-cargador").value) || "";
+  const mc = mcFijo !== null ? mcFijo : (($("pack-busca-mc") && $("pack-busca-mc").value.trim()) || "");
+  const cargador = cargadorFijo !== null ? cargadorFijo : (($("pack-busca-cargador") && $("pack-busca-cargador").value) || "");
+  if (!tarea) {
+    tarea = dlCrear("pack", `Instalar pack ${slug}`, {
+      detalle: "en cola",
+      reintentar: () => instalarPackCatalogo(slug, null, null, mc, cargador),
+    });
+  }
   if (boton) {
     boton.disabled = true;
     boton.textContent = "Instalando…";
@@ -489,12 +504,15 @@ async function instalarPackCatalogo(slug, boton) {
   aviso(`instalando pack ${slug}…`);
   pintarEstadoTira({ fase: "descargando", detalle: slug });
   try {
+    dlActualizar(tarea, "descargando e instalando…");
     const d = await enviar("/api/modpacks/instalar", { slug, mc, cargador });
+    dlCerrar(tarea, "ok", d.instancia ? `pack ${d.instancia.nombre}` : "pack instalado");
     await recargarInstancias();
     if (d.instancia) await seleccionar(d.instancia.id);
     aviso(`pack instalado · ${d.instancia.nombre}${d.version ? " " + d.version : ""}`);
     mostrarDrawer("inicio");
   } catch (e) {
+    dlCerrar(tarea, "error", String(e.message));
     aviso(String(e.message), true);
   } finally {
     if (boton) {
@@ -668,20 +686,32 @@ async function buscarRecursos(evento) {
   }
 }
 
-async function instalarRecurso(slug, boton) {
+async function instalarRecurso(slug, boton, tarea = null, instancia = "") {
   if (!S.activa || !slug) return;
+  const idInst = instancia || S.activa.id;
+  if (!tarea) {
+    tarea = dlCrear("recurso", `Instalar resource pack ${slug}`, {
+      detalle: "en cola",
+      reintentar: () => instalarRecurso(slug, null, null, idInst),
+    });
+  }
   if (boton) {
     boton.disabled = true;
     boton.textContent = "Instalando…";
   }
   try {
+    dlActualizar(tarea, "descargando e instalando…");
     const d = await enviar("/api/recursos/instalar", {
-      instancia: S.activa.id, slug, tipo: "resourcepack",
+      instancia: idInst, slug, tipo: "resourcepack",
     });
-    S.recursos = d.packs || [];
-    pintarRecursos();
+    dlCerrar(tarea, "ok", d.archivo || slug);
+    if (S.activa && S.activa.id === idInst) {
+      S.recursos = d.packs || [];
+      pintarRecursos();
+    }
     aviso(`resource pack instalado · ${d.archivo || slug}`);
   } catch (e) {
+    dlCerrar(tarea, "error", String(e.message));
     aviso(String(e.message), true);
   } finally {
     if (boton) {
@@ -695,14 +725,31 @@ async function alternarShaders(evento) {
   if (!S.activa) return;
   const caja = evento.target;
   const activo = caja.checked;
+  const instancia = S.activa.id;
   caja.disabled = true;
   $("shaders-estado").textContent = activo ? "instalando…" : "apagando…";
+  await aplicarShaders(activo, instancia, caja);
+}
+
+async function aplicarShaders(activo, instancia, caja = null, tarea = null) {
+  const idInst = instancia || (S.activa && S.activa.id);
+  if (!idInst) return;
+  if (!tarea) {
+    tarea = dlCrear("shader", activo ? "Activar shaders" : "Desactivar shaders", {
+      detalle: "en cola",
+      reintentar: () => aplicarShaders(activo, idInst, null, null),
+    });
+  }
+  const cajaActiva = caja || $("ajuste-shaders");
   try {
-    const d = await enviar("/api/shaders", { instancia: S.activa.id, activo });
+    dlActualizar(tarea, activo ? "instalando shaders…" : "apagando shaders…");
+    const d = await enviar("/api/shaders", { instancia: idInst, activo });
+    dlCerrar(tarea, "ok", d.activo ? "activados" : "apagados");
+    if (!S.activa || S.activa.id !== idInst) return;
     const estado = { ...S.activa, shaders: d.activo };
     S.activa = estado;
     S.instancias = S.instancias.map((i) => (i.id === estado.id ? estado : i));
-    caja.checked = d.activo;
+    if (cajaActiva) cajaActiva.checked = d.activo;
     S.shaders = d;
     pintarShaders();
     $("shaders-estado").textContent = d.activo ? "activados" : "apagados";
@@ -712,11 +759,14 @@ async function alternarShaders(evento) {
     aviso(d.activo ? "shaders activados · reiniciá el juego si estaba abierto"
                    : "shaders apagados");
   } catch (e) {
-    caja.checked = !activo;
-    $("shaders-estado").textContent = activo ? "apagados" : "activados";
+    dlCerrar(tarea, "error", String(e.message));
+    if (cajaActiva && (!S.activa || S.activa.id === idInst)) {
+      cajaActiva.checked = !activo;
+      $("shaders-estado").textContent = activo ? "apagados" : "activados";
+    }
     aviso(String(e.message), true);
   } finally {
-    caja.disabled = false;
+    if (cajaActiva) cajaActiva.disabled = false;
   }
 }
 
@@ -725,15 +775,34 @@ async function reinstalarCargador() {
   const i = S.activa;
   const cargador = String(i.cargador || "").toLowerCase();
   if (!cargador || cargador === "vanilla") return;
+  await instalarCargador(i.id, cargador);
+}
+
+async function instalarCargador(idInst, cargador, tarea = null) {
+  if (!idInst) return;
+  const nombre = NOMBRE_CARGADOR[cargador] || cargador;
+  if (!tarea) {
+    tarea = dlCrear("cargador", `Instalar ${nombre}`, {
+      detalle: "en cola",
+      reintentar: () => instalarCargador(idInst, cargador, null),
+    });
+  }
   const boton = $("ajuste-cargador");
   boton.disabled = true;
   boton.textContent = "Instalando…";
   try {
-    await enviar("/api/instancias/cargador", { id: i.id });
-    const res = await esperarFase(`cargador-${i.id}`, (f) => { boton.textContent = f.detalle || "Instalando…"; });
+    dlActualizar(tarea, "instalando…");
+    await enviar("/api/instancias/cargador", { id: idInst });
+    const res = await esperarFase(`cargador-${idInst}`, (f) => {
+      const detalle = f.detalle || "Instalando…";
+      dlActualizar(tarea, detalle);
+      if (!S.activa || S.activa.id === idInst) boton.textContent = detalle;
+    });
     if (res.fase !== "listo") throw new Error(res.detalle || "no se pudo instalar el cargador");
-    aviso(`${NOMBRE_CARGADOR[cargador] || cargador} listo`);
+    dlCerrar(tarea, "ok", `${nombre} listo`);
+    aviso(`${nombre} listo`);
   } catch (e) {
+    dlCerrar(tarea, "error", String(e.message));
     aviso(String(e.message).toUpperCase(), true);
   } finally {
     boton.disabled = false;

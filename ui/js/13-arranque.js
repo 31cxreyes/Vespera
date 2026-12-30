@@ -6,6 +6,8 @@ async function iniciar() {
   conectarEventos();
   pintarRail();
   pintarHero();
+  if (typeof pintarBadgesMods === "function") pintarBadgesMods();
+  if (typeof pintarBarraNuevaVersion === "function") pintarBarraNuevaVersion();
   try {
     const d = await pedir("/api/inicio");
     S.instancias = d.instancias || [];
@@ -20,6 +22,7 @@ async function iniciar() {
     S.actualizacion = d.actualizacion || null;
     if (typeof AZ !== "undefined" && !AZ.datos) AZ.datos = S.actualizacion;
     if (typeof pintarActualizador === "function") pintarActualizador();
+    if (typeof pintarBadgesMods === "function") pintarBadgesMods();
     document.body.classList.toggle("dev", S.dev);
     $("jugador-nombre").value = S.ajustes.jugador || "Jugador";
     pintarAvatarJugador(S.ajustes.jugador);

@@ -21,14 +21,31 @@
     </svg>
     <span class="marca-nombre">Vespera</span>
   </div>
-  <div class="jugador" id="jugador-caja">
-    <span class="jugador-avatar" id="jugador-avatar" aria-hidden="true">J</span>
-    <span class="jugador-texto">
-      <label for="jugador-nombre">Jugador</label>
-      <input id="jugador-nombre" maxlength="16" spellcheck="false" autocomplete="off" value="Jugador">
-    </span>
+  <div class="barra-derecha">
+    <div class="barra-acciones">
+      <button type="button" class="barra-accion" id="abrir-paleta" aria-label="Paleta de comandos Ctrl K" aria-keyshortcuts="Control+K Meta+K" aria-haspopup="dialog" aria-controls="modal-paleta" title="Paleta de comandos (Ctrl+K)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+        <span class="barra-accion-tecla" aria-hidden="true">Ctrl K</span>
+      </button>
+      <button type="button" class="barra-accion barra-accion-atajos" id="abrir-atajos" aria-label="Atajos de teclado (?)" aria-keyshortcuts="?" aria-haspopup="dialog" aria-controls="modal-atajos" title="Atajos de teclado (?)">
+        <span aria-hidden="true">?</span>
+      </button>
+    </div>
+    <div class="jugador" id="jugador-caja">
+      <span class="jugador-avatar" id="jugador-avatar" aria-hidden="true">J</span>
+      <span class="jugador-texto">
+        <label for="jugador-nombre">Jugador</label>
+        <input id="jugador-nombre" maxlength="16" spellcheck="false" autocomplete="off" value="Jugador">
+      </span>
+    </div>
   </div>
 </header>
+
+<div class="barra-nueva-version" id="barra-nueva-version" role="region" aria-label="Nueva versión de Vespera" hidden>
+  <span class="barra-nueva-version-texto" id="barra-nueva-version-texto"></span>
+  <button type="button" class="mini" id="barra-nueva-version-ver">Ver actualización</button>
+  <button type="button" class="barra-nueva-version-cerrar" id="barra-nueva-version-cerrar" aria-label="Descartar aviso de nueva versión">✕</button>
+</div>
 
 <div class="toasts" id="toasts" aria-live="polite" aria-atomic="false"></div>
 
@@ -56,6 +73,7 @@
   <button type="button" class="sb-item" data-vista="mods" aria-label="Mods">
     <span class="sb-icono" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 4 7v10l8 4 8-4V7l-8-4Z"/><path d="m4 7 8 4 8-4"/><path d="M12 11v10"/></svg></span>
     <span class="sb-nombre">Mods</span>
+    <span class="sb-badge oculto" aria-hidden="true"></span>
   </button>
   <button type="button" class="sb-item solo-experto" data-vista="registro" aria-label="Registro">
     <span class="sb-icono" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="m7 9 3 3-3 3"/><path d="M13 15h4"/></svg></span>
@@ -80,6 +98,7 @@
         <h1 class="hero-titulo" id="hero-titulo">—</h1>
         <p class="hero-meta" id="hero-meta"></p>
         <p class="hero-cargador" id="hero-cargador"></p>
+        <p class="hero-chip oculto" id="hero-mods-actualizaciones"></p>
         <div class="hero-vacio oculto" id="hero-vacio">
           <button type="button" class="jugar compacto" id="hero-crear">Crear mi primera instancia</button>
           <button type="button" class="mini" id="hero-importar">Importar un modpack</button>
@@ -809,7 +828,10 @@
 <footer class="estado-tira" id="estado-tira">
   <span id="estado-java">Java · —</span>
   <span id="estado-ram">RAM · —</span>
-  <span id="estado-descarga">Sin descargas</span>
+  <button type="button" class="tira-descargas" id="abrir-descargas" aria-expanded="false" aria-controls="modal-descargas" aria-haspopup="dialog" title="Ver historial de descargas">
+    <span class="tira-descargas-icono" aria-hidden="true"></span>
+    <span id="estado-descarga">Sin descargas</span>
+  </button>
 </footer>
 
 <div class="player-bar" id="player-bar" hidden>
@@ -1002,10 +1024,95 @@
   </div>
 </div>
 
+<div class="menu-contextual" id="menu-instancia" role="menu" aria-label="Acciones de la instancia" hidden></div>
+
+<div class="dl-overlay" id="modal-descargas" role="dialog" aria-modal="true" aria-labelledby="dl-titulo" hidden>
+  <div class="dl-caja panel-vidrio">
+    <div class="dl-cabeza">
+      <div>
+        <span class="rotulo">Descargas</span>
+        <h2 id="dl-titulo">Descargas e historial</h2>
+      </div>
+      <button type="button" class="cerrar" id="dl-cerrar" aria-label="Cerrar descargas">×</button>
+    </div>
+    <p class="pista" id="dl-resumen" aria-live="polite"></p>
+    <div class="dl-seccion">
+      <h3 class="dl-subtitulo">En curso</h3>
+      <div class="dl-lista" id="dl-activas"></div>
+    </div>
+    <div class="dl-seccion">
+      <div class="dl-seccion-cabeza">
+        <h3 class="dl-subtitulo">Historial</h3>
+        <button type="button" class="mini" id="dl-limpiar">Limpiar historial</button>
+      </div>
+      <div class="dl-lista" id="dl-historial"></div>
+    </div>
+  </div>
+</div>
+
+<div class="paleta-overlay" id="modal-paleta" role="dialog" aria-modal="true" aria-label="Paleta de comandos" hidden>
+  <div class="paleta-caja panel-vidrio">
+    <div class="paleta-buscador">
+      <svg class="paleta-lupa" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+      <input id="paleta-q" class="paleta-q" type="text" role="combobox" aria-expanded="true" aria-controls="paleta-lista" aria-autocomplete="list" aria-label="Buscar comando" placeholder="Buscar vistas, instancias, acciones…" autocomplete="off" spellcheck="false">
+      <button type="button" class="paleta-cerrar" id="paleta-cerrar" aria-label="Cerrar paleta Esc">Esc</button>
+    </div>
+    <div class="paleta-lista" id="paleta-lista" role="listbox" aria-label="Comandos"></div>
+    <p class="paleta-pista" id="paleta-pista" aria-live="polite"></p>
+  </div>
+</div>
+
+<div class="atajos-overlay" id="modal-atajos" role="dialog" aria-modal="true" aria-labelledby="atajos-titulo" hidden>
+  <div class="atajos-caja panel-vidrio">
+    <div class="atajos-cabeza">
+      <div>
+        <span class="rotulo">Referencia</span>
+        <h2 id="atajos-titulo">Atajos de teclado</h2>
+      </div>
+      <button type="button" class="cerrar" id="atajos-cerrar" aria-label="Cerrar atajos">×</button>
+    </div>
+    <div class="atajos-grilla">
+      <section class="atajos-grupo">
+        <h3>Navegación</h3>
+        <dl class="atajos-lista">
+          <div class="atajos-fila"><dt><kbd>Ctrl</kbd> + <kbd>K</kbd></dt><dd>Abrir la paleta de comandos</dd></div>
+          <div class="atajos-fila"><dt><kbd>?</kbd></dt><dd>Ver esta hoja de atajos</dd></div>
+          <div class="atajos-fila"><dt><kbd>Esc</kbd></dt><dd>Cerrar menús, paneles o diálogos</dd></div>
+          <div class="atajos-fila"><dt><kbd>Enter</kbd></dt><dd>Jugar desde Inicio</dd></div>
+        </dl>
+      </section>
+      <section class="atajos-grupo">
+        <h3>Instancias</h3>
+        <dl class="atajos-lista">
+          <div class="atajos-fila"><dt>Clic derecho</dt><dd>Abrir el menú de la instancia</dd></div>
+          <div class="atajos-fila"><dt><kbd>Shift</kbd> + <kbd>F10</kbd></dt><dd>Abrir el menú desde el teclado</dd></div>
+          <div class="atajos-fila"><dt><kbd>↑</kbd> <kbd>↓</kbd></dt><dd>Recorrer las acciones del menú</dd></div>
+        </dl>
+      </section>
+      <section class="atajos-grupo">
+        <h3>Paleta</h3>
+        <dl class="atajos-lista">
+          <div class="atajos-fila"><dt><kbd>↑</kbd> <kbd>↓</kbd></dt><dd>Elegir un comando</dd></div>
+          <div class="atajos-fila"><dt><kbd>Enter</kbd></dt><dd>Ejecutar el comando seleccionado</dd></div>
+          <div class="atajos-fila"><dt>Escribir</dt><dd>Filtrar por vista, instancia o acción</dd></div>
+        </dl>
+      </section>
+      <section class="atajos-grupo">
+        <h3>Descargas</h3>
+        <dl class="atajos-lista">
+          <div class="atajos-fila"><dt>Barra inferior</dt><dd>Abrir el panel de descargas e historial</dd></div>
+        </dl>
+      </section>
+    </div>
+  </div>
+</div>
+
 <script src="vendor/qrcode.min.js"></script>
 <script src="js/01-nucleo.js"></script>
 <script src="js/02-instancias.js"></script>
 <script src="js/02b-instancias-preferencias.js"></script>
+<script src="js/02c-menu-instancia.js"></script>
+<script src="js/02d-panel-descargas.js"></script>
 <script src="js/03-mundos.js"></script>
 <script src="js/04-servidores-cuenta.js"></script>
 <script src="js/05-jugar.js"></script>
@@ -1014,6 +1121,7 @@
 <script src="js/06c-ajustes-secciones.js"></script>
 <script src="js/06d-telefono.js"></script>
 <script src="js/06e-interfaces.js"></script>
+<script src="js/06g-badges.js"></script>
 <script src="js/07-jugador-registro.js"></script>
 <script src="js/08-asistente.js"></script>
 <script src="js/09-musica.js"></script>
@@ -1021,6 +1129,7 @@
 <script src="js/11-actualizador.js"></script>
 <script src="js/12-eventos.js"></script>
 <script src="js/12b-servidor-local.js"></script>
+<script src="js/12c-paleta-atajos.js"></script>
 <script src="js/13-arranque.js"></script>
 </body>
 </html>

@@ -46,7 +46,7 @@ function pintarNotasCambios(caja, d) {
     p.textContent = texto;
     caja.appendChild(p);
   };
-  for (const cruda of String(d.notas || "").split("\n")) {
+  for (const cruda of String(d.notas || "").split("\n").slice(0, 200)) {
     const linea = cruda.trim();
     if (!linea) { cerrarLista(); continue; }
     const encabezado = linea.match(/^#{1,6}\s+(.*)$/);
@@ -119,6 +119,7 @@ function pintarActualizador() {
   }
   pie.textContent = pieTexto;
   pie.classList.toggle("oculto", !pieTexto);
+  if (typeof pintarBarraNuevaVersion === "function") pintarBarraNuevaVersion();
 }
 
 async function comprobarActualizacion(forzar = true) {
@@ -139,19 +140,29 @@ async function comprobarActualizacion(forzar = true) {
   }
 }
 
-async function descargarActualizacion() {
+async function descargarActualizacion(tarea = null) {
   const d = AZ.datos;
   if (AZ.descargando || AZ.cargando || !d || !d.disponible || !d.verificable) return;
+  const version = d.ultima || "";
+  if (!tarea) {
+    tarea = dlCrear("actualizador", `Descargar Vespera${version ? ` ${version}` : ""}`, {
+      detalle: "en cola",
+      reintentar: () => descargarActualizacion(null),
+    });
+  }
   AZ.descargando = true;
   AZ.error = "";
   AZ.descarga = null;
   pintarActualizador();
   try {
+    dlActualizar(tarea, "descargando instalador…");
     AZ.descarga = await enviar("/api/actualizacion/descargar", {});
     AZ.notasVisibles = false;
+    dlCerrar(tarea, "ok", `${AZ.descarga.archivo} · ${mbActualizador(AZ.descarga.bytes)}`);
     aviso(`instalador ${AZ.descarga.archivo} descargado y verificado`);
   } catch (e) {
     AZ.error = String(e.message || e);
+    dlCerrar(tarea, "error", AZ.error);
     aviso(AZ.error, true);
   } finally {
     AZ.descargando = false;
@@ -182,7 +193,7 @@ function conectarActualizador() {
     AZ.descarga = null;
     comprobarActualizacion(true);
   });
-  $("actualizador-descargar").addEventListener("click", descargarActualizacion);
+  $("actualizador-descargar").addEventListener("click", () => descargarActualizacion());
   $("actualizador-notas-toggle").addEventListener("click", alternarNotasActualizacion);
   AZ.datos = S.actualizacion || null;
   pintarActualizador();

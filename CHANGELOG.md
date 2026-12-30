@@ -8,6 +8,47 @@ de GitHub y muestra estas mismas notas con `Ver cambios`.
 
 ### Agregado
 
+- **Ola 5 — ciclo de juego más fluido**:
+  - **Menú contextual por instancia (5a)**: clic derecho, `Menu` o `Shift+F10`
+    sobre una tarjeta de Instancias abre `#menu-instancia` (`role="menu"`,
+    `menuitem`/`separator`, trampa de foco, flechas/Home/End, Escape/Tab,
+    clic afuera y retorno de foco) con Jugar, Abrir carpeta, Favorita,
+    Ajustes de la instancia, Duplicar, Exportar `.mrpack` y Eliminar (en
+    peligro). Revalidación de instancia activa tras cada `await`
+    (`02c-menu-instancia.js`); la estrella devuelve el foco a la tarjeta
+    reordenada.
+  - **Panel de descargas con Reintentar (5b)**: el pie (`#abrir-descargas`,
+    `aria-expanded`, `aria-controls`) abre `#modal-descargas` con tareas
+    activas en vivo y las últimas 16 en historial (`localStorage`
+    `vespera.descargas.historial`, tope 16/24, sin payload de reintento: tras
+    recargar no hay botones muertos). Todas las tareas (mods, Java, packs,
+    recursos, shaders, cargador, actualizador) crean tarea `DL` y capturan la
+    instancia explícita para reintentar; si el callback cancela o no arranca
+    tarea nueva, el error se conserva. Estados `ok`/`error`/`cancelada`, foco
+    preservado y trampa de foco (`02d-panel-descargas.js`).
+  - **Paleta de comandos Ctrl+K y hoja de atajos `?` (5c)**: `#modal-paleta`
+    con combobox accesible (`role="combobox"`, `aria-activedescendant`,
+    listbox con `option`/`aria-selected`, flechas/Enter/Escape), acciones
+    reales (Ir, Acciones, Ajustes, Instancias), tope 80 con total y pista
+    para refinar; `#modal-atajos` con la hoja de teclas (Ctrl+K, `?`, Esc,
+    Enter en Inicio, flechas, F10). Los atajos globales se procesan antes de
+    las trampas de foco; foco validado al cerrar y al ejecutar comandos
+    (`12c-paleta-atajos.js`).
+  - **Badges de mods y barra de nueva versión (5d)**: badge en la entrada
+    Mods de la barra lateral (oculto en 0, `99+` y etiqueta dinámica) y chip
+    en el hero; revisión silenciosa con enfriamiento de 5 min por instancia,
+    caché por instancia para no borrar el badge al cambiar y volver, debounce
+    de 700 ms y botón manual siempre consulta. Barra fina `#barra-nueva-version`
+    solo si la versión normalizada difiere y no se descartó
+    (`vespera.actualizador.version-descartada`), con `body.con-barra-version`
+    y offsets por interfaz; notas del actualizador recortadas a 200 líneas
+    (`06g-badges.js`).
+  - **Cobertura**: `pruebas/test_ux_menu_instancia.py`,
+    `test_ux_descargas.py`, `test_ux_badges.py`, `test_ux_paleta.py`;
+    `mock_ui.py` (`/api/mods/actualizaciones`, `/api/_mock/actualizaciones`,
+    `/api/_mock/version`) y 6 capturas nuevas (`instancias-menu`,
+    `descargas-panel`, `inicio-badges`, `barra-version`, `paleta-command`,
+    `atajos-hoja`) en la regresión visual con axe.
 - **Teléfono en la red local como pestaña propia**: Ajustes suma la pestaña
   "Teléfono" (orden Cuenta, Apariencia, Instancia, Teléfono, Avanzado), visible
   en modo guiado y experto; Avanzado sigue siendo solo para expertos. Reúne el

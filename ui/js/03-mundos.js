@@ -92,21 +92,32 @@ async function cargarMods() {
     S.fijadosMods = [];
     modsInstancia = "";
     pintarMods();
+    if (typeof pintarBadgesMods === "function") pintarBadgesMods();
     return;
   }
-  if (modsInstancia !== S.activa.id) {
-    modsInstancia = S.activa.id;
-    S.actualizacionesMods = [];
-    S.fijadosMods = [];
+  const idPedido = S.activa.id;
+  if (modsInstancia !== idPedido) {
+    modsInstancia = idPedido;
+    // Restaurar lo ya revisado de esta instancia evita que el badge parpadee
+    // o desaparezca al volver dentro del enfriamiento de 5 minutos.
+    const guardadas = REV_MODS.cache[idPedido];
+    S.actualizacionesMods = guardadas ? guardadas.actualizaciones.slice() : [];
+    S.fijadosMods = guardadas ? guardadas.fijados.slice() : [];
+    if (typeof pintarBadgesMods === "function") pintarBadgesMods();
   }
   try {
-    const d = await pedir(`/api/mods?instancia=${encodeURIComponent(S.activa.id)}`);
+    const d = await pedir(`/api/mods?instancia=${encodeURIComponent(idPedido)}`);
+    if (!S.activa || S.activa.id !== idPedido) return;
     S.mods = d.mods || [];
     const fase = d.fase || {};
     if (fase.fase === "instalando") $("mods-estado").textContent = `instalando · ${fase.detalle || ""}`;
     else if (fase.fase === "error") $("mods-estado").textContent = fase.detalle || "falló";
-  } catch { S.mods = []; }
+  } catch {
+    if (!S.activa || S.activa.id !== idPedido) return;
+    S.mods = [];
+  }
   pintarMods();
+  programarRevisionMods();
 }
 
 function pintarActualizacionesMods() {
@@ -114,6 +125,7 @@ function pintarActualizacionesMods() {
   const cabeza = $("mods-actualizaciones-cabeza");
   if (!caja || !cabeza) return;
   caja.innerHTML = "";
+  if (typeof pintarBadgesMods === "function") pintarBadgesMods();
   const lista = S.actualizacionesMods || [];
   if (!S.activa || !lista.length) {
     cabeza.classList.add("oculto");
@@ -139,25 +151,78 @@ function pintarActualizacionesMods() {
   });
 }
 
-async function cargarActualizacionesMods() {
-  if (!S.activa) { aviso("elegí una instancia", true); return; }
+const REV_MODS = { firma: "", temporizador: 0, ultima: {}, cache: {} };
+const REV_MODS_ESPERA_MS = 5 * 60 * 1000;
+
+function firmaRevisionMods() {
+  if (!S.activa) return "";
+  const mods = (S.mods || []).map((m) => `${m.archivo}:${m.version || ""}`).join(",");
+  return `${S.activa.id}|${mods}`;
+}
+
+function programarRevisionMods() {
+  if (!S.activa) return;
+  if (typeof pintarBadgesMods === "function") pintarBadgesMods();
+  const instancia = S.activa.id;
+  const cargador = String(S.activa.cargador || "vanilla").toLowerCase();
+  if (cargador === "vanilla" || !(S.mods || []).length) return;
+  const firma = firmaRevisionMods();
+  if (firma === REV_MODS.firma) return;
+  // Enfriamiento por instancia: la revisión silenciosa no repite consultas a
+  // Modrinth si esa instancia ya se revisó hace poco (el botón manual sí).
+  const previa = REV_MODS.ultima[instancia] || 0;
+  const espera = REV_MODS_ESPERA_MS - (Date.now() - previa);
+  clearTimeout(REV_MODS.temporizador);
+  if (espera > 0) {
+    // Enfriamiento: reintentar la revisión silenciosa al vencer el plazo.
+    REV_MODS.temporizador = setTimeout(() => {
+      if (!S.activa || S.activa.id !== instancia) return;
+      programarRevisionMods();
+    }, espera + 100);
+    return;
+  }
+  REV_MODS.temporizador = setTimeout(() => {
+    if (!S.activa || S.activa.id !== instancia) return;
+    REV_MODS.firma = firmaRevisionMods();
+    REV_MODS.ultima[instancia] = Date.now();
+    cargarActualizacionesMods(true);
+  }, 700);
+}
+
+async function cargarActualizacionesMods(silencioso = false) {
+  if (!S.activa) { if (!silencioso) aviso("elegí una instancia", true); return; }
+  const instancia = S.activa.id;
   const boton = $("mods-actualizaciones");
-  if (boton) boton.disabled = true;
-  if ($("mods-estado")) $("mods-estado").textContent = "buscando actualizaciones en Modrinth...";
+  if (!silencioso && boton) boton.disabled = true;
+  if (!silencioso && $("mods-estado")) $("mods-estado").textContent = "buscando actualizaciones en Modrinth...";
   try {
-    const d = await pedir(`/api/mods/actualizaciones?instancia=${encodeURIComponent(S.activa.id)}`);
+    const d = await pedir(`/api/mods/actualizaciones?instancia=${encodeURIComponent(instancia)}`);
+    if (!S.activa || S.activa.id !== instancia) return;
     if (!d.ok) {
-      aviso(String(d.motivo || "no se pudieron buscar actualizaciones"), true);
+      if (!silencioso) aviso(String(d.motivo || "no se pudieron buscar actualizaciones"), true);
       return;
     }
     S.actualizacionesMods = d.actualizaciones || [];
     S.fijadosMods = d.fijados || [];
+    REV_MODS.cache[instancia] = {
+      actualizaciones: S.actualizacionesMods.slice(),
+      fijados: S.fijadosMods.slice(),
+    };
+    if (!silencioso) {
+      REV_MODS.firma = firmaRevisionMods();
+      REV_MODS.ultima[instancia] = Date.now();
+    }
     pintarActualizacionesMods();
     const n = S.actualizacionesMods.length;
     const fij = S.fijadosMods.length;
-    aviso(n ? `${n} mod${n === 1 ? "" : "s"} con actualización${fij ? ` · ${fij} fijado${fij === 1 ? "" : "s"}` : ""}` : "todos los mods están al día");
-  } catch (e) { aviso(String(e.message), true); }
-  finally { if (boton) boton.disabled = false; }
+    if (!silencioso) {
+      aviso(n ? `${n} mod${n === 1 ? "" : "s"} con actualización${fij ? ` · ${fij} fijado${fij === 1 ? "" : "s"}` : ""}` : "todos los mods están al día");
+    }
+  } catch (e) {
+    if (!silencioso) aviso(String(e.message), true);
+  } finally {
+    if (!silencioso && boton) boton.disabled = false;
+  }
 }
 
 function pintarMods() {
@@ -276,51 +341,95 @@ function pintarMods() {
   pintarBusquedaMods();
 }
 
-async function esperarMods(etiqueta) {
-  for (let paso = 0; paso < 180; paso += 1) {
-    await new Promise((listo) => setTimeout(listo, 1000));
-    const d = await pedir(`/api/mods?instancia=${encodeURIComponent(S.activa.id)}`);
-    const fase = d.fase || {};
-    if (fase.fase === "instalando") {
-      $("mods-estado").textContent = fase.detalle || "instalando";
-      pintarEstadoTira(fase);
+async function esperarMods(etiqueta, tarea = null, instanciaId = "") {
+  const idInst = instanciaId || (S.activa && S.activa.id) || "";
+  if (!idInst) return false;
+  try {
+    for (let paso = 0; paso < 180; paso += 1) {
+      await new Promise((listo) => setTimeout(listo, 1000));
+      const d = await pedir(`/api/mods?instancia=${encodeURIComponent(idInst)}`);
+      const fase = d.fase || {};
+      const activa = Boolean(S.activa && S.activa.id === idInst);
+      if (fase.fase === "instalando") {
+        dlActualizar(tarea, fase.detalle || "instalando");
+        if (activa) {
+          $("mods-estado").textContent = fase.detalle || "instalando";
+          pintarEstadoTira(fase);
+        }
+      }
+      if (fase.fase === "listo") {
+        dlCerrar(tarea, "ok", fase.detalle || "");
+        aviso(`listo · ${fase.detalle || etiqueta}`);
+        if (activa || !S.activa) await cargarMods();
+        pintarEstadoTira();
+        return true;
+      }
+      if (fase.fase === "error") {
+        dlCerrar(tarea, "error", fase.detalle || "");
+        aviso(String(fase.detalle), true);
+        pintarEstadoTira();
+        return false;
+      }
+      if (paso % 5 === 4) dlActualizar(tarea, "descargando…");
     }
-    if (fase.fase === "listo") {
-      aviso(`listo · ${fase.detalle || etiqueta}`);
-      await cargarMods();
-      pintarEstadoTira();
-      return true;
-    }
-    if (fase.fase === "error") {
-      aviso(String(fase.detalle), true);
-      pintarEstadoTira();
-      return false;
-    }
+    dlCerrar(tarea, "error", "la instalación tarda demasiado");
+    aviso("la instalación tarda demasiado", true);
+    return false;
+  } catch (e) {
+    dlCerrar(tarea, "error", String(e.message));
+    aviso(String(e.message), true);
+    return false;
   }
-  aviso("la instalación tarda demasiado", true);
-  return false;
 }
 
-async function actualizarMod(m) {
+async function actualizarMod(m, tarea = null, instancia = "") {
   if (!S.activa || !m || !m.archivo) return;
+  const idInst = instancia || S.activa.id;
+  const titulo = m.titulo || m.archivo;
+  if (!tarea) {
+    tarea = dlCrear("mod", `Actualizar ${titulo}${m.version_nueva ? ` a ${m.version_nueva}` : ""}`, {
+      detalle: "en cola",
+      reintentar: () => actualizarMod(m, null, idInst),
+    });
+  }
+  instancia = idInst;
   try {
-    const cuerpo = { instancia: S.activa.id, archivo: m.archivo };
+    const cuerpo = { instancia, archivo: m.archivo };
     if (m.version_id_nueva) cuerpo.version_id = m.version_id_nueva;
+    dlActualizar(tarea, "descargando…");
     await enviar("/api/mods/actualizar", cuerpo);
-    aviso(`actualizando ${m.titulo}${m.version_nueva ? " a " + m.version_nueva : ""}`);
-    pintarEstadoTira({ fase: "descargando", detalle: m.titulo || m.archivo });
-    if (await esperarMods(m.titulo || m.archivo)) await cargarActualizacionesMods();
-  } catch (e) { aviso(String(e.message), true); }
+    aviso(`actualizando ${titulo}${m.version_nueva ? " a " + m.version_nueva : ""}`);
+    if (S.activa && S.activa.id === instancia) {
+      pintarEstadoTira({ fase: "descargando", detalle: titulo });
+    }
+    if (await esperarMods(titulo, tarea, instancia)) await cargarActualizacionesMods();
+  } catch (e) {
+    dlCerrar(tarea, "error", String(e.message));
+    aviso(String(e.message), true);
+  }
 }
 
-async function volverVersionMod(m) {
+async function volverVersionMod(m, tarea = null, instancia = "") {
   if (!S.activa || !m || !m.archivo) return;
-  if (!confirm(`¿Volver ${m.titulo} a la versión anterior?`)) return;
+  const idInst = instancia || S.activa.id;
+  const titulo = m.titulo || m.archivo;
+  if (!tarea && !confirm(`¿Volver ${m.titulo} a la versión anterior?`)) return;
+  if (!tarea) {
+    tarea = dlCrear("mod", `Volver ${titulo} a la versión anterior`, {
+      detalle: "en cola",
+      reintentar: () => volverVersionMod(m, null, idInst),
+    });
+  }
+  instancia = idInst;
   try {
-    await enviar("/api/mods/rollback", { instancia: S.activa.id, archivo: m.archivo });
-    aviso(`volviendo ${m.titulo} a la versión anterior`);
-    if (await esperarMods(m.titulo || m.archivo)) await cargarActualizacionesMods();
-  } catch (e) { aviso(String(e.message), true); }
+    dlActualizar(tarea, "descargando…");
+    await enviar("/api/mods/rollback", { instancia, archivo: m.archivo });
+    aviso(`volviendo ${titulo} a la versión anterior`);
+    if (await esperarMods(titulo, tarea, instancia)) await cargarActualizacionesMods();
+  } catch (e) {
+    dlCerrar(tarea, "error", String(e.message));
+    aviso(String(e.message), true);
+  }
 }
 
 function pintarBusquedaMods() {
@@ -428,34 +537,56 @@ async function buscarMods(evento) {
   } catch (e) { aviso(String(e.message), true); }
 }
 
-async function instalarMod(slug, origen = "modrinth") {
+async function instalarMod(slug, origen = "modrinth", tarea = null, instancia = "") {
   if (!S.activa || !slug) return;
+  const idInst = instancia || S.activa.id;
+  instancia = idInst;
+  if (!tarea) {
+    tarea = dlCrear("mod", `Instalar ${slug}`, {
+      detalle: "en cola",
+      reintentar: () => instalarMod(slug, origen, null, idInst),
+    });
+  }
   try {
-    await enviar("/api/mods/instalar", { instancia: S.activa.id, slug, origen });
+    dlActualizar(tarea, "descargando dependencias…");
+    await enviar("/api/mods/instalar", { instancia, slug, origen });
     aviso(`instalando ${slug} y sus dependencias`);
-    pintarEstadoTira({ fase: "descargando", detalle: slug });
+    if (S.activa && S.activa.id === instancia) {
+      pintarEstadoTira({ fase: "descargando", detalle: slug });
+    }
     for (let paso = 0; paso < 180; paso += 1) {
       await new Promise((listo) => setTimeout(listo, 1000));
-      const d = await pedir(`/api/mods?instancia=${encodeURIComponent(S.activa.id)}`);
+      const d = await pedir(`/api/mods?instancia=${encodeURIComponent(instancia)}`);
       const fase = d.fase || {};
+      const activa = Boolean(S.activa && S.activa.id === instancia);
       if (fase.fase === "instalando") {
-        $("mods-estado").textContent = fase.detalle || "instalando";
-        pintarEstadoTira(fase);
+        dlActualizar(tarea, fase.detalle || "instalando");
+        if (activa) {
+          $("mods-estado").textContent = fase.detalle || "instalando";
+          pintarEstadoTira(fase);
+        }
       }
       if (fase.fase === "listo") {
+        dlCerrar(tarea, "ok", fase.detalle || "");
         aviso(`listo · ${fase.detalle || slug}`);
-        await cargarMods();
+        if (activa || !S.activa) await cargarMods();
         pintarEstadoTira();
         return;
       }
       if (fase.fase === "error") {
+        dlCerrar(tarea, "error", fase.detalle || "");
         aviso(String(fase.detalle), true);
         pintarEstadoTira();
         return;
       }
+      if (paso % 5 === 4) dlActualizar(tarea, "descargando…");
     }
+    dlCerrar(tarea, "error", "la instalación tarda demasiado");
     aviso("la instalación tarda demasiado", true);
-  } catch (e) { aviso(String(e.message), true); }
+  } catch (e) {
+    dlCerrar(tarea, "error", String(e.message));
+    aviso(String(e.message), true);
+  }
 }
 
 // ------------------------------------------------------------------ detalle de mods

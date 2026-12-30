@@ -169,6 +169,39 @@ class MockHandler(BaseHTTPRequestHandler):
     server_version = "VesperaMock/1.0"
     telefono_modo = "red"
     telefonos = []
+    actualizaciones_activas = False
+    version_nueva = False
+
+    def _actualizacion_mock(self):
+        if self.version_nueva:
+            return {
+                "disponible": True, "comprobado": True, "actual": "0.2.0",
+                "ultima": "0.3.0", "tag": "v0.3.0", "nombre": "Vespera 0.3.0",
+                "publicado": "2026-12-29T12:00:00Z",
+                "notas": "## Novedades\n\n- Paleta de comandos con Ctrl+K.\n- Panel de descargas con reintento.\n- Badges de actualizaciones de mods.",
+                "pagina": "https://github.com/31cxreyes/Vespera/releases/tag/v0.3.0",
+                "instalador": {
+                    "nombre": "Vespera_0.3.0_x64-setup.exe",
+                    "url": "https://example.invalid/Vespera_0.3.0_x64-setup.exe",
+                    "tamano": 13900000,
+                    "sha256": "b" * 64,
+                },
+                "verificable": True,
+            }
+        return {
+            "disponible": True, "comprobado": True, "actual": "0.2.0",
+            "ultima": "0.2.0", "tag": "v0.2.0", "nombre": "Vespera 0.2.0",
+            "publicado": "2026-12-26T12:00:00Z",
+            "notas": "## Novedades\n\n- Actualizador integrado con verificacion SHA-256.\n- Mejoras del asistente y del reproductor.\n- Correccion de estilos en el registro.",
+            "pagina": "https://github.com/31cxreyes/Vespera/releases/tag/v0.2.0",
+            "instalador": {
+                "nombre": "Vespera_0.2.0_x64-setup.exe",
+                "url": "https://example.invalid/Vespera_0.2.0_x64-setup.exe",
+                "tamano": 13000000,
+                "sha256": "a" * 64,
+            },
+            "verificable": True,
+        }
 
     def _telefono_respuesta(self, modo=None):
         modo = (modo or self.telefono_modo or "red").strip().lower()
@@ -279,6 +312,21 @@ class MockHandler(BaseHTTPRequestHandler):
             return self._json({"ok": True, "mods": MODS, "mc": "26.3", "cargador": "fabric", "fase": {}})
         if ruta == "/api/mods/buscar":
             return self._json({"resultados": MODS_BUSCAR})
+        if ruta == "/api/mods/actualizaciones":
+            if not self.actualizaciones_activas:
+                return self._json({"ok": True, "actualizaciones": [], "fijados": []})
+            return self._json({
+                "ok": True,
+                "actualizaciones": [
+                    {"archivo": "sodium-fabric-0.6.13.jar", "titulo": "Sodium",
+                     "version_actual": "0.6.13", "version_nueva": "0.6.14",
+                     "archivo_nuevo": "sodium-fabric-0.6.14.jar", "slug": "sodium"},
+                    {"archivo": "iris-fabric-1.8.8.jar", "titulo": "Iris Shaders",
+                     "version_actual": "1.8.8", "version_nueva": "1.9.0",
+                     "archivo_nuevo": "iris-fabric-1.9.0.jar", "slug": "iris"},
+                ],
+                "fijados": [],
+            })
         if ruta == "/api/mods/detalle":
             slug = (q.get("slug") or q.get("id") or [""])[0]
             fuente = (q.get("fuente") or ["modrinth"])[0]
@@ -386,25 +434,20 @@ class MockHandler(BaseHTTPRequestHandler):
             modo = (q.get("modo") or ["red"])[0]
             MockHandler.telefono_modo = modo
             return self._json({"ok": True, "modo": modo})
+        if ruta == "/api/_mock/actualizaciones":
+            activas = (q.get("activas") or ["0"])[0] == "1"
+            MockHandler.actualizaciones_activas = activas
+            return self._json({"ok": True, "activas": activas})
+        if ruta == "/api/_mock/version":
+            nueva = (q.get("nueva") or ["0"])[0] == "1"
+            MockHandler.version_nueva = nueva
+            return self._json({"ok": True, "nueva": nueva})
         if ruta == "/api/telefono":
             modo = (q.get("modo") or [None])[0]
             datos, codigo = self._telefono_respuesta(modo)
             return self._json(datos, codigo)
         if ruta == "/api/actualizacion":
-            return self._json({
-                "disponible": True, "comprobado": True, "actual": "0.2.0",
-                "ultima": "0.2.0", "tag": "v0.2.0", "nombre": "Vespera 0.2.0",
-                "publicado": "2026-12-26T12:00:00Z",
-                "notas": "## Novedades\n\n- Actualizador integrado con verificacion SHA-256.\n- Mejoras del asistente y del reproductor.\n- Correccion de estilos en el registro.",
-                "pagina": "https://github.com/31cxreyes/Vespera/releases/tag/v0.2.0",
-                "instalador": {
-                    "nombre": "Vespera_0.2.0_x64-setup.exe",
-                    "url": "https://example.invalid/Vespera_0.2.0_x64-setup.exe",
-                    "tamano": 13000000,
-                    "sha256": "a" * 64,
-                },
-                "verificable": True,
-            })
+            return self._json(self._actualizacion_mock())
         return self._json({"ok": True})
 
     def do_POST(self):
@@ -488,6 +531,11 @@ class MockHandler(BaseHTTPRequestHandler):
                                    "enlace": "http://192.168.0.42:8765/?token=principal-demo"})
             return self._json({"ok": False, "motivo": "ruta de telefono desconocida"}, 404)
         if ruta == "/api/actualizacion/descargar":
+            if self.version_nueva:
+                return self._json({
+                    "ok": True, "archivo": "Vespera_0.3.0_x64-setup.exe",
+                    "bytes": 13900000, "sha256": "b" * 64, "version": "0.3.0",
+                })
             return self._json({
                 "ok": True, "archivo": "Vespera_0.2.0_x64-setup.exe",
                 "bytes": 13000000, "sha256": "a" * 64, "version": "0.2.0",
@@ -506,6 +554,8 @@ class ServidorMock(ThreadingHTTPServer):
 
 def iniciar(host: str = "127.0.0.1", puerto: int = 0) -> tuple[ThreadingHTTPServer, str]:
     MockHandler.telefono_modo = "red"
+    MockHandler.actualizaciones_activas = False
+    MockHandler.version_nueva = False
     MockHandler.telefonos = [
         {"id": "a1b2c3d4", "nombre": "Pixel de Verse", "creado": "2026-12-20T18:30:00Z"},
         {"id": "e5f6a7b8", "nombre": "Moto de casa", "creado": "2026-12-27T09:15:00Z"},

@@ -38,6 +38,8 @@ ESTADOS_CLAVE = {
     "interfaz-aurora", "interfaz-aurora-ajustes",
     "interfaz-estacion", "interfaz-estacion-ajustes",
     "interfaz-nocturna", "interfaz-nocturna-ajustes",
+    "instancias-menu", "descargas-panel", "inicio-badges", "barra-version",
+    "paleta-command", "atajos-hoja",
 }
 
 

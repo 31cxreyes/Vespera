@@ -186,10 +186,17 @@ function arrancarSondeo() {
   S.sondeo = setInterval(consultarEstado, 1400);
 }
 
-async function instalarJava(mayor) {
+async function instalarJava(mayor, tarea = null) {
+  if (!tarea) {
+    tarea = dlCrear("java", `Instalar Java ${mayor}`, {
+      detalle: "en cola",
+      reintentar: () => instalarJava(mayor, null),
+    });
+  }
   try {
     pintarBoton("instalando java", "ocupado");
     aviso(`bajando Java ${mayor} · puede tardar unos minutos`);
+    dlActualizar(tarea, "descargando…");
     await enviar("/api/java/instalar", { mayor });
 
     for (let paso = 0; paso < 240; paso += 1) {
@@ -197,6 +204,7 @@ async function instalarJava(mayor) {
       const d = await pedir(`/api/estado?instancia=${encodeURIComponent(S.activa.id)}`);
       const fase = (d.fases || {})[`java-${mayor}`] || {};
       if (fase.fase === "listo") {
+        dlCerrar(tarea, "ok", `Java ${mayor} listo`);
         S.faltaJava = null;
         S.java = (await pedir("/api/java")).java || S.java;
         aviso(`Java ${mayor} listo`);
@@ -205,10 +213,13 @@ async function instalarJava(mayor) {
         return;
       }
       if (fase.fase === "error") throw new Error(fase.detalle || "no se pudo bajar Java");
+      if (fase.fase) dlActualizar(tarea, fase.detalle || "descargando…");
+      else if (paso % 4 === 3) dlActualizar(tarea, "descargando…");
       if (paso % 6 === 5) aviso(fase.detalle || `bajando Java ${mayor} · ${Math.round((paso + 1) * 1.5)} s`);
     }
     throw new Error("Java tardó demasiado");
   } catch (e) {
+    dlCerrar(tarea, "error", String(e.message));
     pintarBoton("jugar", null);
     aviso(String(e.message).toUpperCase(), true);
   }

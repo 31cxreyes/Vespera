@@ -37,23 +37,22 @@ function pintarEstadoTira(fase) {
   const i = S.activa;
   const javaNodo = $("estado-java");
   const ramNodo = $("estado-ram");
-  const bajaNodo = $("estado-descarga");
   if (!javaNodo) return;
+  if (fase && ["preparando", "descargando", "arrancando", "instalando"].includes(fase.fase)) {
+    S.tiraFase = { fase: fase.fase, detalle: fase.detalle || fase.fase };
+  } else {
+    S.tiraFase = null;
+  }
   if (!i) {
     javaNodo.textContent = "Java · —";
     ramNodo.textContent = "RAM · —";
-    bajaNodo.textContent = "Sin descargas";
-    return;
-  }
-  const mayor = i.java ?? javaDe(i.mc || i.version);
-  const exacto = (S.java || []).find((j) => j.mayor === mayor);
-  javaNodo.textContent = exacto ? `Java ${mayor} listo` : `Java ${mayor} falta`;
-  ramNodo.textContent = `RAM · ${(i.ram / 1024).toFixed(1)} GB`;
-  if (fase && ["preparando", "descargando", "arrancando", "instalando"].includes(fase.fase)) {
-    bajaNodo.textContent = fase.detalle || fase.fase;
   } else {
-    bajaNodo.textContent = "Sin descargas";
+    const mayor = i.java ?? javaDe(i.mc || i.version);
+    const exacto = (S.java || []).find((j) => j.mayor === mayor);
+    javaNodo.textContent = exacto ? `Java ${mayor} listo` : `Java ${mayor} falta`;
+    ramNodo.textContent = `RAM · ${(i.ram / 1024).toFixed(1)} GB`;
   }
+  if (typeof pintarDescargasTira === "function") pintarDescargasTira();
 }
 
 function tarjetaInstancia(i, alElegir) {
@@ -105,6 +104,17 @@ function tarjetaInstancia(i, alElegir) {
   tarjeta.addEventListener("click", (e) => {
     if (e.target instanceof Element && e.target.closest(".item-fav")) return;
     alElegir();
+  });
+  tarjeta.addEventListener("contextmenu", (e) => {
+    e.preventDefault();
+    abrirMenuInstancia(i.id, e.clientX, e.clientY, principal);
+  });
+  tarjeta.addEventListener("keydown", (e) => {
+    if (e.key === "ContextMenu" || (e.shiftKey && e.key === "F10")) {
+      e.preventDefault();
+      const r = (e.target instanceof Element ? e.target : tarjeta).getBoundingClientRect();
+      abrirMenuInstancia(i.id, r.left + 12, r.top + 16, principal);
+    }
   });
   tarjeta.append(principal, estrella);
   return tarjeta;
@@ -191,6 +201,7 @@ function pintarHero() {
     $("jugar").disabled = true;
     pintarAjustesInstancia();
     pintarMundosInicio();
+    if (typeof pintarBadgesMods === "function") pintarBadgesMods();
     document.title = "Vespera";
     return;
   }
@@ -207,6 +218,7 @@ function pintarHero() {
   }
   pintarAjustesInstancia();
   pintarEstadoTira();
+  if (typeof pintarBadgesMods === "function") pintarBadgesMods();
   document.title = `${i.nombre} · Vespera`;
 }
 

@@ -306,12 +306,34 @@ function conectarEventos() {
   conectarMusica();
   if (typeof conectarServidorLocal === "function") conectarServidorLocal();
   if (typeof conectarActualizador === "function") conectarActualizador();
+  if (typeof conectarMenuInstancias === "function") conectarMenuInstancias();
+  if (typeof conectarDescargas === "function") conectarDescargas();
+  if (typeof conectarPaleta === "function") conectarPaleta();
+  if (typeof conectarAtajos === "function") conectarAtajos();
+  if (typeof conectarBarraNuevaVersion === "function") conectarBarraNuevaVersion();
 
   document.addEventListener("keydown", (e) => {
     if (MD.abierto) return;
     if (W.abierto) wzTrampaFoco(e);
     const enCampo = e.target instanceof Element
       && /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName);
+    const meta = e.ctrlKey || e.metaKey;
+    if (meta && !e.altKey && !e.shiftKey && (e.key === "k" || e.key === "K") && !W.abierto) {
+      e.preventDefault();
+      if (PA.abierto) cerrarPaleta(true);
+      else abrirPaleta();
+      return;
+    }
+    if (e.key === "?" && !enCampo && !meta && !W.abierto && !PA.abierto) {
+      e.preventDefault();
+      if (AT.abierto) cerrarAtajos(true);
+      else abrirAtajos();
+      return;
+    }
+    if (trampaFocoPaleta(e)) return;
+    if (trampaFocoDescargas(e)) return;
+    if (trampaFocoAtajos(e)) return;
+    if (CM.abierto && trampaFocoMenuInstancia(e)) return;
     if (e.key === "Escape") {
       if ($("jugar-caja").classList.contains("abierto")) cerrarMenuJugar();
       else if (W.abierto) wzCancelar();
@@ -319,6 +341,7 @@ function conectarEventos() {
       return;
     }
     if (enCampo) return;
+    if (PA.abierto || AT.abierto || DL.abierto || ($("modal-descargas") && !$("modal-descargas").hidden)) return;
     if (e.key === "Enter" && !(e.target instanceof HTMLButtonElement)
         && !W.abierto && !S.drawer && !$("jugar").disabled) {
       e.preventDefault();

@@ -175,6 +175,15 @@ const BASE = `(() => {
   const cajaCrash = document.getElementById("crash-caja");
   if (cajaCrash) cajaCrash.classList.add("oculto");
   if (typeof W !== "undefined") { W.abierto = false; W.ocupado = false; }
+  if (typeof reiniciarMenuInstancias === "function") reiniciarMenuInstancias();
+  if (typeof reiniciarDescargas === "function") reiniciarDescargas();
+  if (typeof reiniciarPaletaAtajos === "function") reiniciarPaletaAtajos();
+  if (typeof reiniciarBarraNuevaVersion === "function") reiniciarBarraNuevaVersion();
+  if (typeof REV_MODS !== "undefined") {
+    clearTimeout(REV_MODS.temporizador);
+    REV_MODS.firma = ""; REV_MODS.temporizador = 0; REV_MODS.ultima = {}; REV_MODS.cache = {};
+  }
+  S.tiraFase = null;
   if (typeof AZ !== "undefined") {
     AZ.datos = null; AZ.cargando = false; AZ.descargando = false; AZ.autoHecho = false;
     AZ.descarga = null; AZ.error = ""; AZ.notasVisibles = false;
@@ -183,6 +192,9 @@ const BASE = `(() => {
   if (typeof S !== "undefined") {
     S.jugando = false;
     S.faltaJava = null;
+    S.actualizacionesMods = [];
+    S.fijadosMods = [];
+    if (typeof pintarBadgesMods === "function") pintarBadgesMods();
     const jb = document.getElementById("jugar");
     if (jb) { jb.disabled = false; jb.classList.remove("corriendo"); }
     S.ajustes.modo = "experto";
@@ -852,6 +864,211 @@ const ESTADOS = [
       const cerrado = await evalJs(`!document.getElementById("jugar-caja").classList.contains("abierto")`);
       if (!cerrado) throw new Error("el menú de Jugar no se cerró al salir de la caja");
       await evalJs(`abrirMenuJugar(); true`);
+      return true;
+    },
+  },
+  {
+    nombre: "instancias-menu",
+    js: `(async () => {
+      ${BASE};
+      mostrarDrawer("instancias");
+      await new Promise((r) => setTimeout(r, 140));
+      const tarjeta = document.querySelector("#lista-instancias .item-instancia[data-id]");
+      const r = tarjeta.getBoundingClientRect();
+      abrirMenuInstancia(tarjeta.dataset.id, r.left + 48, r.top + 26, tarjeta.querySelector(".item-instancia-principal"));
+      return true;
+    })()`,
+    prueba: async () => {
+      const e = await evalJs(`(() => {
+        const menu = document.getElementById("menu-instancia");
+        const r = menu.getBoundingClientRect();
+        const items = [...menu.querySelectorAll("[role='menuitem']")];
+        return {
+          abierto: !menu.hidden && CM.abierto,
+          rol: menu.getAttribute("role"),
+          items: items.length,
+          acciones: items.map((b) => b.dataset.accion),
+          focoEnMenu: menu.contains(document.activeElement),
+          dentro: r.left >= 0 && r.top >= 0 && r.right <= innerWidth + 1 && r.bottom <= innerHeight + 1,
+        };
+      })()`);
+      if (!e.abierto || e.rol !== "menu" || e.items < 6) throw new Error("menu contextual incompleto: " + JSON.stringify(e));
+      if (!e.focoEnMenu) throw new Error("el menu contextual no recibe foco");
+      if (!e.dentro) throw new Error("el menu contextual se sale de la ventana: " + JSON.stringify(e));
+      for (const accion of ["jugar", "carpeta", "favorita", "ajustes", "duplicar", "exportar", "eliminar"]) {
+        if (!e.acciones.includes(accion)) throw new Error("falta accion en el menu: " + accion);
+      }
+      return true;
+    },
+  },
+  {
+    nombre: "descargas-panel",
+    js: `(async () => {
+      ${BASE};
+      mostrarDrawer("inicio");
+      const t1 = dlCrear("mod", "Instalar Sodium", { detalle: "en cola" });
+      dlActualizar(t1, "descargando sodium-fabric-0.6.13.jar");
+      const t2 = dlCrear("pack", "Instalar pack Fabulously Optimized", { detalle: "en cola" });
+      dlActualizar(t2, "descargando mods (23/48)");
+      const t3 = dlCrear("java", "Instalar Java 21", { detalle: "en cola", reintentar: () => {} });
+      dlCerrar(t3, "error", "no se pudo conectar con Adoptium");
+      const t4 = dlCrear("shader", "Instalar shader Complementary Reimagined", { detalle: "en cola" });
+      dlCerrar(t4, "ok", "ComplementaryReimagined_r5.5.1.zip");
+      abrirDescargas();
+      await new Promise((r) => setTimeout(r, 80));
+      return true;
+    })()`,
+    prueba: async () => {
+      const e = await evalJs(`(() => {
+        const modal = document.getElementById("modal-descargas");
+        const activas = modal.querySelectorAll("#dl-activas .dl-item").length;
+        const hist = modal.querySelectorAll("#dl-historial .dl-item").length;
+        const reintentar = modal.querySelector("#dl-historial [data-reintentar]");
+        const tira = document.getElementById("abrir-descargas");
+        return {
+          abierto: !modal.hidden && DL.tareas.filter((t) => t.estado === "activa").length === 2,
+          activas, hist,
+          reintentar: !!reintentar && !reintentar.disabled,
+          expandido: tira.getAttribute("aria-expanded"),
+          activaTira: tira.classList.contains("tira-descargas-activa"),
+          focoDentro: modal.contains(document.activeElement),
+          estadoTira: document.getElementById("estado-descarga").textContent,
+        };
+      })()`);
+      if (!e.abierto || e.activas !== 2 || e.hist !== 2) throw new Error("panel de descargas incompleto: " + JSON.stringify(e));
+      if (!e.reintentar) throw new Error("falta el boton Reintentar en una descarga con error");
+      if (e.expandido !== "true" || !e.activaTira) throw new Error("la tira no refleja descargas activas: " + JSON.stringify(e));
+      if (!e.focoDentro) throw new Error("el panel de descargas no atrapa el foco");
+      if (e.estadoTira.includes("Sin descargas")) throw new Error("la tira no muestra el progreso activo");
+      return true;
+    },
+  },
+  {
+    nombre: "inicio-badges",
+    js: `(async () => {
+      ${BASE};
+      await fetch("/api/_mock/actualizaciones?activas=1");
+      await seleccionar("aventura");
+      await cargarMods();
+      await cargarActualizacionesMods(true);
+      await fetch("/api/_mock/actualizaciones?activas=0");
+      mostrarDrawer("inicio");
+      pintarHero();
+      pintarBadgesMods();
+      await new Promise((r) => setTimeout(r, 80));
+      return true;
+    })()`,
+    prueba: async () => {
+      const e = await evalJs(`(() => {
+        const item = document.querySelector('.sb-item[data-vista="mods"]');
+        const badge = item.querySelector(".sb-badge");
+        const chip = document.getElementById("hero-mods-actualizaciones");
+        return {
+          n: (S.actualizacionesMods || []).length,
+          badge: badge && !badge.classList.contains("oculto") ? badge.textContent : "",
+          etiqueta: item.getAttribute("aria-label"),
+          chip: !chip.classList.contains("oculto") ? chip.textContent : "",
+        };
+      })()`);
+      if (e.n !== 2 || e.badge !== "2") throw new Error("badge de mods incorrecto: " + JSON.stringify(e));
+      if (!e.etiqueta.includes("2 actualizaciones")) throw new Error("aria-label del badge incorrecto: " + e.etiqueta);
+      if (!e.chip.includes("2 actualizaciones")) throw new Error("chip del hero incorrecto: " + e.chip);
+      return true;
+    },
+  },
+  {
+    nombre: "barra-version",
+    js: `(async () => {
+      ${BASE};
+      await fetch("/api/_mock/version?nueva=1");
+      AZ.datos = await (await fetch("/api/actualizacion")).json();
+      await fetch("/api/_mock/version?nueva=0");
+      AZ.cargando = false; AZ.error = "";
+      pintarActualizador();
+      mostrarDrawer("inicio");
+      await new Promise((r) => setTimeout(r, 80));
+      return true;
+    })()`,
+    prueba: async () => {
+      const e = await evalJs(`(() => {
+        const barra = document.getElementById("barra-nueva-version");
+        const r = barra.getBoundingClientRect();
+        const sup = document.querySelector(".barra-superior").getBoundingClientRect();
+        const cont = document.getElementById("contenido").getBoundingClientRect();
+        const ver = document.getElementById("barra-nueva-version-ver");
+        return {
+          visible: !barra.hidden && document.body.classList.contains("con-barra-version"),
+          texto: document.getElementById("barra-nueva-version-texto").textContent,
+          debajoBarra: r.top >= sup.bottom - 1 && r.bottom <= cont.top + 1,
+          rol: barra.getAttribute("role"),
+          ver: !!ver && ver.textContent.trim().length > 0,
+        };
+      })()`);
+      if (!e.visible || !e.texto.includes("0.3.0")) throw new Error("barra de nueva version ausente: " + JSON.stringify(e));
+      if (!e.debajoBarra) throw new Error("la barra de version tapa el contenido: " + JSON.stringify(e));
+      if (e.rol !== "region" || !e.ver) throw new Error("barra de version sin region o boton: " + JSON.stringify(e));
+      return true;
+    },
+  },
+  {
+    nombre: "paleta-command",
+    js: `(async () => {
+      ${BASE};
+      mostrarDrawer("inicio");
+      await new Promise((r) => setTimeout(r, 100));
+      abrirPaleta();
+      await new Promise((r) => setTimeout(r, 90));
+      return true;
+    })()`,
+    prueba: async () => {
+      const e = await evalJs(`(() => {
+        const modal = document.getElementById("modal-paleta");
+        const input = document.getElementById("paleta-q");
+        const lista = document.getElementById("paleta-lista");
+        const opciones = [...lista.querySelectorAll("[role='option']")];
+        return {
+          abierto: !modal.hidden && PA.abierto,
+          foco: document.activeElement === input,
+          rol: input.getAttribute("role"),
+          expandido: input.getAttribute("aria-expanded"),
+          activo: input.getAttribute("aria-activedescendant"),
+          opciones: opciones.length,
+          seleccionada: opciones.filter((o) => o.getAttribute("aria-selected") === "true").length,
+          grupos: new Set(opciones.map((o) => o.querySelector(".paleta-item-grupo")?.textContent)).size,
+        };
+      })()`);
+      if (!e.abierto || !e.foco) throw new Error("la paleta no abre enfocando el buscador: " + JSON.stringify(e));
+      if (e.rol !== "combobox" || e.expandido !== "true") throw new Error("buscador de paleta sin combobox: " + JSON.stringify(e));
+      if (e.opciones < 8 || e.seleccionada !== 1) throw new Error("lista de paleta incompleta: " + JSON.stringify(e));
+      if (!e.activo || e.grupos < 3) throw new Error("paleta sin aria-activedescendant o sin grupos: " + JSON.stringify(e));
+      return true;
+    },
+  },
+  {
+    nombre: "atajos-hoja",
+    js: `(async () => {
+      ${BASE};
+      mostrarDrawer("inicio");
+      await new Promise((r) => setTimeout(r, 80));
+      abrirAtajos();
+      await new Promise((r) => setTimeout(r, 80));
+      return true;
+    })()`,
+    prueba: async () => {
+      const e = await evalJs(`(() => {
+        const modal = document.getElementById("modal-atajos");
+        const filas = modal.querySelectorAll(".atajos-fila").length;
+        const kbd = modal.querySelectorAll("kbd").length;
+        return {
+          abierto: !modal.hidden && AT.abierto,
+          filas, kbd,
+          focoDentro: modal.contains(document.activeElement),
+          rotulo: modal.getAttribute("aria-labelledby"),
+        };
+      })()`);
+      if (!e.abierto || !e.focoDentro) throw new Error("la hoja de atajos no abre o no enfoca: " + JSON.stringify(e));
+      if (e.filas < 8 || e.kbd < 4) throw new Error("hoja de atajos incompleta: " + JSON.stringify(e));
+      if (!e.rotulo) throw new Error("hoja de atajos sin aria-labelledby");
       return true;
     },
   },

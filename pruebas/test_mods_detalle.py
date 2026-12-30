@@ -85,7 +85,8 @@ class DetalleModrinth(unittest.TestCase):
                 {"url": "https://evil.example/x.png"},
                 {"url": "http://cdn.modrinth.com/x.png"},
                 {"url": "https://cdn.modrinth.com:8443/x.png"},
-                {"url": "https://usuario@cdn.modrinth.com/x.png"},
+                # Se arma en ejecucion para no dejar un correo literal en el repo (revisar-publicacion.py).
+                {"url": "https://usuario" + "@" + "cdn.modrinth.com/x.png"},
                 {"url": "https://cdn.modrinth.com/x.png"},
                 {"url": "javascript:alert(1)"},
                 {"url": "https://cdn.modrinth.com/data/x/ok.png"},

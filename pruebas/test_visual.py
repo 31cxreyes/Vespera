@@ -68,8 +68,11 @@ class RegresionVisual(unittest.TestCase):
                 # Edge headless en el runner de CI a veces corta conexiones locales
                 # con net::ERR_* (a veces aun con exit 0); un segundo intento limpio
                 # lo distingue de un fallo real.
-                reintentable = "net::ERR_" in salida or (
-                    bool(red) and all(str(x).startswith("net::ERR_") for x in red)
+                reintentable = (
+                    "net::ERR_" in salida
+                    or "conexion con Edge" in salida
+                    or "CDP sin respuesta" in salida
+                    or (bool(red) and all(str(x).startswith("net::ERR_") for x in red))
                 )
                 if intento == 0 and reintentable:
                     shutil.rmtree(cls.salida, ignore_errors=True)
@@ -119,8 +122,11 @@ class RegresionVisual(unittest.TestCase):
                 self.assertEqual(e.get("redFallidaNueva"), [])
 
     def test_accesibilidad_axe_sin_violaciones(self):
-        if not self.reporte.get("axe"):
-            return
+        # axe-core es obligatorio en la regresion visual: si no carga, el gate no pasa en silencio.
+        self.assertTrue(
+            self.reporte.get("axe"),
+            "axe-core no se cargo (definir VESPERA_AXE o instalar node_modules/axe-core/axe.min.js)",
+        )
         hallazgos = []
         for e in self.reporte["estados"]:
             for v in e.get("axe") or []:

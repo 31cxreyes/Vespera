@@ -3,6 +3,7 @@
 import { spawn } from "node:child_process";
 import { mkdirSync, writeFileSync, rmSync, existsSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
+import { createRequire } from "node:module";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -12,10 +13,16 @@ const EDGE = process.argv[4] || process.env.EDGE_PATH
   || "C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe";
 
 const AQUI = dirname(fileURLToPath(import.meta.url));
+let AXE_RESUELTO = "";
+try {
+  AXE_RESUELTO = createRequire(import.meta.url).resolve("axe-core/axe.min.js");
+} catch {
+  AXE_RESUELTO = "";
+}
 const AXE = [
   process.env.VESPERA_AXE,
+  AXE_RESUELTO,
   join(AQUI, "..", "node_modules", "axe-core", "axe.min.js"),
-  join(process.cwd(), "node_modules", "axe-core", "axe.min.js"),
 ].filter(Boolean).find((p) => existsSync(p)) || "";
 
 const TAMANOS = [
@@ -44,22 +51,36 @@ const pendientes = new Map();
 const erroresJs = [];
 const peticionesFallidas = [];
 
+function rechazarPendientes(motivo) {
+  for (const [i, p] of pendientes) {
+    clearTimeout(p.timer);
+    pendientes.delete(i);
+    p.rej(new Error(motivo));
+  }
+}
+
 async function conectar() {
   for (let i = 0; i < 80; i++) {
     try {
-      const r = await fetch(`http://127.0.0.1:${PUERTO}/json/version`);
+      const r = await fetch(`http://127.0.0.1:${PUERTO}/json/version`, { signal: AbortSignal.timeout(2000) });
       if (r.ok) break;
     } catch { /* todavia arrancando */ }
     await sleep(200);
   }
-  const t = await (await fetch(`http://127.0.0.1:${PUERTO}/json/new?about:blank`, { method: "PUT" })).json();
+  const t = await (await fetch(`http://127.0.0.1:${PUERTO}/json/new?about:blank`, {
+    method: "PUT", signal: AbortSignal.timeout(5000),
+  })).json();
   ws = new WebSocket(t.webSocketDebuggerUrl);
   await new Promise((res, rej) => { ws.onopen = res; ws.onerror = rej; });
+  ws.onclose = () => rechazarPendientes("conexion con Edge cerrada");
+  ws.onerror = () => rechazarPendientes("conexion con Edge con error");
   ws.onmessage = (ev) => {
     const m = JSON.parse(ev.data);
     if (m.id && pendientes.has(m.id)) {
-      pendientes.get(m.id)(m);
+      const p = pendientes.get(m.id);
+      clearTimeout(p.timer);
       pendientes.delete(m.id);
+      p.res(m);
     } else if (m.method === "Runtime.exceptionThrown") {
       const d = m.params.exceptionDetails;
       erroresJs.push((d.exception?.description || d.text || "error").split("\n")[0]);
@@ -67,10 +88,22 @@ async function conectar() {
       peticionesFallidas.push(m.params.errorText || "fallo de red");
     }
   };
-  cmd = (method, params = {}) => new Promise((res) => {
+  cmd = (method, params = {}, ms = 60000) => new Promise((res, rej) => {
     const i = ++id;
-    pendientes.set(i, res);
-    ws.send(JSON.stringify({ id: i, method, params }));
+    const timer = setTimeout(() => {
+      if (pendientes.has(i)) {
+        pendientes.delete(i);
+        rej(new Error(`CDP sin respuesta: ${method} (${ms} ms)`));
+      }
+    }, ms);
+    pendientes.set(i, { res, rej, timer });
+    try {
+      ws.send(JSON.stringify({ id: i, method, params }));
+    } catch (e) {
+      clearTimeout(timer);
+      pendientes.delete(i);
+      rej(e);
+    }
   });
   evalJs = async (expression) => {
     const r = await cmd("Runtime.evaluate", {

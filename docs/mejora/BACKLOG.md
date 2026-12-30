@@ -31,7 +31,7 @@ Estados: idea, lista, en curso, en revision, hecha, descartada.
 - **Ola 3a (c3b8b54)**: pestanas en Instancias ("Mis instancias" y "Catalogo de modpacks") con `tablist`, `aria-selected`, roving tabindex y flechas/Home/End; captura visual `instancias-catalogo`.
 - **Ola 3b (8b08212, 21e315d)**: hallazgos de axe-core corregidos (`#ajuste-jvm-preset` con nombre accesible, "Tu servidor" con `aria-label` coherente), pestanas de Musica accesibles (`#musica-tabs`).
 - **Ola 3c (5fd3e51)**: Ajustes en 4 secciones (`#ajustes-tabs`: Cuenta, Apariencia, Instancia, Avanzado solo en experto) con `tablist`/`tabpanel`, roving tabindex y flechas/Home/End; autoguardado de modo de interfaz y cristal con pista "Guardando…/Guardado" y reversión si falla (se eliminaron `#global-guardar` y `#ajuste-modo-guardar`); el guardado de instancia sigue explícito. `pruebas/test_ux_ajustes.py` y capturas `ajustes-apariencia`/por sección.
-- **Pendiente**: integrar axe-core en `capturas_ui.mjs`/`test_visual.py`; recompilar instalador al cerrar la ola.
+- **Ola 3d (bf71733)**: axe-core 4.14.1 integrado a la regresion visual (tags WCAG 2.0/2.1/2.2 A+AA por estado en `capturas_ui.mjs`; `test_visual.py` falla si hay violaciones o si axe no carga; CI instala axe-core con `--ignore-scripts`). Corregidos los 4 hallazgos (`#log-fuente`, `.wizard-cuerpo`, botones del reproductor con `aria-label`/`aria-pressed`, `.toast-cerrar` 24 px) y unificados `.m-tab`/`.aj-tab`; harness con timeouts/rechazo de pendientes CDP y reintento ante caida de Edge. Instalador recompilado (9:42 pm) e instalado en `dist` y raiz. Capturas de `web/` renovadas (9f3ed34).
 
 ## Hechas en la ronda 2026-12-28
 

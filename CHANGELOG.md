@@ -213,6 +213,13 @@ de GitHub y muestra estas mismas notas con `Ver cambios`.
   validador, arsenal, cazador y seguridad; `docs/mejora/` guarda backlog,
   arsenal, fuentes y guia de agentes.
 
+### Corregido
+
+- **Nombres accesibles en controles**: el selector de presets JVM
+  (`#ajuste-jvm-preset`) ahora tiene `aria-label="Preset de JVM"` y el boton
+  lateral "Tu servidor" usa un `aria-label` que coincide con su texto visible
+  (hallazgos `select-name` y `label-content-name-mismatch` de axe-core).
+
 ### Seguridad
 
 - **Revalidación y administración de claves del telefono**: el backend vuelve a

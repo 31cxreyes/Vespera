@@ -49,7 +49,7 @@
     <span class="sb-icono" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="7" rx="1.6"/><rect x="3" y="13" width="18" height="7" rx="1.6"/><path d="M7 7.5h.01M7 16.5h.01"/></svg></span>
     <span class="sb-nombre">Servidores</span>
   </button>
-  <button type="button" class="sb-item" data-vista="local" aria-label="Servidor local">
+  <button type="button" class="sb-item" data-vista="local" aria-label="Tu servidor">
     <span class="sb-icono" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="8" rx="1.6"/><rect x="3" y="13" width="18" height="8" rx="1.6"/><path d="M7 7h.01M7 17h.01M11 7h6M11 17h6"/></svg></span>
     <span class="sb-nombre">Tu servidor</span>
   </button>
@@ -626,7 +626,7 @@
         <label for="ajuste-jvm">Argumentos JVM</label>
         <input id="ajuste-jvm" maxlength="500" spellcheck="false" placeholder="-XX:+UseZGC">
         <div class="fila">
-          <select id="ajuste-jvm-preset">
+          <select id="ajuste-jvm-preset" aria-label="Preset de JVM">
             <option value="">Elegir preset…</option>
           </select>
           <button type="button" class="mini" id="jvm-usar">Usar preset</button>

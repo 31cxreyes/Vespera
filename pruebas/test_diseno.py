@@ -169,6 +169,16 @@ class EstadosDeComponentes(unittest.TestCase):
         self.assertRegex(CSS, r"::selection\s*\{[^}]*background:")
         self.assertRegex(CSS, r"input\[type=\"range\"\]\s*\{[^}]*accent-color:\s*var\(--acento\)")
 
+    def test_controles_con_nombre_accesible(self):
+        self.assertRegex(HTML, r'<select id="ajuste-jvm-preset" aria-label="Preset de JVM">')
+        self.assertNotIn('data-vista="local" aria-label="Servidor local"', HTML)
+        for vista, etiqueta in (
+            ("inicio", "Inicio"), ("instancias", "Instancias"), ("mundos", "Mundos"),
+            ("servidores", "Servidores"), ("local", "Tu servidor"), ("mods", "Mods"),
+            ("registro", "Registro"), ("musica", "Música"), ("ajustes", "Ajustes"),
+        ):
+            self.assertRegex(HTML, rf'data-vista="{vista}" aria-label="{etiqueta}"')
+
 
 class ModulosDeInterfaz(unittest.TestCase):
     def test_app_js_unico_ya_no_existe(self):

@@ -942,9 +942,26 @@ function conectarMusica() {
   if (audioA) prepararEventosAudio(audioA);
   if (audioB) prepararEventosAudio(audioB);
 
-  document.querySelectorAll(".m-tab[data-mtab]").forEach((b) => {
-    b.addEventListener("click", () => seleccionarTabMusica(b.dataset.mtab));
-  });
+  const tabsMusica = $("musica-tabs");
+  if (tabsMusica) {
+    tabsMusica.addEventListener("click", (e) => {
+      const boton = e.target instanceof Element ? e.target.closest("[data-mtab]") : null;
+      if (boton) seleccionarTabMusica(boton.dataset.mtab);
+    });
+    tabsMusica.addEventListener("keydown", (e) => {
+      const tabs = Array.from(document.querySelectorAll("#musica-tabs [data-mtab]"));
+      const actual = tabs.findIndex((b) => b.dataset.mtab === M.tab);
+      if (actual < 0) return;
+      let destino = -1;
+      if (e.key === "ArrowRight") destino = (actual + 1) % tabs.length;
+      else if (e.key === "ArrowLeft") destino = (actual - 1 + tabs.length) % tabs.length;
+      else if (e.key === "Home") destino = 0;
+      else if (e.key === "End") destino = tabs.length - 1;
+      if (destino < 0) return;
+      e.preventDefault();
+      seleccionarTabMusica(tabs[destino].dataset.mtab, true);
+    });
+  }
   $("form-musica").addEventListener("submit", (e) => {
     e.preventDefault();
     buscarMusica($("musica-q").value);

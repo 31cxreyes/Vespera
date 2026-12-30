@@ -14,6 +14,10 @@ de GitHub y muestra estas mismas notas con `Ver cambios`.
   version y cargador y pista inicial). Cambia con clic y con flechas/Home/End,
   mantiene `aria-selected`, `aria-controls` y el foco, y "Importar un modpack"
   desde Inicio siempre abre la pestana "Mis instancias".
+- **Pestanas de Musica accesibles**: `#musica-tabs` es un `tablist` con
+  `aria-selected`, `aria-controls`, roving tabindex y navegacion con
+  flechas/Home/End (clic delegado); los paneles son `role="tabpanel"` con
+  `aria-labelledby`.
 - **Asistente "Crear y jugar" y foco accesible**: el asistente de primera vez
   ya no arranca con el paso de modo (queda en Ajustes); preselecciona la ultima
   release estable con chip "Recomendada" al entrar a version, enfoca el

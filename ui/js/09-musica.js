@@ -64,12 +64,16 @@ function mEstado(texto, malo = false) {
   nodo.classList.toggle("mal", Boolean(malo));
 }
 
-function seleccionarTabMusica(tab) {
+function seleccionarTabMusica(tab, enfocar = false) {
   const valido = ["buscar", "cola", "favoritos", "listas", "spotify"].includes(tab) ? tab : "buscar";
   M.tab = valido;
   if (valido === "spotify") pintarSpotify();
   document.querySelectorAll(".m-tab[data-mtab]").forEach((b) => {
-    b.classList.toggle("activa", b.dataset.mtab === valido);
+    const activo = b.dataset.mtab === valido;
+    b.classList.toggle("activa", activo);
+    b.setAttribute("aria-selected", activo ? "true" : "false");
+    b.tabIndex = activo ? 0 : -1;
+    if (activo && enfocar) b.focus({ preventScroll: true });
   });
   document.querySelectorAll(".m-panel").forEach((p) => {
     p.classList.toggle("activa", p.id === `musica-panel-${valido}`);

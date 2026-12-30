@@ -429,18 +429,18 @@
       <input id="musica-q" placeholder="canción, artista, álbum…" autocomplete="off" spellcheck="false">
       <button type="submit" class="mini" id="musica-buscar-btn">Buscar</button>
     </form>
-    <div class="m-tabs" role="tablist">
-      <button type="button" class="m-tab activa" data-mtab="buscar" role="tab">Buscar</button>
-      <button type="button" class="m-tab" data-mtab="cola" role="tab">Cola <b id="m-cola-cuenta">0</b></button>
-      <button type="button" class="m-tab" data-mtab="favoritos" role="tab">Favoritos <b id="m-fav-cuenta">0</b></button>
-      <button type="button" class="m-tab" data-mtab="listas" role="tab">Listas <b id="m-listas-cuenta">0</b></button>
-      <button type="button" class="m-tab m-tab-spotify" data-mtab="spotify" role="tab">Spotify <b>+</b></button>
+    <div class="m-tabs" id="musica-tabs" role="tablist" aria-label="Música">
+      <button type="button" class="m-tab activa" id="mtab-buscar" data-mtab="buscar" role="tab" aria-selected="true" aria-controls="musica-panel-buscar">Buscar</button>
+      <button type="button" class="m-tab" id="mtab-cola" data-mtab="cola" role="tab" aria-selected="false" aria-controls="musica-panel-cola" tabindex="-1">Cola <b id="m-cola-cuenta">0</b></button>
+      <button type="button" class="m-tab" id="mtab-favoritos" data-mtab="favoritos" role="tab" aria-selected="false" aria-controls="musica-panel-favoritos" tabindex="-1">Favoritos <b id="m-fav-cuenta">0</b></button>
+      <button type="button" class="m-tab" id="mtab-listas" data-mtab="listas" role="tab" aria-selected="false" aria-controls="musica-panel-listas" tabindex="-1">Listas <b id="m-listas-cuenta">0</b></button>
+      <button type="button" class="m-tab m-tab-spotify" id="mtab-spotify" data-mtab="spotify" role="tab" aria-selected="false" aria-controls="musica-panel-spotify" tabindex="-1">Spotify <b>+</b></button>
     </div>
     <p class="pista m-estado" id="musica-estado"></p>
-    <div class="m-panel activa" id="musica-panel-buscar">
+    <div class="m-panel activa" id="musica-panel-buscar" role="tabpanel" aria-labelledby="mtab-buscar">
       <div class="lista-tarjetas m-lista" id="musica-resultados"></div>
     </div>
-    <div class="m-panel" id="musica-panel-cola">
+    <div class="m-panel" id="musica-panel-cola" role="tabpanel" aria-labelledby="mtab-cola">
       <div class="fila m-cola-acciones">
         <button type="button" class="mini m-autoplay activo" id="musica-autoplay" aria-pressed="true">Autoplay: encendido</button>
         <button type="button" class="mini m-aleatorio" id="musica-aleatorio" aria-pressed="false">Aleatorio: apagado</button>
@@ -452,14 +452,14 @@
         <div class="lista-tarjetas m-lista" id="musica-sugerencias"></div>
       </div>
     </div>
-    <div class="m-panel" id="musica-panel-favoritos">
+    <div class="m-panel" id="musica-panel-favoritos" role="tabpanel" aria-labelledby="mtab-favoritos">
       <form class="fila musica-importar" id="form-importar-fav">
         <input id="musica-importar-fav-url" placeholder="enlace de lista de YouTube para importar a Favoritos…" autocomplete="off" spellcheck="false">
         <button type="submit" class="mini" id="musica-importar-fav-btn">Importar</button>
       </form>
       <div class="lista-tarjetas m-lista" id="musica-favoritos"></div>
     </div>
-    <div class="m-panel" id="musica-panel-listas">
+    <div class="m-panel" id="musica-panel-listas" role="tabpanel" aria-labelledby="mtab-listas">
       <form class="fila musica-nueva-lista" id="form-lista">
         <input id="musica-lista-nombre" placeholder="nombre de la lista nueva" maxlength="60" autocomplete="off">
         <button type="submit" class="mini">Crear</button>
@@ -471,7 +471,7 @@
       </form>
       <div class="lista-tarjetas m-lista" id="musica-listas"></div>
     </div>
-    <div class="m-panel" id="musica-panel-spotify">
+    <div class="m-panel" id="musica-panel-spotify" role="tabpanel" aria-labelledby="mtab-spotify">
       <form class="fila musica-busca" id="form-spotify">
         <input id="spotify-q" placeholder="enlace de Spotify o canción, artista, álbum…" autocomplete="off" spellcheck="false">
         <button type="submit" class="mini" id="spotify-buscar-btn">Abrir +</button>

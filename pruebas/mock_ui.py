@@ -87,16 +87,59 @@ LOG_SERVIDOR = [
 ]
 
 MODS = [
-    {"titulo": "Sodium", "archivo": "sodium-fabric-0.6.13.jar", "version": "0.6.13", "activo": True},
+    {"titulo": "Sodium", "archivo": "sodium-fabric-0.6.13.jar", "version": "0.6.13", "activo": True,
+     "origen": "modrinth", "id": "AANobbMI", "slug": "sodium"},
     {"titulo": "Iris Shaders", "archivo": "iris-fabric-1.8.8.jar", "version": "1.8.8", "activo": False},
 ]
 
+ICONO_MOCK = "https://cdn.modrinth.com/data/lithium/icon.png"
+GALERIA_MOCK = [
+    "https://cdn.modrinth.com/data/lithium/gallery/1.png",
+    "https://cdn.modrinth.com/data/lithium/gallery/2.png",
+]
+
 MODS_BUSCAR = [
-    {"slug": "lithium", "titulo": "Lithium", "autor": "CaffeineMC", "descargas": 92000000,
+    {"slug": "lithium", "id": "gvQqBUqZ", "titulo": "Lithium", "autor": "CaffeineMC", "descargas": 92000000,
+     "origen": "modrinth", "icono": ICONO_MOCK,
      "descripcion": "Optimiza la logica del juego sin cambiar su comportamiento."},
-    {"slug": "ferrite-core", "titulo": "FerriteCore", "autor": "malte0811", "descargas": 41000000,
+    {"slug": "ferrite-core", "id": "uXXizFIs", "titulo": "FerriteCore", "autor": "malte0811", "descargas": 41000000,
+     "origen": "modrinth", "icono": "",
      "descripcion": "Reduce el uso de memoria de la instancia."},
 ]
+
+# Cuerpo markdown con HTML/script suelto para probar que se muestra como texto.
+DESCRIPCION_MOCK = (
+    "# Lithium\n\n"
+    "**Optimizacion** para el servidor integrado y el cliente. "
+    "Mirá la [documentacion oficial](https://example.com/lithium) o el enlace roto "
+    "[peligro](javascript:alert(1)).\n\n"
+    "<script>window.__xssMod = 1;</script>\n"
+    "<img src=x onerror=\"window.__xssMod = 2\">\n\n"
+    "## Cambios\n\n"
+    "- Logica de *entidades* mas rapida\n"
+    "- Menos uso de `tick` en el mundo\n\n"
+    "```js\nconsole.log('hola');\n```\n\n"
+    "> Nota: requiere Fabric API.\n"
+)
+
+
+def detalle_mod(slug: str) -> dict | None:
+    base = next((m for m in MODS_BUSCAR if m["slug"] == slug), None)
+    if slug == "sodium":
+        base = {"slug": "sodium", "id": "AANobbMI", "titulo": "Sodium", "autor": "CaffeineMC",
+                "descargas": 148000000, "origen": "modrinth", "icono": ICONO_MOCK,
+                "descripcion": "Renderizado mas rapido para Fabric."}
+    if not base:
+        return None
+    return {
+        "id": base["id"], "slug": base["slug"], "titulo": base["titulo"],
+        "autor": base["autor"], "resumen": base["descripcion"],
+        "descripcion": DESCRIPCION_MOCK, "icono": base["icono"],
+        "galeria": GALERIA_MOCK, "categorias": ["optimization", "fabric", "utility"],
+        "descargas": base["descargas"],
+        "enlace": f"https://modrinth.com/mod/{base['slug']}",
+        "fuente": "modrinth", "instalado": slug == "sodium",
+    }
 
 LOGLINEAS = [
     "[22:10:01] [main/INFO] [Vespera]: cargando instancia Vespera 26.3",
@@ -236,6 +279,13 @@ class MockHandler(BaseHTTPRequestHandler):
             return self._json({"ok": True, "mods": MODS, "mc": "26.3", "cargador": "fabric", "fase": {}})
         if ruta == "/api/mods/buscar":
             return self._json({"resultados": MODS_BUSCAR})
+        if ruta == "/api/mods/detalle":
+            slug = (q.get("slug") or q.get("id") or [""])[0]
+            fuente = (q.get("fuente") or ["modrinth"])[0]
+            ficha = detalle_mod(slug) if fuente == "modrinth" else None
+            if not ficha:
+                return self._json({"ok": False, "error": "mod no encontrado", "motivo": "mod no encontrado"}, 404)
+            return self._json({"ok": True, "detalle": ficha})
         if ruta == "/api/shaders":
             return self._json({
                 "ok": True, "activo": True, "pack": "ComplementaryReimagined_r5.5.1.zip",
@@ -445,13 +495,22 @@ class MockHandler(BaseHTTPRequestHandler):
         return self._json({"ok": True})
 
 
+class ServidorMock(ThreadingHTTPServer):
+    """Backlog amplio: en Windows, con el 5 por defecto, una rafaga de
+    conexiones del navegador (varios fetch en paralelo durante Ajustes) recibe
+    WSAECONNREFUSED y el harness la ve como net::ERR_CONNECTION_REFUSED."""
+
+    daemon_threads = True
+    request_queue_size = 128
+
+
 def iniciar(host: str = "127.0.0.1", puerto: int = 0) -> tuple[ThreadingHTTPServer, str]:
     MockHandler.telefono_modo = "red"
     MockHandler.telefonos = [
         {"id": "a1b2c3d4", "nombre": "Pixel de Verse", "creado": "2026-12-20T18:30:00Z"},
         {"id": "e5f6a7b8", "nombre": "Moto de casa", "creado": "2026-12-27T09:15:00Z"},
     ]
-    servidor = ThreadingHTTPServer((host, puerto), MockHandler)
+    servidor = ServidorMock((host, puerto), MockHandler)
     servidor.ajustes = dict(AJUSTES_BASE)
     servidor.ajustes_lock = threading.Lock()
     hilo = threading.Thread(target=servidor.serve_forever, daemon=True)

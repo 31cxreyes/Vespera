@@ -93,6 +93,7 @@ function conectarEventos() {
   });
 
   if ($("form-mods")) $("form-mods").addEventListener("submit", buscarMods);
+  if (typeof conectarDetalleMods === "function") conectarDetalleMods();
   if ($("mods-actualizaciones")) $("mods-actualizaciones").addEventListener("click", cargarActualizacionesMods);
   $("mods-carpeta").addEventListener("click", async () => {
     if (!S.activa) return;
@@ -307,6 +308,7 @@ function conectarEventos() {
   if (typeof conectarActualizador === "function") conectarActualizador();
 
   document.addEventListener("keydown", (e) => {
+    if (MD.abierto) return;
     if (W.abierto) wzTrampaFoco(e);
     const enCampo = e.target instanceof Element
       && /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName);

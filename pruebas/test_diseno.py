@@ -189,6 +189,19 @@ class ModulosDeInterfaz(unittest.TestCase):
         self.assertFalse((RAIZ / "ui" / "app.js").exists())
         self.assertNotIn("app.js", HTML)
 
+    def test_html_sin_ids_duplicados(self):
+        ids = re.findall(r'\bid="([^"]+)"', HTML)
+        vistos: set[str] = set()
+        repetidos: set[str] = set()
+        for ident in ids:
+            if ident in vistos:
+                repetidos.add(ident)
+            vistos.add(ident)
+        self.assertEqual(repetidos, set(), f"ids duplicados en ui/index.html: {sorted(repetidos)}")
+        for ref in re.findall(r'aria-labelledby="([^"]+)"', HTML):
+            for ident in ref.split():
+                self.assertEqual(ids.count(ident), 1, f"aria-labelledby ambiguo: {ident}")
+
     def test_indice_carga_los_modulos_en_orden(self):
         srcs = re.findall(r'<script src="([^"]+)"></script>', HTML)
         vendedores = [s for s in srcs if s.startswith("vendor/")]

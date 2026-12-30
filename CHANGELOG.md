@@ -45,6 +45,29 @@ de GitHub y muestra estas mismas notas con `Ver cambios`.
   Ajustes › Apariencia por variante, con recarga real en Nocturna), cobertura
   en `pruebas/test_ux_interfaces.py` y `pruebas/test_accesibilidad.py`. Lógica
   en `ui/js/06e-interfaces.js`.
+- **Detalle de mods (Ola 4c)**: nuevo `GET /api/mods/detalle` (`instancia`, `slug`
+  o `id`, `fuente=modrinth|curseforge`) que devuelve `{ok, detalle}` con id,
+  slug, titulo, autor, resumen, descripcion (recortada a ~6000 caracteres y
+  24 KB), icono, galeria (hasta 6 URLs), categorias, descargas, enlace, fuente e
+  `instalado`. Valida el identificador como `instalar_modrinth` (<=120, sin
+  `/ \ ? #` ni espacios) y la fuente; icono y galeria pasan por una allowlist
+  propia de medios (`url_media_permitida`: solo https, puerto 443, sin
+  credenciales, hosts `cdn.modrinth.com`/`media.forgecdn.net`/
+  `mediafilez.forgecdn.net`) separada de `url_permitida` de descargas, y las
+  respuestas de Modrinth/CurseForge tienen tope de lectura de 3 MB. CurseForge
+  sin clave o con error responde 400 con `{ok: false, error}` y degrada la
+  descripcion a texto vacio si no puede leerla. En la UI las tarjetas de
+  busqueda muestran icono 36 px con monograma de respaldo, autor, descripcion
+  en dos lineas, descargas formateadas y botones **Detalle** e **Instalar**
+  independientes; el modal `#modal-mod` (`role="dialog"`, `aria-modal`,
+  `aria-labelledby`, trampa de foco, Escape/clic afuera y retorno de foco al
+  disparador, sin cerrar el drawer) pinta la descripcion con un parser
+  markdown propio que arma nodos con `createElement`/`textContent` (enlaces
+  solo http/https con `noopener noreferrer`), galeria lazy sin referrer,
+  enlace externo e **Instalar** reutilizando `instalarMod`. Los mods instalados
+  de Modrinth suman boton **Detalle**. Nueva captura visual `mods-detalle` con
+  axe y pruebas en `pruebas/test_mods_detalle.py`; `test_diseno.py` controla
+  que `ui/index.html` no tenga ids duplicados.
 - **Orden y favoritas en Mis instancias**: la cabecera de Instancias suma el
   select `#instancias-orden` ("Recientes" por defecto, "Nombre" y "Versión")
   junto a Importar pack y + Nueva instancia, sobre las pestañas y sin

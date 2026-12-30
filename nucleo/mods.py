@@ -210,6 +210,67 @@ def buscar(consulta: str, mc: str, cargador: str, limite: int = 20) -> list[dict
     return modrinth.buscar(consulta, juego=mc, cargador=cargador, limite=limite, tipo="mod")
 
 
+# ------------------------------------------------------------------ detalle
+MAX_IDENTIFICADOR = 120
+_IDENT_PROHIBIDOS = frozenset("/\\?#")
+FUENTES_DETALLE = ("modrinth", "curseforge")
+
+
+def validar_ident(ident, fuente: str = "modrinth") -> tuple[str, str]:
+    """Valida slug/id (<=120, sin / \\ ? # ni espacios) y la fuente del detalle."""
+    origen = str(fuente or "modrinth").strip().lower()
+    if origen not in FUENTES_DETALLE:
+        raise FalloMods("fuente invalida: usa modrinth o curseforge")
+    texto = str(ident or "").strip()
+    if not texto:
+        raise FalloMods("falta el slug o id del mod")
+    if len(texto) > MAX_IDENTIFICADOR:
+        raise FalloMods("el slug o id del mod es demasiado largo")
+    if (any(c in _IDENT_PROHIBIDOS for c in texto)
+            or any(c.isspace() or ord(c) < 32 or ord(c) == 127 for c in texto)
+            or set(texto) <= {"."}):
+        raise FalloMods("slug o id del mod invalido")
+    return texto, origen
+
+
+def _medios_seguros(ficha: dict) -> dict:
+    """Revalida icono y galeria contra la allowlist de medios (solo https, puerto 443)."""
+    icono = ficha.get("icono")
+    ficha["icono"] = (icono if isinstance(icono, str)
+                      and modrinth.url_media_permitida(icono) else "")
+    ficha["galeria"] = modrinth.sanear_medios(ficha.get("galeria"))
+    return ficha
+
+
+def detalle(juego: Path, datos: Path, ident: str, fuente: str = "modrinth") -> dict:
+    """Ficha completa de un mod (Modrinth o CurseForge) con el estado de instalado."""
+    texto, origen = validar_ident(ident, fuente)
+    if origen == "curseforge":
+        from . import curseforge
+        ficha = curseforge.detalle(Path(datos), texto)
+    else:
+        ficha = modrinth.detalle_proyecto(texto)
+    ficha = _medios_seguros(dict(ficha))
+    ficha["instalado"] = esta_instalado(juego, ficha)
+    return ficha
+
+
+def esta_instalado(juego: Path, ficha: dict) -> bool:
+    """True si la instancia ya tiene un mod con el mismo id o slug y origen."""
+    origen = str(ficha.get("fuente") or "").lower()
+    claves = {str(ficha.get(k) or "").strip().lower() for k in ("id", "slug")}
+    claves.discard("")
+    if not claves:
+        return False
+    for m in listar(juego):
+        if str(m.get("origen") or "").lower() != origen:
+            continue
+        propias = {str(m.get(k) or "").strip().lower() for k in ("id", "slug")}
+        if claves & propias:
+            return True
+    return False
+
+
 def _clave_registro(nombre: str) -> str:
     base = str(nombre or "")
     if base.lower().endswith(".disabled"):

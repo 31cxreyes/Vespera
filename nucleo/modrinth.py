@@ -29,6 +29,22 @@ DESCARGA_HOSTS = frozenset({
     "mediafilez.forgecdn.net",
 })
 
+# Medios (iconos y galeria) que el cliente puede mostrar. Es una allowlist
+# propia, separada de DESCARGA_HOSTS: aca solo viajan imagenes, nunca archivos.
+HOSTS_MEDIA = frozenset({
+    "cdn.modrinth.com",
+    "media.forgecdn.net",
+    "mediafilez.forgecdn.net",
+})
+MAX_GALERIA = 6
+MAX_LECTURA = 3 * 1024 * 1024
+MAX_DESCRIPCION = 6000
+MAX_BYTES_DESCRIPCION = 24000
+_TIPOS_MODRINTH = {
+    "mod": "mod", "modpack": "modpack", "shader": "shader",
+    "resourcepack": "resourcepack", "plugin": "plugin", "datapack": "datapack",
+}
+
 
 class FalloModrinth(Exception):
     pass
@@ -62,6 +78,49 @@ def url_permitida(url: str) -> bool:
     return True
 
 
+def url_media_permitida(url, hosts: frozenset[str] | set[str] | None = None) -> bool:
+    """Imagenes: solo https, puerto 443, sin credenciales y host de medios permitido."""
+    if not isinstance(url, str):
+        return False
+    limpia = url.strip()
+    if not limpia or limpia != url or len(limpia) > 2048:
+        return False
+    if any(c.isspace() or ord(c) < 32 or ord(c) == 127 for c in limpia):
+        return False
+    try:
+        parsed = urllib.parse.urlparse(limpia)
+        puerto = parsed.port
+    except ValueError:
+        return False
+    if parsed.scheme != "https":
+        return False
+    if parsed.username is not None or parsed.password is not None:
+        return False
+    if puerto not in (None, 443):
+        return False
+    host = (parsed.hostname or "").strip().lower().rstrip(".")
+    if host not in (HOSTS_MEDIA if hosts is None else hosts):
+        return False
+    return parsed.path.startswith("/") and len(parsed.path) >= 2
+
+
+def sanear_medios(urls, hosts: frozenset[str] | set[str] | None = None,
+                  tope: int = MAX_GALERIA) -> list[str]:
+    """Deja solo URLs de medios validas, sin repetir y hasta el tope."""
+    salida: list[str] = []
+    for url in urls or []:
+        if not isinstance(url, str):
+            continue
+        limpia = url.strip()
+        if limpia != url or not url_media_permitida(limpia, hosts):
+            continue
+        if limpia not in salida:
+            salida.append(limpia)
+        if len(salida) >= tope:
+            break
+    return salida
+
+
 class _SoloRedireccionSegura(urllib.request.HTTPRedirectHandler):
     """Revalida cada salto de redireccion antes de seguirlo."""
 
@@ -71,7 +130,8 @@ class _SoloRedireccionSegura(urllib.request.HTTPRedirectHandler):
         return super().redirect_request(req, fp, code, msg, headers, newurl)
 
 
-def _json(url: str, limite: float = 30.0) -> dict | list:
+def _json(url: str, limite: float = 30.0,
+          limite_bytes: int = MAX_LECTURA) -> dict | list:
     peticion = urllib.request.Request(url, headers={
         "User-Agent": AGENTE,
         "Accept": "application/json",
@@ -80,7 +140,11 @@ def _json(url: str, limite: float = 30.0) -> dict | list:
     for intento in range(3):
         try:
             with urllib.request.urlopen(peticion, timeout=limite) as r:
-                return json.loads(r.read().decode("utf-8", "replace"))
+                crudo = r.read(limite_bytes + 1)
+            if len(crudo) > limite_bytes:
+                raise FalloModrinth(
+                    f"respuesta demasiado grande de Modrinth (>{limite_bytes} bytes): {url}")
+            return json.loads(crudo.decode("utf-8", "replace"))
         except urllib.error.HTTPError as fallo:
             if fallo.code == 404:
                 raise FalloModrinth(f"no existe en Modrinth: {url}") from fallo
@@ -179,8 +243,56 @@ def buscar(consulta: str, juego: str = "", cargador: str = "",
     return salida
 
 
+def recortar_descripcion(texto, max_chars: int = MAX_DESCRIPCION,
+                         max_bytes: int = MAX_BYTES_DESCRIPCION) -> str:
+    """Recorta la descripcion a un tope de caracteres y de bytes UTF-8."""
+    limpio = str(texto or "")
+    if len(limpio) > max_chars:
+        limpio = limpio[:max(max_chars - 2, 0)].rstrip() + "\n…"
+    crudo = limpio.encode("utf-8")
+    if len(crudo) > max_bytes:
+        crudo = crudo[:max(max_bytes - 3, 0)]
+        limpio = crudo.decode("utf-8", "ignore").rstrip() + "…"
+    return limpio
+
+
 def proyecto(ident: str) -> dict:
-    return _json(f"{API}/project/{urllib.parse.quote(ident)}")
+    return _json(f"{API}/project/{urllib.parse.quote(str(ident), safe='')}")
+
+
+def detalle_proyecto(ident: str) -> dict:
+    """Ficha de un proyecto de Modrinth lista para el modal de detalle."""
+    datos = proyecto(ident)
+    if not isinstance(datos, dict) or not datos.get("id"):
+        raise FalloModrinth("Modrinth no devolvio la ficha del proyecto")
+    galeria = []
+    for imagen in datos.get("gallery") or []:
+        url = imagen.get("url") if isinstance(imagen, dict) else imagen
+        if isinstance(url, str) and url_media_permitida(url) and url not in galeria:
+            galeria.append(url)
+        if len(galeria) >= MAX_GALERIA:
+            break
+    icono = datos.get("icon_url")
+    if not isinstance(icono, str) or not url_media_permitida(icono):
+        icono = ""
+    slug = str(datos.get("slug") or "")
+    tipo = _TIPOS_MODRINTH.get(str(datos.get("project_type") or "").lower(), "mod")
+    referencia = urllib.parse.quote(slug or str(datos.get("id") or ident), safe="")
+    return {
+        "id": str(datos.get("id") or ""),
+        "slug": slug,
+        "titulo": str(datos.get("title") or slug or ident),
+        "autor": str(datos.get("organization") or ""),
+        "resumen": str(datos.get("description") or "")[:400],
+        "descripcion": recortar_descripcion(datos.get("body") or ""),
+        "icono": icono,
+        "galeria": galeria,
+        "categorias": [str(c) for c in (datos.get("categories") or [])
+                       if isinstance(c, str)][:12],
+        "descargas": int(datos.get("downloads") or 0),
+        "enlace": f"https://modrinth.com/{tipo}/{referencia}",
+        "fuente": "modrinth",
+    }
 
 
 def versiones(ident: str, juego: str, cargador: str) -> list[dict]:

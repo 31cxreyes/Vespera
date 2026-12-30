@@ -10,6 +10,7 @@ o MD5 se verifican antes de quedar en ``mods/``.
 from __future__ import annotations
 
 import hashlib
+import html
 import json
 import os
 import re
@@ -127,7 +128,9 @@ def _pedir(datos: Path, ruta: str, parametros: dict | None = None, timeout: floa
     for intento in range(3):
         try:
             with urllib.request.urlopen(peticion, timeout=timeout) as respuesta:
-                crudo = respuesta.read()
+                crudo = respuesta.read(modrinth.MAX_LECTURA + 1)
+            if len(crudo) > modrinth.MAX_LECTURA:
+                raise FalloCurseForge("respuesta demasiado grande de CurseForge")
             datos_json = json.loads(crudo.decode("utf-8"))
             if not isinstance(datos_json, dict):
                 raise FalloCurseForge("respuesta invalida de CurseForge")
@@ -201,6 +204,85 @@ def buscar(datos: Path, consulta: str, mc: str = "", cargador: str = "",
             "origen": "curseforge",
         })
     return salida
+
+
+# ------------------------------------------------------------------ detalle
+def _texto_plano(valor) -> str:
+    """Pasa la descripcion HTML de CurseForge a texto plano (el cliente no interpreta HTML)."""
+    texto = str(valor or "")
+    if not texto:
+        return ""
+    texto = re.sub(r"(?is)<(script|style)\b[^>]*>.*?</\1\s*>", " ", texto)
+    texto = re.sub(r"(?i)<br\s*/?>", "\n", texto)
+    texto = re.sub(r"(?i)<li\b[^>]*>", "- ", texto)
+    texto = re.sub(r"(?i)</(p|div|li|h[1-6]|tr)\s*>", "\n", texto)
+    texto = re.sub(r"<[^>]+>", " ", texto)
+    texto = html.unescape(texto)
+    texto = re.sub(r"[ \t\r\f\v]+", " ", texto)
+    texto = re.sub(r" *\n *", "\n", texto)
+    texto = re.sub(r"\n{3,}", "\n\n", texto)
+    return texto.strip()
+
+
+def detalle(datos: Path, ident: str) -> dict:
+    """Ficha de un mod de CurseForge; la descripcion es opcional y no rompe si falta."""
+    mod_id = _id_mod(ident)
+    proyecto = _pedir(datos, f"/mods/{mod_id}")
+    if not isinstance(proyecto, dict) or not proyecto.get("id"):
+        raise FalloCurseForge("CurseForge no devolvio la ficha del mod")
+    descripcion = ""
+    try:
+        cuerpo = _pedir(datos, f"/mods/{mod_id}/description")
+        if isinstance(cuerpo, dict):
+            cuerpo = cuerpo.get("data") or cuerpo.get("description") or ""
+        descripcion = modrinth.recortar_descripcion(_texto_plano(cuerpo))
+    except FalloCurseForge:
+        descripcion = ""
+    logo = proyecto.get("logo") if isinstance(proyecto.get("logo"), dict) else {}
+    icono = ""
+    for clave in ("thumbnailUrl", "url"):
+        valor = logo.get(clave)
+        if isinstance(valor, str) and modrinth.url_media_permitida(valor):
+            icono = valor
+            break
+    galeria: list[str] = []
+    for captura in proyecto.get("screenshots") or []:
+        if isinstance(captura, dict):
+            url = captura.get("thumbnailUrl") or captura.get("url")
+        else:
+            url = captura
+        if isinstance(url, str) and modrinth.url_media_permitida(url) and url not in galeria:
+            galeria.append(url)
+        if len(galeria) >= modrinth.MAX_GALERIA:
+            break
+    autores = [str(a.get("name")) for a in (proyecto.get("authors") or [])
+               if isinstance(a, dict) and a.get("name")]
+    categorias = [str(c.get("name")) for c in (proyecto.get("categories") or [])
+                  if isinstance(c, dict) and c.get("name")][:12]
+    enlaces = proyecto.get("links") if isinstance(proyecto.get("links"), dict) else {}
+    sitio = str(enlaces.get("websiteUrl") or "")
+    try:
+        if urllib.parse.urlparse(sitio).scheme not in ("http", "https"):
+            sitio = ""
+    except ValueError:
+        sitio = ""
+    slug = str(proyecto.get("slug") or "")
+    enlace = (f"https://www.curseforge.com/minecraft/mc-mods/{urllib.parse.quote(slug, safe='')}"
+              if slug else sitio)
+    return {
+        "id": f"cf-{int(proyecto.get('id') or mod_id)}",
+        "slug": f"cf-{mod_id}",
+        "titulo": str(proyecto.get("name") or f"Mod {mod_id}"),
+        "autor": ", ".join(autores[:4]),
+        "resumen": str(proyecto.get("summary") or "")[:400],
+        "descripcion": descripcion,
+        "icono": icono,
+        "galeria": galeria,
+        "categorias": categorias,
+        "descargas": int(proyecto.get("downloadCount") or 0),
+        "enlace": enlace,
+        "fuente": "curseforge",
+    }
 
 
 # ------------------------------------------------------------------ archivos

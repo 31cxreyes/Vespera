@@ -776,6 +776,20 @@ class Manejador(BaseHTTPRequestHandler):
                 self._json({"ok": True, "resultados": resultados, "fuente": "modrinth"})
                 return
 
+            if ruta == "/api/mods/detalle":
+                ident = (consulta.get("instancia") or [""])[0]
+                instancia = instancias.obtener(ident)
+                slug = (consulta.get("slug") or consulta.get("id") or [""])[0]
+                fuente = (consulta.get("fuente") or ["modrinth"])[0]
+                try:
+                    ficha = mods.detalle(instancias.juego(ident), DATOS, slug, fuente)
+                except (mods.FalloMods, modrinth.FalloModrinth,
+                        curseforge.FalloCurseForge) as fallo:
+                    self._json({"ok": False, "error": str(fallo), "motivo": str(fallo)}, 400)
+                    return
+                self._json({"ok": True, "detalle": ficha})
+                return
+
             if ruta == "/api/curseforge/clave":
                 self._json({"ok": True, **curseforge.estado(DATOS)})
                 return

@@ -30,7 +30,8 @@ ESTADOS_CLAVE = {
     "inicio", "inicio-menu", "inicio-menu-hover", "inicio-aviso-error", "instancias", "instancias-catalogo", "mundos",
     "servidores", "local", "mods", "registro", "musica-buscar", "musica-cola",
     "musica-listas", "musica-spotify-vacio", "musica-spotify-error", "ajustes",
-    "ajustes-shaders", "ajustes-actualizacion", "ajustes-descarga", "ajustes-actualizador-error", "ajustes-respaldos",
+    "ajustes-apariencia", "ajustes-shaders", "ajustes-actualizacion", "ajustes-descarga",
+    "ajustes-actualizador-error", "ajustes-respaldos",
     "ajustes-basico", "asistente-modo", "asistente-version",
     "asistente-instalar", "reproductor", "inicio-vacio",
 }

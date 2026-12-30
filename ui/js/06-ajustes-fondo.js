@@ -174,39 +174,11 @@ function aplicarModoInterfaz() {
   document.body.classList.toggle("modo-basico", !experto);
   if (!experto && S.vista && !VISTAS_BASICAS.has(S.vista)) mostrarDrawer("inicio");
   document.querySelectorAll(".solo-dev").forEach((n) => n.classList.toggle("oculto", !S.dev));
-}
-
-async function guardarModoInterfaz() {
-  const boton = $("ajuste-modo-guardar");
-  const modo = $("ajuste-modo-interfaz").value;
-  boton.disabled = true;
-  boton.textContent = "Guardando…";
-  try {
-    const d = await enviar("/api/ajustes", { modo });
-    S.ajustes = d.ajustes;
-    aplicarModoInterfaz();
-    pintarAjustesGlobales();
-    aviso("modo guardado");
-  } catch (e) { aviso(String(e.message), true); }
-  finally {
-    boton.disabled = false;
-    boton.textContent = "Guardar";
-  }
+  if (typeof actualizarSeccionesAjustes === "function") actualizarSeccionesAjustes();
 }
 
 function aplicarCristal(valor) {
   document.body.classList.toggle("cristal", Boolean(valor));
-}
-
-async function guardarAjustesGlobales() {
-  try {
-    const d = await enviar("/api/ajustes", {
-      cristal: Boolean($("ajuste-cristal").checked),
-    });
-    S.ajustes = d.ajustes;
-    pintarAjustesGlobales();
-    aviso("ajustes guardados");
-  } catch (e) { aviso(String(e.message), true); }
 }
 
 function pintarAjustesInstancia() {

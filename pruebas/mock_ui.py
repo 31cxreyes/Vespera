@@ -312,14 +312,31 @@ class MockHandler(BaseHTTPRequestHandler):
 
     def do_POST(self):
         largo = int(self.headers.get("Content-Length") or 0)
+        cuerpo = {}
         if largo:
-            self.rfile.read(largo)
+            crudo = self.rfile.read(largo)
+            try:
+                cuerpo = json.loads(crudo.decode("utf-8"))
+            except (UnicodeDecodeError, json.JSONDecodeError):
+                cuerpo = {}
         ruta = urlparse(self.path).path
         if ruta == "/api/ajustes":
-            return self._json({"ok": True, "ajustes": {
+            ajustes = {
                 "jugador": "Vespera", "modo": "experto", "cuenta": "offline",
                 "ultima": "vespera", "oscurecer_fondo": 0, "cristal": True,
-            }})
+            }
+            if isinstance(cuerpo, dict):
+                if "modo" in cuerpo:
+                    ajustes["modo"] = "experto" if cuerpo["modo"] == "experto" else "guiado"
+                if "cristal" in cuerpo:
+                    ajustes["cristal"] = bool(cuerpo["cristal"])
+                if "oscurecer_fondo" in cuerpo:
+                    ajustes["oscurecer_fondo"] = cuerpo["oscurecer_fondo"]
+                if "jugador" in cuerpo:
+                    ajustes["jugador"] = str(cuerpo["jugador"])
+                if "configurado" in cuerpo:
+                    ajustes["configurado"] = bool(cuerpo["configurado"])
+            return self._json({"ok": True, "ajustes": ajustes})
         if ruta == "/api/musica/listas":
             return self._json({"ok": True, "favoritos": CANCIONES[:2], "listas": []})
         if ruta == "/api/instancias/respaldo":

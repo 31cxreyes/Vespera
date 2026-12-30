@@ -105,9 +105,9 @@ function conectarEventos() {
   $("log-filtro").addEventListener("input", pintarLog);
   $("log-auto").addEventListener("change", arrancarRelojLog);
 
-  $("global-guardar").addEventListener("click", guardarAjustesGlobales);
-  $("ajuste-modo-guardar").addEventListener("click", guardarModoInterfaz);
-  $("ajuste-cristal").addEventListener("change", (e) => aplicarCristal(e.target.checked));
+  $("ajuste-modo-interfaz").addEventListener("change", () => guardarModoInterfaz());
+  $("ajuste-cristal").addEventListener("change", programarGuardadoCristal);
+  conectarAjustesSecciones();
   $("shader-importar").addEventListener("click", () => $("archivo-shader").click());
   if ($("recursos-refrescar")) $("recursos-refrescar").addEventListener("click", cargarRecursos);
   if ($("telefono-crear")) $("telefono-crear").addEventListener("click", crearTelefono);

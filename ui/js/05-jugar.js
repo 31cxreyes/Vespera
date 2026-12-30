@@ -58,6 +58,8 @@ async function jugar() {
     aviso("revisando archivos");
     await enviar("/api/jugar", { instancia: S.activa.id });
     S.jugando = true;
+    marcarRecienteInstancia(S.activa.id);
+    pintarRail();
     arrancarSondeo();
   } catch (e) {
     pintarBoton("jugar", null);
@@ -296,6 +298,7 @@ function pararSondeo() {
 async function recargarInstancias() {
   const d = await pedir("/api/inicio");
   S.instancias = d.instancias || [];
+  S.instanciasCargadas = true;
   S.ajustes = d.ajustes || {};
   S.java = d.java || [];
   S.configurado = d.configurado !== false;

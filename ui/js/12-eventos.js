@@ -43,6 +43,7 @@ function conectarEventos() {
     S.filtro = e.target.value;
     pintarRail();
   });
+  conectarPreferenciasInstancias();
 
   $("mundo-importar").addEventListener("click", () => $("archivo-mundo").click());
   $("archivo-mundo").addEventListener("change", async (e) => {

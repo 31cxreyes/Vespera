@@ -2,12 +2,14 @@
 // ------------------------------------------------------------------ inicio
 async function iniciar() {
   sembrarTinta();
+  cargarPreferenciasInstancias();
   conectarEventos();
   pintarRail();
   pintarHero();
   try {
     const d = await pedir("/api/inicio");
     S.instancias = d.instancias || [];
+    S.instanciasCargadas = true;
     S.ajustes = d.ajustes || {};
     S.java = d.java || [];
     S.configurado = d.configurado !== false;

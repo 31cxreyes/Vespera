@@ -7,9 +7,29 @@ from pathlib import Path
 
 RAIZ = Path(__file__).resolve().parent.parent
 HTML = (RAIZ / "ui" / "index.html").read_text(encoding="utf-8")
+CSS = (RAIZ / "ui" / "estilo.css").read_text(encoding="utf-8")
 JS = "\n".join(
     p.read_text(encoding="utf-8") for p in sorted((RAIZ / "ui" / "js").glob("*.js"))
 )
+
+
+class InstanciasFavoritasAccesibles(unittest.TestCase):
+    def test_orden_con_etiqueta_y_estrella_con_aria_pressed(self):
+        self.assertRegex(HTML, r'<select id="instancias-orden"[^>]*aria-label="Ordenar instancias"')
+        self.assertIn('estrella.setAttribute("aria-label", "Favorita");', JS)
+        self.assertIn('estrella.setAttribute("aria-pressed", favorita ? "true" : "false");', JS)
+        self.assertIn('const estrella = document.createElement("button");', JS)
+        self.assertIn("estrella.type = \"button\";", JS)
+        self.assertIn('const tarjeta = document.createElement("div");', JS)
+        self.assertIn("tarjeta.append(principal, estrella);", JS)
+        self.assertIn("deNuevo.focus({ preventScroll: true });", JS)
+
+    def test_estrella_y_orden_con_foco_visible_y_objetivo_tactil(self):
+        self.assertRegex(CSS, r"\.item-fav:focus-visible\s*\{[^}]*outline:\s*2px solid var\(--acento\)")
+        self.assertRegex(CSS, r"\.instancias-orden:focus-visible\s*\{[^}]*outline:\s*2px solid var\(--acento\)")
+        self.assertRegex(CSS, r"\.item-fav\s*\{[^}]*min-width:\s*36px")
+        self.assertRegex(CSS, r"\.item-fav\s*\{[^}]*min-height:\s*36px")
+        self.assertRegex(CSS, r"\.item-instancia-principal:focus-visible\s*\{[^}]*outline:\s*2px solid var\(--acento\)")
 
 
 class MusicaTabsAccesibles(unittest.TestCase):

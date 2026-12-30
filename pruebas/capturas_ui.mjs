@@ -542,55 +542,6 @@ const ESTADOS = [
   },
   {
     nombre: "ajustes-telefono",
-    js: `(async () => { ${BASE}; S.ajustes.modo = "experto"; aplicarModoInterfaz(); mostrarDrawer("ajustes"); mostrarSeccionAjustes("telefono"); await new Promise(r => setTimeout(r, 450));
-      const entrada = document.getElementById("telefono-nombre"); if (entrada) entrada.value = "Pixel de captura";
-      const crear = document.getElementById("telefono-crear"); if (crear) crear.click();
-      await new Promise(r => setTimeout(r, 450));
-      const caja = document.getElementById("telefono-enlace-caja"); if (caja) caja.scrollIntoView({ block: "center" });
-      await new Promise(r => setTimeout(r, 150)); return true; })()`,
-    prueba: async () => {
-      const r = await evalJs(`(() => {
-        const tab = document.getElementById("ajustes-tab-telefono");
-        const panel = document.getElementById("ajustes-panel-telefono");
-        const estado = document.getElementById("telefono-estado-caja");
-        const pasos = [...panel.querySelectorAll(".telefono-paso")].map((li) => li.id);
-        const enlace = document.getElementById("telefono-enlace");
-        const caja = document.getElementById("telefono-enlace-caja");
-        const visibles = [...document.querySelectorAll("#ajustes-tabs [role='tab']")]
-          .filter((b) => !b.classList.contains("oculto")).map((b) => b.dataset.ajustesSeccion);
-        return {
-          tabVisible: !!(tab && tab.getBoundingClientRect().width > 0 && !tab.classList.contains("oculto")),
-          panelActivo: panel.classList.contains("activa"),
-          estado: estado ? estado.dataset.estado : "",
-          titulo: (document.getElementById("telefono-estado") || {}).textContent || "",
-          pasos,
-          visibles,
-          enlaceVisible: !!caja && !caja.classList.contains("oculto"),
-          enlace: enlace ? enlace.value : "",
-          filas: document.querySelectorAll("#lista-telefonos .telefono-item").length,
-          qr: document.querySelectorAll("#telefono-qr-lienzo svg").length,
-        };
-      })()`);
-      if (!r.tabVisible || !r.panelActivo) throw new Error("la pestaña Teléfono no está activa: " + JSON.stringify(r));
-      if (r.visibles.join(",") !== "cuenta,apariencia,instancia,telefono,avanzado") {
-        throw new Error("pestañas visibles en experto inesperadas: " + JSON.stringify(r.visibles));
-      }
-      if (r.estado === "cargando" || r.estado === "error" || !r.titulo) {
-        throw new Error("el estado del teléfono no se pintó: " + JSON.stringify(r));
-      }
-      if (r.pasos.join(",") !== "telefono-paso-1,telefono-paso-2,telefono-paso-3") {
-        throw new Error("los pasos 01/02/03 no están completos: " + JSON.stringify(r.pasos));
-      }
-      if (!r.enlaceVisible || !r.enlace.includes("token=demo-")) {
-        throw new Error("el enlace de un solo uso no apareció tras crear el teléfono: " + JSON.stringify(r));
-      }
-      if (r.qr !== 1) throw new Error("el QR vendorizado no se dibujó: " + JSON.stringify(r));
-      if (r.filas < 3) throw new Error("la lista de teléfonos no se actualizó tras crear: " + JSON.stringify(r));
-      return true;
-    },
-  },
-  {
-    nombre: "ajustes-telefono",
     js: `(async () => { ${BASE}; S.ajustes.modo = "experto"; aplicarModoInterfaz(); mostrarDrawer("ajustes");
       mostrarSeccionAjustes("telefono"); await new Promise(r => setTimeout(r, 500));
       const nombre = document.getElementById("telefono-nombre");
@@ -607,24 +558,33 @@ const ESTADOS = [
         const caja = document.getElementById("telefono-estado-caja");
         const enlace = document.getElementById("telefono-enlace");
         const pasos = [...panel.querySelectorAll(".telefono-paso")].map((li) => li.id);
+        const visibles = [...document.querySelectorAll("#ajustes-tabs [role='tab']")]
+          .filter((b) => !b.classList.contains("oculto")).map((b) => b.dataset.ajustesSeccion);
         return {
           tabVisible: !!(tab && tab.getBoundingClientRect().width > 0 && !tab.classList.contains("oculto")),
           panelActivo: panel.classList.contains("activa"),
           estado: caja ? caja.dataset.estado : "",
           titulo: (document.getElementById("telefono-estado") || {}).textContent || "",
           pasos,
+          visibles,
           lista: document.querySelectorAll("#lista-telefonos .telefono-item").length,
           enlaceVisible: !!(enlace && enlace.value && !document.getElementById("telefono-enlace-caja").classList.contains("oculto")),
-          qr: !!document.querySelector("#telefono-qr-lienzo svg"),
+          enlace: enlace ? enlace.value : "",
+          qr: document.querySelectorAll("#telefono-qr-lienzo svg").length,
         };
       })()`);
       if (!r.tabVisible || !r.panelActivo) throw new Error("la pestaña Teléfono no quedó activa: " + JSON.stringify(r));
+      if (r.visibles.join(",") !== "cuenta,apariencia,instancia,telefono,avanzado") {
+        throw new Error("pestañas visibles en experto inesperadas: " + JSON.stringify(r.visibles));
+      }
       if (r.estado !== "red" || !r.titulo) throw new Error("el estado de red local no se pintó: " + JSON.stringify(r));
       if (r.pasos.join(",") !== "telefono-paso-1,telefono-paso-2,telefono-paso-3") {
-        throw new Error("faltan los pasos 01/02/03 del teléfono: " + JSON.stringify(r));
+        throw new Error("faltan los pasos 01/02/03 del teléfono: " + JSON.stringify(r.pasos));
       }
       if (r.lista < 1) throw new Error("la lista de teléfonos no se pintó: " + JSON.stringify(r));
-      if (!r.enlaceVisible || !r.qr) throw new Error("el enlace de un solo uso o su QR no aparecieron: " + JSON.stringify(r));
+      if (!r.enlaceVisible || !r.enlace.includes("token=demo-") || r.qr !== 1) {
+        throw new Error("el enlace de un solo uso o su QR no aparecieron: " + JSON.stringify(r));
+      }
       return true;
     },
   },

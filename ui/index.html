@@ -24,11 +24,13 @@
   <div class="jugador" id="jugador-caja">
     <span class="jugador-avatar" id="jugador-avatar" aria-hidden="true">J</span>
     <span class="jugador-texto">
-      <label for="jugador-nombre">Cuenta</label>
+      <label for="jugador-nombre">Jugador</label>
       <input id="jugador-nombre" maxlength="16" spellcheck="false" autocomplete="off" value="Jugador">
     </span>
   </div>
 </header>
+
+<div class="toasts" id="toasts" aria-live="polite" aria-atomic="false"></div>
 
 <nav class="sb" id="sb" aria-label="Secciones">
   <button type="button" class="sb-item activo" data-vista="inicio" aria-label="Inicio">
@@ -78,6 +80,10 @@
         <h1 class="hero-titulo" id="hero-titulo">—</h1>
         <p class="hero-meta" id="hero-meta"></p>
         <p class="hero-cargador" id="hero-cargador"></p>
+        <div class="hero-vacio oculto" id="hero-vacio">
+          <button type="button" class="jugar compacto" id="hero-crear">Crear mi primera instancia</button>
+          <button type="button" class="mini" id="hero-importar">Importar un modpack</button>
+        </div>
         <div class="jugar-caja" id="jugar-caja">
           <button type="button" id="jugar" class="jugar"><span id="jugar-texto">Jugar</span></button>
           <button type="button" id="jugar-flecha" class="jugar-flecha"
@@ -108,6 +114,13 @@
         <div class="lista-tarjetas lista-instancias" id="lista-instancias-inicio"></div>
       </div>
     </div>
+    <div class="seguir oculto" id="inicio-seguir">
+      <div class="vista-cabeza">
+        <span class="rotulo">Seguir jugando</span>
+        <button type="button" class="mini" data-accion="ver-mundos">Ver todos</button>
+      </div>
+      <div class="lista-tarjetas lista-mundos-inicio" id="lista-mundos-inicio"></div>
+    </div>
   </section>
 
   <section class="vista" id="vista-instancias">
@@ -135,7 +148,7 @@
     <div class="vista-cabeza">
       <span class="rotulo">Catálogo de modpacks en Modrinth</span>
     </div>
-    <form class="fila" id="form-pack-buscar">
+    <form class="fila fila-herramienta" id="form-pack-buscar">
       <input id="pack-q" placeholder="buscar modpack." autocomplete="off" spellcheck="false" aria-label="Buscar modpack">
       <input id="pack-busca-mc" placeholder="MC, ej. 1.21.1" maxlength="20" autocomplete="off" aria-label="Versión de Minecraft para el pack">
       <select id="pack-busca-cargador" aria-label="Cargador del pack">
@@ -360,7 +373,11 @@
       </div>
     </div>
     <p class="pista" id="mods-estado"></p>
-    <form class="fila" id="form-mods">
+    <div class="banner-aviso oculto" id="mods-vanilla">
+      <span>Los mods necesitan Fabric, Forge, NeoForge o Quilt. Esta instancia es Vanilla.</span>
+      <button type="button" class="mini" id="mods-crear">Crear instancia</button>
+    </div>
+    <form class="fila fila-herramienta" id="form-mods">
       <select id="mods-fuente" aria-label="Fuente de mods">
         <option value="modrinth">Modrinth</option>
         <option value="curseforge">CurseForge</option>
@@ -619,13 +636,13 @@
           </label>
         </div>
         <p class="pista" id="shaders-pista">Complementary Reimagined · se descarga la primera vez</p>
-        <div class="fila">
+        <div class="fila fila-herramienta">
           <select id="shaders-pack" aria-label="Pack de shaders instalado" disabled>
             <option value="">sin packs instalados</option>
           </select>
           <button type="button" class="mini" id="shaders-usar" disabled>Usar pack</button>
         </div>
-        <form class="fila" id="form-shaders-buscar">
+        <form class="fila fila-herramienta" id="form-shaders-buscar">
           <input id="shaders-q" placeholder="buscar shaders en Modrinth…" autocomplete="off" spellcheck="false">
           <button type="submit" class="mini" id="shaders-buscar">Buscar</button>
         </form>
@@ -654,7 +671,7 @@
           <button type="button" class="mini" id="recursos-refrescar">Refrescar</button>
         </div>
         <div class="lista-tarjetas" id="lista-recursos"></div>
-        <form class="fila" id="form-recursos-buscar">
+        <form class="fila fila-herramienta" id="form-recursos-buscar">
           <input id="recursos-q" placeholder="buscar resource packs en Modrinth." autocomplete="off" spellcheck="false">
           <button type="submit" class="mini" id="recursos-buscar">Buscar</button>
         </form>

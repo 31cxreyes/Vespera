@@ -154,24 +154,47 @@ function pintarMods() {
   const estado = $("mods-estado");
   if (!caja) return;
   caja.innerHTML = "";
-  if (!S.activa) {
+  const form = $("form-mods");
+  const busqueda = $("lista-mods-busqueda");
+  const banner = $("mods-vanilla");
+  const cargador = String((S.activa && S.activa.cargador) || "vanilla").toLowerCase();
+  const vanilla = Boolean(S.activa) && cargador === "vanilla";
+  const sinInstancia = !S.activa;
+  if (form) form.classList.toggle("oculto", sinInstancia || vanilla);
+  if (busqueda && (sinInstancia || vanilla)) busqueda.innerHTML = "";
+  if (banner) banner.classList.toggle("oculto", !vanilla);
+  if (sinInstancia) {
     $("mods-cuenta").textContent = "Mods";
     estado.textContent = "elegí una instancia para ver sus mods.";
     pintarActualizacionesMods();
     return;
   }
-  const cargador = String(S.activa.cargador || "vanilla").toLowerCase();
-  $("mods-cuenta").textContent = `${S.mods.length} mods`;
-  if (cargador === "vanilla") {
-    estado.textContent = "esta instancia es Vanilla. Creá una con Fabric, Forge, NeoForge o Quilt para usar mods.";
+  $("mods-cuenta").textContent = `${S.mods.length} mod${S.mods.length === 1 ? "" : "s"}`;
+  if (vanilla) {
+    estado.textContent = "esta instancia es Vanilla.";
   } else if (!estado.textContent || estado.textContent.startsWith("esta instancia") || estado.textContent.startsWith("buscando actualizaciones")) {
     estado.textContent = `${S.activa.mc || S.activa.version} · ${NOMBRE_CARGADOR[cargador] || cargador} · búsqueda filtrada por versión y cargador`;
   }
   if (!S.mods.length) {
-    const p = document.createElement("p");
-    p.className = "pista";
-    p.textContent = "todavía no hay mods en esta instancia.";
-    caja.appendChild(p);
+    if (vanilla) {
+      const p = document.createElement("p");
+      p.className = "pista";
+      p.textContent = "cuando crees una instancia con Fabric, Forge, NeoForge o Quilt vas a poder sumar mods acá.";
+      caja.appendChild(p);
+    } else {
+      const vacio = document.createElement("div");
+      vacio.className = "estado-vacio";
+      const texto = document.createElement("p");
+      texto.className = "pista";
+      texto.textContent = "todavía no hay mods en esta instancia.";
+      const boton = document.createElement("button");
+      boton.type = "button";
+      boton.className = "mini";
+      boton.textContent = `Buscar mods para ${S.activa.mc || S.activa.version || "esta versión"}`;
+      boton.addEventListener("click", () => { if ($("mods-q")) $("mods-q").focus(); });
+      vacio.append(texto, boton);
+      caja.appendChild(vacio);
+    }
   }
   S.mods.forEach((m) => {
     const t = document.createElement("div");
@@ -300,6 +323,11 @@ function pintarBusquedaMods() {
 async function buscarMods(evento) {
   if (evento) evento.preventDefault();
   if (!S.activa) return;
+  const cargador = String(S.activa.cargador || "vanilla").toLowerCase();
+  if (cargador === "vanilla") {
+    aviso("esta instancia es Vanilla: los mods necesitan Fabric, Forge, NeoForge o Quilt", true);
+    return;
+  }
   const q = ($("mods-q") && $("mods-q").value) || "";
   const fuente = ($("mods-fuente") && $("mods-fuente").value) || "modrinth";
   S.modsFuente = fuente;
@@ -308,7 +336,27 @@ async function buscarMods(evento) {
     S.busquedaMods = d.resultados || [];
     pintarBusquedaMods();
     const nombre = fuente === "curseforge" ? "CurseForge" : "Modrinth";
-    if (!S.busquedaMods.length) aviso(`sin resultados en ${nombre} para esta versión y cargador`);
+    if (!S.busquedaMods.length) {
+      aviso(`sin resultados en ${nombre} para esta versión y cargador`);
+      const caja = $("lista-mods-busqueda");
+      if (caja) {
+        const vacio = document.createElement("div");
+        vacio.className = "estado-vacio";
+        const texto = document.createElement("p");
+        texto.className = "pista";
+        texto.textContent = `sin resultados en ${nombre} para ${S.activa.mc || S.activa.version} con ${NOMBRE_CARGADOR[cargador] || cargador}.`;
+        const boton = document.createElement("button");
+        boton.type = "button";
+        boton.className = "mini";
+        boton.textContent = "Limpiar búsqueda";
+        boton.addEventListener("click", () => {
+          if ($("mods-q")) $("mods-q").value = "";
+          buscarMods();
+        });
+        vacio.append(texto, boton);
+        caja.appendChild(vacio);
+      }
+    }
   } catch (e) { aviso(String(e.message), true); }
 }
 

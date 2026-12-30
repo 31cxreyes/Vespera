@@ -8,6 +8,18 @@ de GitHub y muestra estas mismas notas con `Ver cambios`.
 
 ### Agregado
 
+- **Avisos globales y UX de jugador**: los mensajes de exito/error ahora tambien
+  aparecen como toasts (`#toasts`, `avisar()`) en cualquier vista y sobre el
+  asistente, en vez de quedar ocultos en Inicio; errores persistentes con boton
+  cerrar y exitos que se van solos. Las busquedas de mods, modpacks, recursos y
+  shaders usan `.fila-herramienta` (una sola linea en escritorio). Inicio vacio
+  muestra titular real, "Crear mi primera instancia" e "Importar un modpack", y
+  oculta los accesos que no aplican; con instancia activa aparece "Seguir
+  jugando" con hasta 4 mundos como tarjetas. En Mods, una instancia Vanilla
+  muestra banner con "Crear instancia" y oculta el buscador (tambien se valida
+  al buscar), estado vacio con boton para enfocar la busqueda y "Limpiar
+  busqueda" cuando no hay resultados. La etiqueta del nombre de jugador en la
+  barra superior dice "Jugador" para no confundirse con la cuenta Microsoft.
 - **HTTPS autofirmado para el telefono (V18)**: `nucleo/tls.py` genera
   `datos/tls/vespera.crt` y `vespera.key` con el `openssl` de Git o del PATH y
   envuelve el socket del backend cuando se arranca con `--https`; el handshake

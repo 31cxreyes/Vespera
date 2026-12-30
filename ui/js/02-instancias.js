@@ -3,6 +3,34 @@
 function pintarInicio() {
   pintarRail();
   pintarEstadoTira();
+  pintarMundosInicio();
+}
+
+function pintarMundosInicio() {
+  const caja = $("lista-mundos-inicio");
+  const bloque = $("inicio-seguir");
+  if (!caja || !bloque) return;
+  caja.innerHTML = "";
+  const mundos = (S.mundos || []).slice(0, 4);
+  bloque.classList.toggle("oculto", !S.activa || !mundos.length);
+  if (!S.activa || !mundos.length) return;
+  mundos.forEach((m) => {
+    const t = document.createElement("div");
+    t.className = "tarjeta tarjeta-mundo";
+    const inicial = String(m.nombre || "M").trim().charAt(0).toUpperCase() || "M";
+    const meta = [m.modo || m.version || "", m.jugado || ""].filter(Boolean).join(" · ");
+    t.innerHTML = `
+      <div class="mundo-izq">
+        <span class="mundo-mono" aria-hidden="true">${esc(inicial)}</span>
+        <div class="mundo-datos">
+          <div class="tarjeta-nombre">${esc(m.nombre || "Mundo")}</div>
+          <div class="tarjeta-meta">${esc(meta)}</div>
+        </div>
+      </div>
+      <div class="tarjeta-acciones"><button data-a="jugar">Jugar</button></div>`;
+    t.querySelector("button").addEventListener("click", () => entrarMundo(m));
+    caja.appendChild(t);
+  });
 }
 
 function pintarEstadoTira(fase) {
@@ -86,16 +114,25 @@ function pintarHero() {
   const i = S.activa;
   if (!i) {
     $("hero-etiqueta").textContent = "Sin instancia";
-    $("hero-titulo").textContent = "—";
-    $("hero-meta").textContent = "creá una instancia para empezar";
+    $("hero-titulo").textContent = "Tu Minecraft, listo para jugar";
+    $("hero-meta").textContent = "creá tu primera instancia y entrá al juego en un par de clics.";
     if ($("hero-cargador")) $("hero-cargador").textContent = "";
+    if ($("jugar-caja")) $("jugar-caja").classList.add("oculto");
+    if ($("hero-vacio")) $("hero-vacio").classList.remove("oculto");
+    const acciones = document.querySelector(".hero-acciones");
+    if (acciones) acciones.classList.add("oculto");
     $("jugar-texto").textContent = "Jugar";
     $("jugar").classList.remove("corriendo");
     $("jugar").disabled = true;
     pintarAjustesInstancia();
+    pintarMundosInicio();
     document.title = "Vespera";
     return;
   }
+  if ($("jugar-caja")) $("jugar-caja").classList.remove("oculto");
+  if ($("hero-vacio")) $("hero-vacio").classList.add("oculto");
+  const accionesHero = document.querySelector(".hero-acciones");
+  if (accionesHero) accionesHero.classList.remove("oculto");
   $("hero-etiqueta").textContent = i.nota || "Instancia";
   $("hero-titulo").textContent = i.nombre;
   const cargador = String(i.cargador || "vanilla").toLowerCase();
@@ -147,6 +184,8 @@ async function seleccionar(id) {
   S.activa = i;
   S.jugando = false;
   S.faltaJava = null;
+  S.mundos = [];
+  pintarMundosInicio();
   pararSondeo();
   cerrarMenuJugar();
   pintarRail();
@@ -173,6 +212,7 @@ async function cargarMundos() {
     S.mundos = d.mundos || [];
   } catch { S.mundos = []; }
   pintarMundos();
+  pintarMundosInicio();
   refrescarMenuJugar();
 }
 

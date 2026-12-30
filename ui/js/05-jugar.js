@@ -7,9 +7,39 @@ function pintarBoton(texto, modo) {
   b.disabled = modo === "ocupado";
   if (modo === "ocupado") cerrarMenuJugar();
 }
+function avisar(texto, malo = false) {
+  const caja = $("toasts");
+  const limpio = String(texto || "").trim();
+  if (!caja || !limpio) return;
+  Array.from(caja.children).forEach((t) => {
+    if (t.dataset.texto === limpio) t.remove();
+  });
+  const t = document.createElement("div");
+  t.className = `toast${malo ? " mal" : ""}`;
+  t.dataset.texto = limpio;
+  t.setAttribute("role", malo ? "alert" : "status");
+  const cuerpo = document.createElement("span");
+  cuerpo.textContent = limpio;
+  const cerrar = document.createElement("button");
+  cerrar.type = "button";
+  cerrar.className = "toast-cerrar";
+  cerrar.setAttribute("aria-label", "Cerrar aviso");
+  cerrar.textContent = "×";
+  const quitar = () => t.remove();
+  cerrar.addEventListener("click", quitar);
+  t.append(cuerpo, cerrar);
+  caja.appendChild(t);
+  while (caja.children.length > 4) caja.firstElementChild.remove();
+  if (!malo) setTimeout(quitar, 4500);
+}
+
 function aviso(texto, malo = false) {
   $("aviso").textContent = texto || "";
   $("aviso").classList.toggle("mal", Boolean(malo));
+  const wizardAbierto = $("wizard") && !$("wizard").hidden;
+  if (String(texto || "").trim() && (S.vista !== "inicio" || wizardAbierto)) {
+    avisar(texto, malo);
+  }
 }
 
 async function jugar() {

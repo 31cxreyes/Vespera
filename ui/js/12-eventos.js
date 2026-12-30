@@ -180,6 +180,12 @@ function conectarEventos() {
   if ($("ajuste-exportar")) $("ajuste-exportar").addEventListener("click", () => exportarInstancia());
   if ($("ajuste-exportar-mrpack")) $("ajuste-exportar-mrpack").addEventListener("click", exportarMrpack);
   if ($("crash-log")) $("crash-log").addEventListener("click", () => mostrarDrawer("registro"));
+  if ($("hero-crear")) $("hero-crear").addEventListener("click", () => abrirWizard("primera"));
+  if ($("hero-importar")) $("hero-importar").addEventListener("click", () => {
+    mostrarDrawer("instancias");
+    if ($("pack-importar")) $("pack-importar").focus();
+  });
+  if ($("mods-crear")) $("mods-crear").addEventListener("click", () => abrirWizard("nueva"));
   if ($("pack-importar")) $("pack-importar").addEventListener("click", () => $("archivo-pack").click());
   if ($("archivo-pack")) $("archivo-pack").addEventListener("change", importarPack);
   if ($("form-pack-buscar")) $("form-pack-buscar").addEventListener("submit", buscarPacksCatalogo);

@@ -28,7 +28,15 @@ function mostrarSeccionAjustes(id, enfocar = false) {
   let activo = tabs.find((b) => b.dataset.ajustesSeccion === id);
   if (!activo) activo = tabs.find((b) => b.dataset.ajustesSeccion === S.ajustesSeccion);
   if (!activo) activo = tabs[0];
+  const anterior = S.ajustesSeccion;
   S.ajustesSeccion = activo.dataset.ajustesSeccion;
+  if (anterior && anterior !== S.ajustesSeccion && typeof ocultarEnlaceTelefono === "function") {
+    ocultarEnlaceTelefono();
+  }
+  if (S.ajustesSeccion === "telefono" && anterior !== "telefono"
+      && typeof cargarTelefonos === "function") {
+    cargarTelefonos();
+  }
   tabs.forEach((b) => {
     const esActivo = b === activo;
     b.classList.toggle("activa", esActivo);

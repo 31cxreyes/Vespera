@@ -762,6 +762,112 @@ body.fondo-propio #fondo { background-color: #0c0a12; background-size: cover; ba
 .actualizador-notas > :last-child { margin-bottom: 0; }
 #actualizador-pie { margin-top: var(--e-2); overflow-wrap: anywhere; }
 
+/* ------------------------------------------------------------ teléfono en la red local */
+.telefono-bloque { display: flex; flex-direction: column; gap: var(--e-3); }
+.telefono-cabecera { display: flex; flex-direction: column; gap: var(--e-1); }
+.telefono-cabecera .aj-titulo { margin-bottom: 0; }
+.telefono-cabecera .pista { margin: 0; line-height: 1.5; }
+
+.telefono-estado {
+  display: flex; align-items: center; gap: 10px; padding: 12px 14px;
+  border: 1px solid var(--linea); border-radius: var(--radio);
+  background: rgba(255, 255, 255, 0.03);
+}
+.telefono-estado[data-estado="red"] { border-color: rgba(143, 191, 138, 0.45); background: var(--ok-suave); }
+.telefono-estado[data-estado="local"] { border-color: var(--linea-fuerte); background: var(--cristal); }
+.telefono-estado[data-estado="error"] { border-color: var(--peligro-borde); background: var(--peligro-suave); }
+.telefono-estado-punto { margin-right: 0; }
+.telefono-estado-texto { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.telefono-estado-titulo { font-size: var(--t-md); font-weight: 700; color: var(--texto); }
+.telefono-estado-meta {
+  font-family: var(--mono); font-size: 11px; color: var(--suave);
+  overflow-wrap: anywhere; user-select: text;
+}
+
+.telefono-pasos {
+  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px;
+  margin: 12px 0; padding: 0; list-style: none;
+}
+.telefono-paso {
+  display: flex; align-items: flex-start; gap: 8px; min-width: 0;
+  padding: 10px 12px; border: 1px solid var(--linea);
+  border-radius: var(--radio-sm); background: var(--cristal);
+}
+.telefono-paso-num {
+  flex: none; font-family: var(--mono); font-size: 20px; line-height: 1;
+  color: var(--acento-2);
+}
+.telefono-paso-cuerpo { display: flex; flex-direction: column; gap: 6px; min-width: 0; flex: 1; }
+.telefono-paso-titulo { font-size: 12.5px; font-weight: 700; color: var(--texto); line-height: 1.35; }
+.telefono-paso .pista { margin: 0; font-size: 11.5px; line-height: 1.45; overflow-wrap: anywhere; }
+.telefono-paso code {
+  font-family: var(--mono); font-size: 11px; color: var(--texto-2);
+  background: rgba(255, 255, 255, 0.05); padding: 1px 4px; border-radius: 4px;
+  overflow-wrap: anywhere; user-select: text;
+}
+.telefono-paso label { font-size: 12px; color: var(--suave); }
+
+.telefono-alta { flex-wrap: nowrap; align-items: stretch; gap: 8px; }
+.telefono-alta input { flex: 1 1 auto; width: auto; min-width: 0; }
+.telefono-alta .mini { flex: none; }
+
+.telefono-enlace-caja {
+  display: flex; flex-direction: column; gap: 6px; padding: 12px 14px;
+  border: 1px solid var(--acento-borde); border-radius: var(--radio);
+  background: var(--acento-suave);
+}
+.telefono-enlace-caja > label { font-size: var(--t-md); font-weight: 600; color: var(--texto); }
+.telefono-enlace-fila { display: flex; gap: 8px; align-items: center; }
+.telefono-enlace {
+  flex: 1 1 auto; width: auto; min-width: 0;
+  font-family: var(--mono); font-size: 12px;
+  background: var(--fondo-3); border-color: var(--acento-borde); color: var(--texto);
+  user-select: all;
+}
+.telefono-enlace-pista { margin: 0; font-size: var(--t-sm); color: var(--aviso); line-height: 1.45; }
+.telefono-copiar {
+  flex: none; min-height: 36px; color: var(--acento-2);
+  border-color: var(--acento-borde); background: var(--acento-suave);
+}
+.telefono-copiar:hover { background: rgba(232, 161, 90, 0.22); }
+.telefono-copiado { min-height: 18px; font-size: var(--t-sm); color: var(--ok); font-weight: 600; }
+.telefono-copiado:empty { display: none; }
+
+.telefono-qr { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-top: 2px; }
+.telefono-qr-lienzo {
+  flex: none; width: 168px; height: 168px; max-width: 100%;
+  padding: 6px; border-radius: var(--radio-sm); background: #ffffff; line-height: 0;
+}
+.telefono-qr-lienzo svg { display: block; width: 100%; height: 100%; }
+.telefono-qr-pista { margin: 0; font-size: var(--t-sm); color: var(--texto-2); }
+
+.telefono-aviso {
+  margin: 0; padding: 10px 12px; border-radius: var(--radio-sm);
+  border: 1px solid var(--linea); background: rgba(255, 255, 255, 0.03);
+  color: var(--texto-2); font-size: 12.5px; line-height: 1.45;
+}
+.telefono-aviso.aviso-http { border-color: rgba(230, 192, 123, 0.45); background: rgba(230, 192, 123, 0.08); color: var(--aviso); }
+.telefono-aviso.aviso-tls { border-color: rgba(143, 191, 138, 0.45); background: var(--ok-suave); color: var(--texto-2); }
+
+.telefono-lista-cabeza { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.telefono-cuenta { font-family: var(--mono); font-size: 11px; color: var(--suave); }
+.telefono-lista { display: grid; gap: 8px; }
+.telefono-vacio {
+  margin: 0; padding: 12px 14px; border: 1px dashed var(--linea); border-radius: var(--radio-sm);
+}
+.telefono-item {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+  padding: 12px 14px; border: 1px solid var(--linea); border-radius: var(--radio-sm);
+  background: var(--cristal);
+  transition: border-color var(--rapido) var(--curva);
+}
+.telefono-item:hover { border-color: var(--linea-fuerte); }
+.telefono-item-info { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.telefono-item-nombre { font-weight: 700; color: var(--texto); overflow-wrap: anywhere; }
+.telefono-item-meta { font-family: var(--mono); font-size: 11px; color: var(--suave); overflow-wrap: anywhere; }
+.telefono-item-estado { color: var(--ok); }
+.telefono-item-acciones { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; flex: none; }
+
 @media (max-width: 980px) {
   .inicio-grid { grid-template-columns: 1fr; }
   .sb { width: 72px; }
@@ -777,6 +883,16 @@ body.fondo-propio #fondo { background-color: #0c0a12; background-size: cover; ba
   .wizard-pasos li span { display: none; }
   .wizard-pasos li.actual span { display: inline; }
   .wz-cargadores { grid-template-columns: repeat(2, 1fr); }
+  .telefono-pasos { grid-template-columns: 1fr; }
+  .telefono-alta { flex-wrap: wrap; }
+  .telefono-alta input { flex: 1 1 100%; }
+  .telefono-alta .mini { flex: 1 1 100%; }
+  .telefono-enlace-fila { flex-wrap: wrap; }
+  .telefono-copiar { flex: 1 1 auto; justify-content: center; }
+  .telefono-item { flex-direction: column; align-items: stretch; }
+  .telefono-item-acciones { justify-content: flex-start; }
+  .telefono-item-acciones .mini { flex: 1 1 auto; }
+  .telefono-qr { flex-direction: column; align-items: flex-start; }
 }
 
 @media (prefers-reduced-motion: reduce) {

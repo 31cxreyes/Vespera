@@ -191,9 +191,13 @@ class ModulosDeInterfaz(unittest.TestCase):
 
     def test_indice_carga_los_modulos_en_orden(self):
         srcs = re.findall(r'<script src="([^"]+)"></script>', HTML)
+        vendedores = [s for s in srcs if s.startswith("vendor/")]
+        modulos = [s for s in srcs if not s.startswith("vendor/")]
         esperados = [f"js/{p.name}" for p in sorted(MODULOS.glob("*.js"))]
-        self.assertEqual(srcs, esperados)
-        self.assertGreaterEqual(len(srcs), 8)
+        self.assertEqual(modulos, esperados)
+        self.assertEqual(vendedores, ["vendor/qrcode.min.js"])
+        self.assertEqual(srcs, vendedores + esperados)
+        self.assertGreaterEqual(len(modulos), 8)
         self.assertEqual(srcs[-1], "js/13-arranque.js")
         for src in srcs:
             self.assertTrue((RAIZ / "ui" / src).is_file(), src)

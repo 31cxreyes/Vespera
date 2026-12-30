@@ -53,5 +53,46 @@ class MusicaTabsAccesibles(unittest.TestCase):
         self.assertIn('e.key === "End"', JS)
 
 
+class PestanasDeAjustesAccesibles(unittest.TestCase):
+    def test_cinco_pestanas_con_telefono_visible_en_basico(self):
+        self.assertRegex(
+            HTML,
+            r'<button[^>]*id="ajustes-tab-telefono"[^>]*role="tab"[^>]*aria-controls="ajustes-panel-telefono"',
+        )
+        self.assertNotRegex(
+            HTML,
+            r'<button[^>]*id="ajustes-tab-telefono"[^>]*solo-experto',
+        )
+        self.assertRegex(
+            HTML,
+            r'<button[^>]*solo-experto[^>]*id="ajustes-tab-avanzado"[^>]*data-solo-experto="1"',
+        )
+        self.assertRegex(
+            HTML,
+            r'<div class="aj-panel" id="ajustes-panel-telefono" role="tabpanel" aria-labelledby="ajustes-tab-telefono">',
+        )
+        orden = [
+            "cuenta", "apariencia", "instancia", "telefono", "avanzado",
+        ]
+        posiciones = [HTML.index(f'id="ajustes-tab-{s}"') for s in orden]
+        self.assertEqual(posiciones, sorted(posiciones))
+
+    def test_roving_tabs_generico_para_cinco(self):
+        self.assertIn("function ajustesTabsVisibles()", JS)
+        self.assertIn("b.tabIndex = esActivo ? 0 : -1;", JS)
+        self.assertIn("tabs[(i + 1) % tabs.length]", JS)
+        self.assertIn("tabs[(i - 1 + tabs.length) % tabs.length]", JS)
+        self.assertIn("destino = tabs[0]", JS)
+        self.assertIn("destino = tabs[tabs.length - 1]", JS)
+        self.assertIn("mostrarSeccionAjustes(destino.dataset.ajustesSeccion, true)", JS)
+
+    def test_telefono_sin_solo_experto_y_pasos_semanticos(self):
+        self.assertRegex(HTML, r'<ol class="telefono-pasos" aria-label="[^"]+"')
+        self.assertRegex(HTML, r'<label for="telefono-nombre">[^<]+</label>')
+        self.assertIn('id="telefono-copiado" role="status" aria-live="polite"', HTML)
+        self.assertRegex(HTML, r'<div class="telefono-qr-lienzo" id="telefono-qr-lienzo" role="img" aria-label="[^"]+"')
+        self.assertNotRegex(HTML, r'id="telefono-enlace"[^>]*aria-label')
+
+
 if __name__ == "__main__":
     unittest.main()

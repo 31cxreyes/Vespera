@@ -112,6 +112,15 @@ function conectarEventos() {
   $("shader-importar").addEventListener("click", () => $("archivo-shader").click());
   if ($("recursos-refrescar")) $("recursos-refrescar").addEventListener("click", cargarRecursos);
   if ($("telefono-crear")) $("telefono-crear").addEventListener("click", crearTelefono);
+  if ($("telefono-copiar")) $("telefono-copiar").addEventListener("click", copiarEnlaceTelefono);
+  if ($("telefono-nombre")) {
+    $("telefono-nombre").addEventListener("keydown", (e) => {
+      if (e.key === "Enter") {
+        e.preventDefault();
+        crearTelefono();
+      }
+    });
+  }
   if ($("form-recursos-buscar")) $("form-recursos-buscar").addEventListener("submit", buscarRecursos);
   if ($("shaders-usar")) $("shaders-usar").addEventListener("click", usarPackShaders);
   if ($("form-shaders-buscar")) $("form-shaders-buscar").addEventListener("submit", buscarShaders);

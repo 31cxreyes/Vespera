@@ -13,11 +13,12 @@ MODULOS = RAIZ / "ui" / "js"
 JS = "\n".join(p.read_text(encoding="utf-8") for p in sorted(MODULOS.glob("*.js")))
 NUCLEO = (MODULOS / "01-nucleo.js").read_text(encoding="utf-8")
 FONDO = (MODULOS / "06-ajustes-fondo.js").read_text(encoding="utf-8")
+TELEFONO = (MODULOS / "06d-telefono.js").read_text(encoding="utf-8")
 SECCIONES = (MODULOS / "06c-ajustes-secciones.js").read_text(encoding="utf-8")
 EVENTOS = (MODULOS / "12-eventos.js").read_text(encoding="utf-8")
 CAPTURAS = (RAIZ / "pruebas" / "capturas_ui.mjs").read_text(encoding="utf-8")
 
-SECCIONES_IDS = ("cuenta", "apariencia", "instancia", "avanzado")
+SECCIONES_IDS = ("cuenta", "apariencia", "instancia", "telefono", "avanzado")
 _INICIO = HTML.index('id="vista-ajustes"')
 VISTA_AJUSTES = HTML[_INICIO:HTML.index("</section>", _INICIO)]
 TABS = re.findall(r"<button\b[^>]*\brole=\"tab\"[^>]*>", VISTA_AJUSTES)
@@ -38,9 +39,9 @@ def panel_html(seccion: str) -> str:
 class PestanasDeAjustes(unittest.TestCase):
     def test_barra_de_pestanas_con_roles_y_aria(self):
         self.assertRegex(HTML, r'id="ajustes-tabs"[^>]*role="tablist"')
-        self.assertEqual(len(TABS), 4, "se esperan cuatro pestañas en Ajustes")
+        self.assertEqual(len(TABS), 5, "se esperan cinco pestañas en Ajustes")
         etiquetas = []
-        for i, (seccion, etiqueta) in enumerate(zip(SECCIONES_IDS, ("Cuenta", "Apariencia", "Instancia", "Avanzado"))):
+        for i, (seccion, etiqueta) in enumerate(zip(SECCIONES_IDS, ("Cuenta", "Apariencia", "Instancia", "Teléfono", "Avanzado"))):
             tag = TABS[i]
             attrs = atributos(tag)
             etiquetas.append(re.sub(r"<[^>]+>", "", HTML.split(tag, 1)[1].split("</button>", 1)[0]).strip())
@@ -56,13 +57,18 @@ class PestanasDeAjustes(unittest.TestCase):
                 self.assertEqual(attrs.get("aria-selected"), "false")
                 self.assertEqual(attrs.get("tabindex"), "-1")
                 self.assertNotIn("activa", attrs.get("class", "").split())
-        self.assertEqual(etiquetas, ["Cuenta", "Apariencia", "Instancia", "Avanzado"])
-        avanzado = atributos(TABS[3])
+        self.assertEqual(etiquetas, ["Cuenta", "Apariencia", "Instancia", "Teléfono", "Avanzado"])
+        telefono = atributos(TABS[3])
+        self.assertNotIn("solo-experto", telefono.get("class", "").split())
+        self.assertNotIn("data-solo-experto", telefono)
+        telefono_clases = telefono.get("class", "").split()
+        self.assertNotIn("oculto", telefono_clases)
+        avanzado = atributos(TABS[4])
         self.assertIn("solo-experto", avanzado.get("class", "").split())
         self.assertEqual(avanzado.get("data-solo-experto"), "1")
 
     def test_paneles_tabpanel_corresponden_a_las_pestanas(self):
-        self.assertEqual(len(PANELES), 4)
+        self.assertEqual(len(PANELES), 5)
         for i, (seccion, tag) in enumerate(zip(SECCIONES_IDS, PANELES)):
             attrs = atributos(tag)
             self.assertEqual(attrs.get("id"), f"ajustes-panel-{seccion}")
@@ -96,10 +102,29 @@ class PestanasDeAjustes(unittest.TestCase):
         ):
             self.assertIn(f'id="{ident}"', instancia)
 
+        telefono = panel_html("telefono")
+        for ident in (
+            "telefono-bloque", "telefono-estado", "telefono-estado-detalle", "telefono-aviso",
+            "telefono-nombre", "telefono-crear", "lista-telefonos", "telefono-enlace-caja",
+            "telefono-enlace", "telefono-copiar", "telefono-copiado", "telefono-qr",
+            "telefono-qr-lienzo", "telefono-paso-1-texto",
+        ):
+            self.assertIn(f'id="{ident}"', telefono)
+        self.assertNotIn("solo-experto", telefono)
+        self.assertRegex(telefono, r'<label for="telefono-nombre">')
+        for paso in ("01", "02", "03"):
+            self.assertIn(f">{paso}</span>", telefono)
+        self.assertIn('class="telefono-pasos"', telefono)
+
         avanzado = panel_html("avanzado")
-        for ident in ("telefono-bloque", "telefono-nombre", "telefono-crear", "lista-telefonos"):
-            self.assertIn(f'id="{ident}"', avanzado)
-        self.assertIn("solo-experto", avanzado)
+        self.assertNotIn('id="telefono-bloque"', avanzado)
+        self.assertNotIn("solo-experto", avanzado)
+
+        self.assertIn('<script src="vendor/qrcode.min.js"></script>', HTML)
+        self.assertLess(
+            HTML.index('<script src="vendor/qrcode.min.js"></script>'),
+            HTML.index('<script src="js/01-nucleo.js"></script>'),
+        )
 
     def test_js_controla_pestanas_teclado_y_memoria_de_sesion(self):
         self.assertIn("ajustesSeccion: null", NUCLEO)
@@ -138,6 +163,7 @@ class PestanasDeAjustes(unittest.TestCase):
         for nombre in (
             "ajustes", "ajustes-apariencia", "ajustes-shaders", "ajustes-actualizacion",
             "ajustes-descarga", "ajustes-actualizador-error", "ajustes-respaldos", "ajustes-basico",
+            "ajustes-telefono",
         ):
             self.assertIn(f'nombre: "{nombre}"', CAPTURAS)
         for estado, seccion in (
@@ -147,6 +173,7 @@ class PestanasDeAjustes(unittest.TestCase):
             ("ajustes-descarga", "cuenta"),
             ("ajustes-actualizador-error", "cuenta"),
             ("ajustes-apariencia", "apariencia"),
+            ("ajustes-telefono", "telefono"),
         ):
             bloque = CAPTURAS[CAPTURAS.index(f'nombre: "{estado}"'):]
             bloque = bloque[:bloque.index("nombre: ", 10)] if "nombre: " in bloque[10:] else bloque
@@ -231,6 +258,90 @@ class ReferenciasDeIDs(unittest.TestCase):
         for tag in PANELES:
             attrs = atributos(tag)
             self.assertIn(f'id="{attrs["aria-labelledby"]}"', HTML)
+
+
+class TelefonoEnAjustes(unittest.TestCase):
+    @property
+    def telefono_js(self) -> str:
+        return TELEFONO
+
+    def test_pestana_telefono_visible_en_basico_y_experto(self):
+        self.assertEqual(SECCIONES_IDS.index("telefono"), SECCIONES_IDS.index("instancia") + 1)
+        tag = [t for t in TABS if 'data-ajustes-seccion="telefono"' in t][0]
+        attrs = atributos(tag)
+        self.assertNotIn("solo-experto", attrs.get("class", "").split())
+        self.assertNotIn("data-solo-experto", attrs)
+        self.assertNotIn("oculto", attrs.get("class", "").split())
+        self.assertIn('const visible = b.dataset.soloExperto !== "1" || experto;', SECCIONES)
+        self.assertIn('id="ajustes-panel-telefono" role="tabpanel" aria-labelledby="ajustes-tab-telefono"', HTML)
+
+    def test_estado_honesto_y_pasos(self):
+        panel = panel_html("telefono")
+        for texto in (
+            "Solo en esta PC", "Red local activa", "Solo con la clave principal",
+            "127.0.0.1", "--host 0.0.0.0", "Red local activa (HTTPS)",
+        ):
+            self.assertIn(texto, self.telefono_js)
+        self.assertIn("info.modo_red", self.telefono_js)
+        self.assertIn("info.aviso", self.telefono_js)
+        self.assertIn("esquema = info.https ? \"https\" : \"http\"", self.telefono_js)
+        for ident in (
+            "telefono-paso-1", "telefono-paso-2", "telefono-paso-3", "telefono-estado-caja",
+            "telefono-estado-punto", "telefono-estado-detalle", "telefono-cuenta",
+        ):
+            self.assertIn(f'id="{ident}"', panel)
+        self.assertRegex(panel, r'<label for="telefono-nombre">')
+        self.assertIn('aria-live="polite"', panel)
+
+    def test_carga_al_abrir_seccion_y_tras_cambios(self):
+        self.assertIn('if (S.ajustesSeccion === "telefono"', SECCIONES)
+        self.assertIn("cargarTelefonos()", SECCIONES)
+        self.assertEqual(self.telefono_js.count("await cargarTelefonos()"), 3)
+        self.assertIn('if (vista === "ajustes")', NUCLEO)
+        self.assertIn("cargarTelefonos();", FONDO)
+
+    def test_copiar_con_fallback_y_sin_guardar_el_enlace(self):
+        self.assertIn("navigator.clipboard.writeText(campo.value)", self.telefono_js)
+        self.assertIn('document.execCommand("copy")', self.telefono_js)
+        self.assertIn('copiado.textContent = ok ? "Copiado"', self.telefono_js)
+        self.assertIn('boton.textContent = ok ? "Copiado"', self.telefono_js)
+        self.assertIn("campo.select()", self.telefono_js)
+        for prohibido in ("localStorage", "sessionStorage", "console.log", "aviso(campo", "aviso(enlace"):
+            self.assertNotIn(prohibido, self.telefono_js)
+
+    def test_el_enlace_y_el_qr_se_limpian_al_ocultar(self):
+        self.assertIn("function ocultarEnlaceTelefono()", self.telefono_js)
+        self.assertIn("campo.value = \"\"", self.telefono_js)
+        self.assertIn("caja.classList.add(\"oculto\")", self.telefono_js)
+        self.assertIn("limpiarQrTelefono()", self.telefono_js)
+        self.assertIn("ocultarEnlaceTelefono();", SECCIONES)
+        self.assertIn('if (vista !== "ajustes" && typeof ocultarEnlaceTelefono === "function")', NUCLEO)
+        self.assertIn("ocultarEnlaceTelefono();", self.telefono_js)
+        self.assertIn("lienzo.textContent = \"\"", self.telefono_js)
+        self.assertNotIn("innerHTML", self.telefono_js)
+
+    def test_qr_offline_vendorizado_sin_red(self):
+        vendor = RAIZ / "ui" / "vendor" / "qrcode.min.js"
+        licencia = RAIZ / "ui" / "vendor" / "qrcode.LICENSE"
+        self.assertTrue(vendor.is_file())
+        self.assertTrue(licencia.is_file())
+        codigo = vendor.read_text(encoding="utf-8")
+        self.assertIn("qrcode-svg v1.1.0", codigo)
+        self.assertIn("module.exports=QRCode", codigo)
+        self.assertIn("https://github.com/papnkukn/qrcode-svg", codigo)
+        self.assertNotIn("http://", codigo.replace("http://www.w3.org/2000/svg", ""))
+        self.assertIn('<script src="vendor/qrcode.min.js"></script>', HTML)
+        self.assertLess(HTML.index("vendor/qrcode.min.js"), HTML.index("js/06d-telefono.js"))
+        self.assertIn("new QRCode({", self.telefono_js)
+        self.assertIn('new DOMParser().parseFromString(qr.svg(), "image/svg+xml")', self.telefono_js)
+        self.assertIn("document.importNode(raiz, true)", self.telefono_js)
+        self.assertIn("pintarQrTelefono(texto)", self.telefono_js)
+        self.assertIn("limpiarQrTelefono()", self.telefono_js)
+
+    def test_servidor_del_telefono_sin_referer_ni_log_de_query(self):
+        servidor = (RAIZ / "servidor.py").read_text(encoding="utf-8")
+        self.assertIn('self.send_header("Referrer-Policy", "no-referrer")', servidor)
+        self.assertRegex(servidor, r"def log_message\(self, formato: str, \*args\) -> None:\s+#[^\n]*\n\s+pass")
 
 
 if __name__ == "__main__":

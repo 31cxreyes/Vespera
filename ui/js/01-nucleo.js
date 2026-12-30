@@ -30,6 +30,7 @@ const S = {
   vista: "inicio",
   configurado: false,
   modo: "guiado",
+  interfaz: "vespera",
   dev: false,
   mods: [],
   busquedaMods: [],
@@ -100,6 +101,7 @@ function mostrarDrawer(vista) {
     if (activo) b.setAttribute("aria-current", "page");
     else b.removeAttribute("aria-current");
   });
+  if (typeof mostrarAccesoActivo === "function") mostrarAccesoActivo();
   alAbrirVista(vista);
 }
 

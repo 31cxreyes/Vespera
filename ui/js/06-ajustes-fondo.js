@@ -6,6 +6,7 @@ function pintarAjustesGlobales() {
   const cristal = S.ajustes.cristal !== false;
   const cajaCristal = $("ajuste-cristal");
   if (cajaCristal) cajaCristal.checked = cristal;
+  if (typeof aplicarInterfaz === "function") aplicarInterfaz(S.ajustes.interfaz);
   aplicarOscuridadFondo(S.ajustes.oscurecer_fondo || 0);
   aplicarCristal(cristal);
   cargarTelefonos();

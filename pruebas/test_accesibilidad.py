@@ -53,5 +53,30 @@ class MusicaTabsAccesibles(unittest.TestCase):
         self.assertIn('e.key === "End"', JS)
 
 
+class InterfazAccesible(unittest.TestCase):
+    def test_selector_con_radiogroup_y_radios_nativos(self):
+        self.assertIn('role="radiogroup" aria-label="Estilo de interfaz"', HTML)
+        for valor, etiqueta in (
+            ("vespera", "Vespera"), ("aurora", "Aurora"),
+            ("estacion", "Estación"), ("nocturna", "Nocturna"),
+        ):
+            self.assertRegex(
+                HTML,
+                rf'<input type="radio" name="ajuste-interfaz" value="{valor}" aria-label="{etiqueta}"',
+            )
+        self.assertEqual(HTML.count('<label class="interfaz-opcion">'), 4)
+
+    def test_foco_visible_y_pista_de_guardado(self):
+        self.assertRegex(CSS, r"\.interfaz-opcion:focus-within\s*\{[^}]*outline:\s*2px solid var\(--acento\)")
+        self.assertRegex(HTML, r'<p class="pista aj-guardado" id="ajuste-interfaz-estado" role="status" aria-live="polite">')
+
+    def test_navegacion_conserva_nombres_accesibles(self):
+        for vista, etiqueta in (
+            ("inicio", "Inicio"), ("instancias", "Instancias"), ("mundos", "Mundos"),
+            ("servidores", "Servidores"), ("ajustes", "Ajustes"),
+        ):
+            self.assertRegex(HTML, rf'<button type="button" class="sb-item[^"]*" data-vista="{vista}" aria-label="{etiqueta}">')
+
+
 if __name__ == "__main__":
     unittest.main()

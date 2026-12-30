@@ -25,6 +25,7 @@ ANCHO_MIN, ANCHO_MAX = 320, 7680
 ALTO_MIN, ALTO_MAX = 240, 4320
 MENU, MUNDO, SERVIDOR = "menu", "mundo", "servidor"
 MODOS = ("guiado", "experto")
+INTERFACES = ("vespera", "aurora", "estacion", "nocturna")
 OSCURIDAD_MAX = 100
 RAM_RECOMENDADA_MAX = 8192
 _NOMBRES_CARGADOR = {
@@ -88,6 +89,7 @@ _AJUSTES_BASE = {
     "cuenta": "offline",
     "configurado": False,
     "modo": "guiado",
+    "interfaz": "vespera",
     "oscurecer_fondo": 0,
     "cristal": True,
 }
@@ -152,6 +154,8 @@ class Instancias:
                     self.contenido["ajustes"] = {}
                 for clave, valor in _AJUSTES_BASE.items():
                     self.contenido["ajustes"].setdefault(clave, valor)
+                if self.contenido["ajustes"].get("interfaz") not in INTERFACES:
+                    self.contenido["ajustes"]["interfaz"] = INTERFACES[0]
                 # una instalacion que ya tiene instancias no vuelve a pasar por el asistente
                 if not tenia_configurado:
                     self.contenido["ajustes"]["configurado"] = bool(self.contenido["instancias"])
@@ -267,6 +271,8 @@ class Instancias:
                 aj["cuenta"] = str(cambios["cuenta"])
             if "modo" in cambios and str(cambios["modo"]) in MODOS:
                 aj["modo"] = str(cambios["modo"])
+            if "interfaz" in cambios and str(cambios["interfaz"]) in INTERFACES:
+                aj["interfaz"] = str(cambios["interfaz"])
             if "configurado" in cambios:
                 aj["configurado"] = bool(cambios["configurado"])
             if "oscurecer_fondo" in cambios:

@@ -1,4 +1,15 @@
 // Vespera - mundos, mods y busqueda en Modrinth.
+const MD = {
+  abierto: false,
+  sesion: 0,
+  slug: "",
+  fuente: "modrinth",
+  detalle: null,
+  cargando: false,
+  retorno: null,
+  retornoSlug: "",
+};
+
 // ------------------------------------------------------------------ mundos
 async function entrarMundo(m) {
   if (!S.activa) return;
@@ -200,6 +211,7 @@ function pintarMods() {
     const t = document.createElement("div");
     t.className = "tarjeta";
     const deModrinth = m.origen === "modrinth" && m.id;
+    const deDetalle = m.origen === "modrinth" && (m.id || m.slug);
     const extra = `${m.pin ? " · fijado" : ""}${m.historial ? ` · ${m.historial} versión${m.historial === 1 ? "" : "es"} anterior${m.historial === 1 ? "" : "es"}` : ""}`;
     t.innerHTML = `
       <div>
@@ -207,6 +219,7 @@ function pintarMods() {
         <div class="tarjeta-meta">${esc(m.archivo)}${m.version ? " · " + esc(m.version) : ""}${esc(extra)}</div>
       </div>
       <div class="tarjeta-acciones">
+        ${deDetalle ? `<button data-a="detalle">Detalle</button>` : ""}
         <button data-a="toggle">${m.activo ? "Apagar" : "Prender"}</button>
         ${deModrinth ? `<button data-a="pin">${m.pin ? "Soltar" : "Fijar"}</button>` : ""}
         ${deModrinth ? `<button data-a="actualizar">Actualizar</button>` : ""}
@@ -219,6 +232,15 @@ function pintarMods() {
         await cargarMods();
       } catch (e) { aviso(String(e.message), true); }
     });
+    const bDetalle = t.querySelector("[data-a=detalle]");
+    if (bDetalle) {
+      bDetalle.dataset.slug = String(m.slug || m.id || "");
+      bDetalle.dataset.fuente = "modrinth";
+      bDetalle.setAttribute("aria-label", `Ver detalle de ${m.titulo || m.slug || m.archivo}`);
+      bDetalle.addEventListener("click", () => abrirDetalleMod({
+        slug: m.slug || m.id, fuente: "modrinth", titulo: m.titulo || "", boton: bDetalle,
+      }));
+    }
     const bPin = t.querySelector("[data-a=pin]");
     if (bPin) {
       bPin.title = m.pin ? "Permitir que se actualice de nuevo" : "No actualizar automáticamente";
@@ -306,17 +328,63 @@ function pintarBusquedaMods() {
   if (!caja) return;
   caja.innerHTML = "";
   (S.busquedaMods || []).forEach((m) => {
-    const t = document.createElement("div");
-    t.className = "tarjeta";
-    t.innerHTML = `
-      <div>
-        <div class="tarjeta-nombre">${esc(m.titulo)}</div>
-        <div class="tarjeta-meta">${esc(m.autor || "")} · ${esc(m.descargas || 0)} descargas</div>
-        <div class="pista">${esc(m.descripcion || "")}</div>
-      </div>
-      <div class="tarjeta-acciones"><button data-a="instalar">Instalar</button></div>`;
-    t.querySelector("button").addEventListener("click", () => instalarMod(m.slug || m.id, m.origen || "modrinth"));
-    caja.appendChild(t);
+    const slug = m.slug || m.id;
+    const fuente = m.origen || "modrinth";
+    const nombre = m.titulo || m.slug || "Mod";
+    const tarjeta = document.createElement("div");
+    tarjeta.className = "mod-card";
+
+    const icono = document.createElement("div");
+    icono.className = "mod-card-icono mod-icono";
+    icono.setAttribute("aria-hidden", "true");
+    pintarIconoMod(icono, m.icono, nombre);
+    tarjeta.appendChild(icono);
+
+    const datos = document.createElement("div");
+    datos.className = "mod-card-datos";
+    const abrir = document.createElement("button");
+    abrir.type = "button";
+    abrir.className = "mod-card-abrir";
+    abrir.title = `Ver detalle de ${nombre}`;
+    const titulo = document.createElement("span");
+    titulo.className = "mod-card-titulo";
+    titulo.textContent = nombre;
+    const autor = document.createElement("span");
+    autor.className = "mod-card-autor";
+    autor.textContent = m.autor ? `por ${m.autor}` : "autor desconocido";
+    abrir.append(titulo, autor);
+
+    const desc = document.createElement("p");
+    desc.className = "mod-card-desc";
+    desc.textContent = m.descripcion || "Sin descripción disponible.";
+    const meta = document.createElement("span");
+    meta.className = "mod-card-meta";
+    meta.textContent = `${formatearDescargasMod(m.descargas)} descargas`;
+    datos.append(abrir, desc, meta);
+    tarjeta.appendChild(datos);
+
+    const acciones = document.createElement("div");
+    acciones.className = "tarjeta-acciones mod-card-acciones";
+    const bDetalle = document.createElement("button");
+    bDetalle.type = "button";
+    bDetalle.dataset.a = "detalle";
+    bDetalle.dataset.slug = String(slug || "");
+    bDetalle.dataset.fuente = fuente;
+    bDetalle.textContent = "Detalle";
+    bDetalle.setAttribute("aria-label", `Ver detalle de ${nombre}`);
+    bDetalle.addEventListener("click", () => abrirDetalleMod({
+      slug, fuente, titulo: nombre, boton: bDetalle,
+    }));
+    const bInstalar = document.createElement("button");
+    bInstalar.type = "button";
+    bInstalar.dataset.a = "instalar";
+    bInstalar.textContent = "Instalar";
+    bInstalar.setAttribute("aria-label", `Instalar ${nombre}`);
+    bInstalar.addEventListener("click", () => instalarMod(slug, fuente));
+    acciones.append(bDetalle, bInstalar);
+    tarjeta.appendChild(acciones);
+
+    caja.appendChild(tarjeta);
   });
 }
 
@@ -388,4 +456,490 @@ async function instalarMod(slug, origen = "modrinth") {
     }
     aviso("la instalación tarda demasiado", true);
   } catch (e) { aviso(String(e.message), true); }
+}
+
+// ------------------------------------------------------------------ detalle de mods
+function formatearDescargasMod(valor) {
+  const n = Number(valor);
+  if (!Number.isFinite(n) || n <= 0) return "0";
+  const escalas = [[1e9, "mil M"], [1e6, "M"], [1e3, "mil"]];
+  for (const [escala, sufijo] of escalas) {
+    if (n >= escala) {
+      const cociente = n / escala;
+      const cifra = cociente >= 100
+        ? String(Math.round(cociente))
+        : cociente.toFixed(1).replace(/\.0$/, "").replace(".", ",");
+      return `${cifra} ${sufijo}`;
+    }
+  }
+  return String(Math.round(n));
+}
+
+function monogramaMod(titulo) {
+  const letras = String(titulo || "").trim().replace(/^[^A-Za-z0-9ÁÉÍÓÚÜÑáéíóúüñ]+/, "");
+  return (letras[0] || "?").toUpperCase();
+}
+
+function urlImagenSeguraMod(valor) {
+  if (typeof valor !== "string") return "";
+  const texto = valor.trim();
+  if (!texto || texto !== valor) return "";
+  try {
+    const u = new URL(texto);
+    if (u.protocol !== "https:" || u.username || u.password) return "";
+    return u.href;
+  } catch { return ""; }
+}
+
+function urlEnlaceSeguraMod(valor) {
+  if (typeof valor !== "string") return "";
+  const texto = valor.trim();
+  if (!texto) return "";
+  try {
+    const u = new URL(texto);
+    if (u.protocol !== "http:" && u.protocol !== "https:") return "";
+    return u.href;
+  } catch { return ""; }
+}
+
+function pintarIconoMod(caja, url, titulo) {
+  if (!caja) return;
+  caja.textContent = "";
+  caja.classList.remove("mod-icono-texto");
+  const segura = urlImagenSeguraMod(url);
+  if (!segura) {
+    caja.classList.add("mod-icono-texto");
+    caja.textContent = monogramaMod(titulo);
+    return;
+  }
+  const img = document.createElement("img");
+  img.alt = "";
+  img.loading = "lazy";
+  img.decoding = "async";
+  img.referrerPolicy = "no-referrer";
+  img.addEventListener("error", () => {
+    caja.textContent = monogramaMod(titulo);
+    caja.classList.add("mod-icono-texto");
+  }, { once: true });
+  img.src = segura;
+  caja.appendChild(img);
+}
+
+// Markdown acotado a nodos del DOM: nunca se interpreta HTML remoto.
+function agregarInlineMod(padre, texto) {
+  const patron = /(`+)([^`]+?)\1|\*\*([^*]+?)\*\*|__([^_]+?)__|\*([^*\s](?:[^*]*?[^*\s])?)\*|(?<![\w])_([^_\s](?:[^_]*?[^_\s])?)_(?![\w])|\[([^\]]+)\]\(([^()\s]+)\)/g;
+  let ultimo = 0;
+  let hallado = patron.exec(texto);
+  while (hallado) {
+    if (hallado.index > ultimo) {
+      padre.appendChild(document.createTextNode(texto.slice(ultimo, hallado.index)));
+    }
+    const grupos = hallado.slice(1);
+    if (grupos[0] !== undefined) {
+      const codigo = document.createElement("code");
+      codigo.textContent = grupos[1];
+      padre.appendChild(codigo);
+    } else if (grupos[2] !== undefined || grupos[3] !== undefined) {
+      const fuerte = document.createElement("strong");
+      agregarInlineMod(fuerte, grupos[2] !== undefined ? grupos[2] : grupos[3]);
+      padre.appendChild(fuerte);
+    } else if (grupos[4] !== undefined || grupos[5] !== undefined) {
+      const enfasis = document.createElement("em");
+      agregarInlineMod(enfasis, grupos[4] !== undefined ? grupos[4] : grupos[5]);
+      padre.appendChild(enfasis);
+    } else if (grupos[6] !== undefined) {
+      const url = urlEnlaceSeguraMod(grupos[7]);
+      if (url) {
+        const enlace = document.createElement("a");
+        enlace.href = url;
+        enlace.target = "_blank";
+        enlace.rel = "noopener noreferrer";
+        agregarInlineMod(enlace, grupos[6]);
+        padre.appendChild(enlace);
+      } else {
+        padre.appendChild(document.createTextNode(grupos[6]));
+      }
+    }
+    ultimo = hallado.index + hallado[0].length;
+    hallado = patron.exec(texto);
+  }
+  if (ultimo < texto.length) {
+    padre.appendChild(document.createTextNode(texto.slice(ultimo)));
+  }
+}
+
+function renderMarkdownMod(texto, contenedor) {
+  const lineas = String(texto || "").replace(/\r\n?/g, "\n").replaceAll("\u0000", "").split("\n");
+  let i = 0;
+  let parrafo = [];
+  const volcarParrafo = () => {
+    if (!parrafo.length) return;
+    const p = document.createElement("p");
+    parrafo.forEach((linea, indice) => {
+      if (indice) p.appendChild(document.createTextNode(" "));
+      agregarInlineMod(p, linea.trim());
+    });
+    contenedor.appendChild(p);
+    parrafo = [];
+  };
+  while (i < lineas.length) {
+    const linea = lineas[i];
+    const cerca = /^\s{0,3}(`{3,}|~{3,})/.exec(linea);
+    if (cerca) {
+      volcarParrafo();
+      const marca = cerca[1];
+      const caracter = marca[0] === "`" ? "`" : "~";
+      const cierre = new RegExp(`^\\s{0,3}${caracter}{${marca.length},}\\s*$`);
+      const codigo = [];
+      i += 1;
+      while (i < lineas.length && !cierre.test(lineas[i])) {
+        codigo.push(lineas[i]);
+        i += 1;
+      }
+      i += 1;
+      const pre = document.createElement("pre");
+      const code = document.createElement("code");
+      code.textContent = codigo.join("\n");
+      pre.appendChild(code);
+      contenedor.appendChild(pre);
+      continue;
+    }
+    if (/^\s*$/.test(linea)) {
+      volcarParrafo();
+      i += 1;
+      continue;
+    }
+    const titulo = /^\s{0,3}(#{1,6})\s+(.*?)\s*#*\s*$/.exec(linea);
+    if (titulo) {
+      volcarParrafo();
+      const nivel = Math.min(6, Math.max(3, titulo[1].length + 2));
+      const h = document.createElement(`h${nivel}`);
+      agregarInlineMod(h, titulo[2]);
+      contenedor.appendChild(h);
+      i += 1;
+      continue;
+    }
+    if (/^\s{0,3}([-*_])(?:\s*\1){2,}\s*$/.test(linea)) {
+      volcarParrafo();
+      contenedor.appendChild(document.createElement("hr"));
+      i += 1;
+      continue;
+    }
+    if (/^\s{0,3}>\s?/.test(linea)) {
+      volcarParrafo();
+      const cita = document.createElement("blockquote");
+      const citas = [];
+      while (i < lineas.length && /^\s{0,3}>\s?/.test(lineas[i])) {
+        citas.push(lineas[i].replace(/^\s{0,3}>\s?/, ""));
+        i += 1;
+      }
+      renderMarkdownMod(citas.join("\n"), cita);
+      contenedor.appendChild(cita);
+      continue;
+    }
+    if (/^\s{0,3}([-*+]|\d{1,3}[.)])\s+/.test(linea)) {
+      volcarParrafo();
+      const primero = /^(\s{0,3})([-*+]|\d{1,3}[.)])\s+/.exec(linea);
+      const esLista = /^\d/.test(primero[2]);
+      const lista = document.createElement(esLista ? "ol" : "ul");
+      while (i < lineas.length) {
+        const anidado = /^(\s{2,})([-*+]|\d{1,3}[.)])\s+(.*)$/.exec(lineas[i]);
+        if (anidado) {
+          let ultimoItem = lista.lastElementChild;
+          if (!ultimoItem) {
+            ultimoItem = document.createElement("li");
+            lista.appendChild(ultimoItem);
+          }
+          let sub = ultimoItem.lastElementChild;
+          if (!sub || !/^(UL|OL)$/.test(sub.tagName)) {
+            sub = document.createElement(/^\d/.test(anidado[2]) ? "ol" : "ul");
+            ultimoItem.appendChild(sub);
+          }
+          const li = document.createElement("li");
+          agregarInlineMod(li, anidado[3].trim());
+          sub.appendChild(li);
+          i += 1;
+          continue;
+        }
+        const tope = /^\s{0,3}([-*+]|\d{1,3}[.)])\s+(.*)$/.exec(lineas[i]);
+        if (!tope || /^\d/.test(tope[1]) !== esLista) break;
+        const li = document.createElement("li");
+        agregarInlineMod(li, tope[2].trim());
+        lista.appendChild(li);
+        i += 1;
+      }
+      contenedor.appendChild(lista);
+      continue;
+    }
+    parrafo.push(linea);
+    i += 1;
+  }
+  volcarParrafo();
+}
+
+function mdEnfocables() {
+  const caja = document.querySelector("#modal-mod .mod-detalle");
+  if (!caja) return [];
+  return Array.from(caja.querySelectorAll(
+    'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])',
+  )).filter((el) => !el.disabled && !el.hidden && el.getClientRects().length > 0);
+}
+
+function mdTrampaFoco(evento) {
+  if (!MD.abierto || evento.key !== "Tab") return;
+  const lista = mdEnfocables();
+  if (!lista.length) {
+    evento.preventDefault();
+    return;
+  }
+  const primero = lista[0];
+  const ultimo = lista[lista.length - 1];
+  const activo = document.activeElement;
+  if (evento.shiftKey && (activo === primero || !lista.includes(activo))) {
+    evento.preventDefault();
+    ultimo.focus();
+  } else if (!evento.shiftKey && (activo === ultimo || !lista.includes(activo))) {
+    evento.preventDefault();
+    primero.focus();
+  }
+}
+
+function abrirDetalleMod(opcion) {
+  const datos = opcion || {};
+  const slug = String(datos.slug || "").trim();
+  const fuente = datos.fuente === "curseforge" ? "curseforge" : "modrinth";
+  if (!slug || !S.activa || !$("modal-mod")) return;
+  MD.abierto = true;
+  MD.slug = slug;
+  MD.fuente = fuente;
+  MD.detalle = null;
+  MD.cargando = true;
+  MD.sesion += 1;
+  const sesion = MD.sesion;
+  const activador = datos.boton || document.activeElement;
+  MD.retorno = activador instanceof HTMLElement ? activador : null;
+  MD.retornoSlug = slug;
+  $("modal-mod").hidden = false;
+  $("mod-detalle-fuente").textContent = fuente === "curseforge" ? "CurseForge" : "Modrinth";
+  $("mod-detalle-titulo").textContent = datos.titulo || slug;
+  $("mod-detalle-autor").textContent = "";
+  $("mod-detalle-chips").textContent = "";
+  pintarIconoMod($("mod-detalle-icono"), "", datos.titulo || slug);
+  const enlace = $("mod-detalle-enlace");
+  enlace.hidden = true;
+  enlace.removeAttribute("href");
+  const instalar = $("mod-detalle-instalar");
+  instalar.hidden = true;
+  instalar.disabled = true;
+  instalar.removeAttribute("data-slug");
+  instalar.removeAttribute("data-fuente");
+  instalar.removeAttribute("data-titulo");
+  $("mod-detalle-pista").textContent = "";
+  const cuerpo = $("mod-detalle-cuerpo");
+  cuerpo.textContent = "";
+  cuerpo.scrollTop = 0;
+  const carga = document.createElement("p");
+  carga.className = "pista mod-detalle-cargando";
+  carga.textContent = "cargando detalle…";
+  cuerpo.appendChild(carga);
+  const cerrar = $("mod-detalle-cerrar");
+  if (cerrar) cerrar.focus({ preventScroll: true });
+  cargarDetalleMod(sesion, slug, fuente, datos.titulo || "");
+}
+
+async function cargarDetalleMod(sesion, slug, fuente, tituloProvisional) {
+  try {
+    const consulta = `instancia=${encodeURIComponent(S.activa.id)}&slug=${encodeURIComponent(slug)}&fuente=${encodeURIComponent(fuente)}`;
+    const d = await pedir(`/api/mods/detalle?${consulta}`);
+    if (sesion !== MD.sesion || !MD.abierto) return;
+    if (!d || !d.detalle) throw new Error("respuesta sin detalle");
+    MD.detalle = d.detalle;
+    MD.cargando = false;
+    pintarDetalleMod(d.detalle, tituloProvisional);
+  } catch (e) {
+    if (sesion !== MD.sesion || !MD.abierto) return;
+    MD.cargando = false;
+    MD.detalle = null;
+    pintarErrorDetalleMod(String((e && e.message) || e));
+  }
+}
+
+function pintarErrorDetalleMod(mensaje) {
+  const cuerpo = $("mod-detalle-cuerpo");
+  if (!cuerpo) return;
+  cuerpo.textContent = "";
+  const caja = document.createElement("div");
+  caja.className = "mod-detalle-error";
+  const p = document.createElement("p");
+  p.className = "pista";
+  p.textContent = `no se pudo cargar el detalle: ${mensaje}`;
+  const reintentar = document.createElement("button");
+  reintentar.type = "button";
+  reintentar.className = "mini";
+  reintentar.textContent = "Reintentar";
+  reintentar.addEventListener("click", () => {
+    if (!MD.abierto || MD.cargando) return;
+    MD.sesion += 1;
+    const sesion = MD.sesion;
+    MD.cargando = true;
+    cuerpo.textContent = "";
+    const carga = document.createElement("p");
+    carga.className = "pista mod-detalle-cargando";
+    carga.textContent = "cargando detalle…";
+    cuerpo.appendChild(carga);
+    cargarDetalleMod(sesion, MD.slug, MD.fuente, $("mod-detalle-titulo").textContent);
+  });
+  caja.append(p, reintentar);
+  cuerpo.appendChild(caja);
+  $("mod-detalle-instalar").hidden = true;
+  $("mod-detalle-instalar").disabled = true;
+  $("mod-detalle-pista").textContent = "";
+}
+
+function pintarDetalleMod(d, tituloProvisional) {
+  const fuente = d.fuente === "curseforge" ? "curseforge" : "modrinth";
+  const nombre = d.titulo || tituloProvisional || d.slug || "Mod";
+  $("mod-detalle-fuente").textContent = fuente === "curseforge" ? "CurseForge" : "Modrinth";
+  $("mod-detalle-titulo").textContent = nombre;
+  $("mod-detalle-autor").textContent = d.autor ? `por ${d.autor}` : "autor desconocido";
+  pintarIconoMod($("mod-detalle-icono"), d.icono, nombre);
+
+  const chips = $("mod-detalle-chips");
+  chips.textContent = "";
+  const agregarChip = (texto, destacado) => {
+    const chip = document.createElement("span");
+    chip.className = destacado ? "mod-chip origen" : "mod-chip";
+    chip.textContent = texto;
+    chips.appendChild(chip);
+  };
+  agregarChip(`${formatearDescargasMod(d.descargas)} descargas`, true);
+  agregarChip(fuente === "curseforge" ? "CurseForge" : "Modrinth", true);
+  if (d.instalado) agregarChip("instalado", true);
+  (Array.isArray(d.categorias) ? d.categorias : []).slice(0, 8).forEach((categoria) => {
+    if (typeof categoria === "string" && categoria.trim()) agregarChip(categoria.trim(), false);
+  });
+
+  const cuerpo = $("mod-detalle-cuerpo");
+  cuerpo.textContent = "";
+  const descripcion = document.createElement("div");
+  descripcion.className = "mod-detalle-desc";
+  if (typeof d.descripcion === "string" && d.descripcion.trim()) {
+    renderMarkdownMod(d.descripcion, descripcion);
+  } else {
+    const p = document.createElement("p");
+    p.textContent = d.resumen || "Este mod no publicó una descripción.";
+    descripcion.appendChild(p);
+  }
+  cuerpo.appendChild(descripcion);
+
+  const imagenes = (Array.isArray(d.galeria) ? d.galeria : [])
+    .map((url) => urlImagenSeguraMod(url)).filter(Boolean).slice(0, 6);
+  if (imagenes.length) {
+    const galeria = document.createElement("div");
+    galeria.className = "mod-galeria";
+    imagenes.forEach((url, indice) => {
+      const img = document.createElement("img");
+      img.className = "mod-galeria-img";
+      img.alt = `Captura de ${nombre} ${indice + 1}`;
+      img.loading = "lazy";
+      img.decoding = "async";
+      img.referrerPolicy = "no-referrer";
+      img.addEventListener("error", () => {
+        const caja = img.parentElement;
+        img.remove();
+        if (caja && !caja.querySelector("img")) caja.remove();
+      }, { once: true });
+      img.src = url;
+      galeria.appendChild(img);
+    });
+    cuerpo.appendChild(galeria);
+  }
+
+  const enlace = $("mod-detalle-enlace");
+  const url = urlEnlaceSeguraMod(d.enlace);
+  if (url) {
+    enlace.href = url;
+    enlace.textContent = `Ver en ${fuente === "curseforge" ? "CurseForge" : "Modrinth"} ↗`;
+    enlace.hidden = false;
+  } else {
+    enlace.hidden = true;
+    enlace.removeAttribute("href");
+  }
+
+  const instalar = $("mod-detalle-instalar");
+  instalar.hidden = false;
+  instalar.disabled = false;
+  instalar.textContent = d.instalado ? "Instalar de nuevo" : "Instalar";
+  instalar.dataset.slug = String(d.slug || MD.slug || "");
+  instalar.dataset.fuente = fuente;
+  instalar.dataset.titulo = nombre;
+  $("mod-detalle-pista").textContent = d.instalado
+    ? "ya está instalado en esta instancia"
+    : "se instala con sus dependencias obligatorias";
+}
+
+function cerrarDetalleMod() {
+  if (!MD.abierto) return;
+  MD.abierto = false;
+  MD.sesion += 1;
+  MD.cargando = false;
+  MD.detalle = null;
+  $("modal-mod").hidden = true;
+  const volver = MD.retorno;
+  const slugRetorno = MD.retornoSlug;
+  MD.retorno = null;
+  MD.retornoSlug = "";
+  let destino = volver && document.contains(volver) && !volver.disabled ? volver : null;
+  if (!destino && slugRetorno) {
+    // Si la lista se repinto mientras el modal estaba abierto, el disparador
+    // original quedo suelto: se busca el boton equivalente de la lista nueva.
+    destino = Array.from(document.querySelectorAll('[data-a="detalle"]')).find(
+      (b) => b.dataset.slug === slugRetorno && !b.disabled && b.getClientRects().length > 0,
+    ) || null;
+  }
+  if (destino) {
+    destino.focus({ preventScroll: true });
+    return;
+  }
+  const alternativa = $("mods-q");
+  if (alternativa && alternativa.getClientRects().length > 0) {
+    alternativa.focus({ preventScroll: true });
+  }
+}
+
+function instalarDetalleMod() {
+  const boton = $("mod-detalle-instalar");
+  if (!boton || boton.disabled) return;
+  const slug = boton.dataset.slug || MD.slug;
+  const fuente = boton.dataset.fuente || MD.fuente || "modrinth";
+  if (!slug) return;
+  cerrarDetalleMod();
+  instalarMod(slug, fuente);
+}
+
+function conectarDetalleMods() {
+  const cerrar = $("mod-detalle-cerrar");
+  if (cerrar) cerrar.addEventListener("click", cerrarDetalleMod);
+  const overlay = $("modal-mod");
+  if (overlay) {
+    overlay.addEventListener("click", (evento) => {
+      if (evento.target === overlay) cerrarDetalleMod();
+    });
+  }
+  const instalar = $("mod-detalle-instalar");
+  if (instalar) instalar.addEventListener("click", instalarDetalleMod);
+  // En captura: Escape y Tab son del modal y no llegan al drawer ni al wizard.
+  document.addEventListener("keydown", (evento) => {
+    if (!MD.abierto) return;
+    if (evento.key === "Tab") {
+      mdTrampaFoco(evento);
+      return;
+    }
+    if (evento.key === "Escape") {
+      evento.preventDefault();
+      evento.stopPropagation();
+      evento.stopImmediatePropagation();
+      cerrarDetalleMod();
+    }
+  }, true);
 }

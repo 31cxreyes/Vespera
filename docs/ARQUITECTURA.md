@@ -358,6 +358,7 @@ sincronizacion de versiones esta en `docs/PUBLICAR.md`.
 | POST | `/api/abrir` | abre carpeta de juego, mundos o mods |
 | GET | `/api/mods?instancia=` | mods instalados |
 | GET | `/api/mods/buscar?instancia=&q=&fuente=` | búsqueda Modrinth (por defecto) o CurseForge con clave |
+| GET | `/api/mods/detalle?instancia=&slug=&fuente=` | ficha de un mod (descripción, icono, galería, enlace e `instalado`) con medios validados por allowlist https y error 400 claro si falla la red o falta la clave de CurseForge |
 | GET | `/api/curseforge/clave` | estado de la clave de CurseForge (nunca la devuelve) |
 | POST | `/api/curseforge/clave` | guarda o borra la clave de CurseForge |
 | GET | `/api/mods/actualizaciones?instancia=` | compara los mods de Modrinth con la última versión en un solo POST a `/v2/version_files/update` (cae a consulta por mod si falla); separa los fijados (pin) |

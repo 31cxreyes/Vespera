@@ -894,6 +894,27 @@
   </div>
 </div>
 
+<div class="mod-overlay" id="modal-mod" hidden>
+  <div class="mod-detalle" id="mod-detalle-caja" role="dialog" aria-modal="true" aria-labelledby="mod-detalle-titulo">
+    <header class="mod-detalle-cabeza">
+      <div class="mod-icono mod-detalle-icono" id="mod-detalle-icono" aria-hidden="true"></div>
+      <div class="mod-detalle-titulos">
+        <span class="rotulo" id="mod-detalle-fuente">Modrinth</span>
+        <h2 class="mod-detalle-titulo" id="mod-detalle-titulo">Detalle del mod</h2>
+        <p class="mod-detalle-autor" id="mod-detalle-autor"></p>
+        <div class="mod-chips" id="mod-detalle-chips"></div>
+      </div>
+      <button type="button" class="cerrar mod-detalle-cerrar" id="mod-detalle-cerrar" aria-label="Cerrar detalle">✕</button>
+    </header>
+    <div class="mod-detalle-cuerpo" id="mod-detalle-cuerpo"></div>
+    <footer class="mod-detalle-pie">
+      <span class="pista mod-detalle-pista" id="mod-detalle-pista"></span>
+      <a class="mod-detalle-enlace" id="mod-detalle-enlace" target="_blank" rel="noopener noreferrer" hidden>Ver en Modrinth ↗</a>
+      <button type="button" class="mod-detalle-instalar" id="mod-detalle-instalar">Instalar</button>
+    </footer>
+  </div>
+</div>
+
 <script src="js/01-nucleo.js"></script>
 <script src="js/02-instancias.js"></script>
 <script src="js/02b-instancias-preferencias.js"></script>

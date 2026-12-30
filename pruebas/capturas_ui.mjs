@@ -31,6 +31,11 @@ const TAMANOS = [
   { id: "angosto", width: 720, height: 860 },
 ];
 
+// Los iconos/galeria del mock apuntan a CDN https; se interceptan con Fetch y
+// se responden con el favicon local para que la captura no dependa de internet.
+const ICONO_LOCAL = readFileSync(join(AQUI, "..", "ui", "favicon.png")).toString("base64");
+const HOSTS_MEDIA_MOCK = ["https://cdn.modrinth.com/*", "https://media.forgecdn.net/*", "https://mediafilez.forgecdn.net/*"];
+
 const PERFIL = join(tmpdir(), `vespera-capturas-${process.pid}-${Date.now()}`);
 const PUERTO = 9300 + Math.floor(Math.random() * 500);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -84,6 +89,16 @@ async function conectar() {
     } else if (m.method === "Runtime.exceptionThrown") {
       const d = m.params.exceptionDetails;
       erroresJs.push((d.exception?.description || d.text || "error").split("\n")[0]);
+    } else if (m.method === "Fetch.requestPaused") {
+      cmd("Fetch.fulfillRequest", {
+        requestId: m.params.requestId,
+        responseCode: 200,
+        responseHeaders: [
+          { name: "Content-Type", value: "image/png" },
+          { name: "Cache-Control", value: "no-store" },
+        ],
+        body: ICONO_LOCAL,
+      }).catch(() => {});
     } else if (m.method === "Network.loadingFailed" && !m.params.canceled) {
       peticionesFallidas.push(m.params.errorText || "fallo de red");
     }
@@ -118,6 +133,9 @@ async function conectar() {
   await cmd("Page.enable");
   await cmd("Runtime.enable");
   await cmd("Network.enable");
+  await cmd("Fetch.enable", {
+    patterns: HOSTS_MEDIA_MOCK.map((urlPattern) => ({ urlPattern, requestStage: "Request" })),
+  });
 }
 
 const DEMO = {
@@ -133,14 +151,21 @@ const DEMO = {
     { id: "1.20.1", fecha: "2023-06-12", java: 17 },
   ],
   modsBuscar: [
-    { slug: "lithium", titulo: "Lithium", autor: "CaffeineMC", descargas: 92000000, descripcion: "Optimiza la logica del juego sin cambiar su comportamiento." },
-    { slug: "ferrite-core", titulo: "FerriteCore", autor: "malte0811", descargas: 41000000, descripcion: "Reduce el uso de memoria de la instancia." },
+    { slug: "lithium", id: "gvQqBUqZ", titulo: "Lithium", autor: "CaffeineMC", descargas: 92000000, origen: "modrinth",
+      icono: "https://cdn.modrinth.com/data/lithium/icon.png",
+      descripcion: "Optimiza la logica del juego sin cambiar su comportamiento." },
+    { slug: "ferrite-core", id: "uXXizFIs", titulo: "FerriteCore", autor: "malte0811", descargas: 41000000, origen: "modrinth",
+      icono: "",
+      descripcion: "Reduce el uso de memoria de la instancia." },
   ],
 };
 
 const BASE = `(() => {
   const w = document.getElementById("wizard");
   if (w) w.hidden = true;
+  if (typeof cerrarDetalleMod === "function" && typeof MD !== "undefined" && MD.abierto) cerrarDetalleMod();
+  const mm = document.getElementById("modal-mod");
+  if (mm) mm.hidden = true;
   if (typeof cerrarMenuJugar === "function") cerrarMenuJugar();
   const p = document.getElementById("player-bar");
   if (p) p.hidden = true;
@@ -308,6 +333,151 @@ const ESTADOS = [
     nombre: "mods",
     js: `(async () => { ${BASE}; mostrarDrawer("mods"); await new Promise(r => setTimeout(r, 250));
       S.busquedaMods = ${JSON.stringify(DEMO.modsBuscar)}; pintarBusquedaMods(); return true; })()`,
+  },
+  {
+    nombre: "mods-detalle",
+    js: `(async () => { ${BASE}; mostrarDrawer("mods");
+      await cargarMods(); await new Promise(r => setTimeout(r, 200));
+      S.busquedaMods = ${JSON.stringify(DEMO.modsBuscar)}; pintarBusquedaMods();
+      for (let i = 0; i < 30 && !document.querySelector('#lista-mods [data-a="detalle"]'); i += 1) {
+        await new Promise(r => setTimeout(r, 100));
+      }
+      await new Promise(r => setTimeout(r, 100));
+      const boton = document.querySelector('#lista-mods-busqueda .mod-card [data-a="detalle"]');
+      window.__modDetalleDisparador = boton;
+      boton.click();
+      await new Promise(r => setTimeout(r, 450));
+      return true; })()`,
+    prueba: async () => {
+      const r = await evalJs(`(async () => {
+        const esperar = (ms) => new Promise((res) => setTimeout(res, ms));
+        const modal = document.getElementById("modal-mod");
+        const caja = modal.querySelector('[role="dialog"]');
+        const disparador = window.__modDetalleDisparador;
+        const cuerpo = () => document.getElementById("mod-detalle-cuerpo");
+        const out = {};
+        // El foco debe volver al disparador o, si la lista se repinto, al boton equivalente.
+        const mismoDetalle = (ref, lista) => {
+          const a = document.activeElement;
+          if (!a) return false;
+          if (a === ref) return true;
+          return Boolean(ref && a.matches('[data-a="detalle"]') && a.dataset.slug === ref.dataset.slug
+            && a.closest(lista));
+        };
+        out.tarjetas = [...document.querySelectorAll("#lista-mods-busqueda .mod-card")].map((t) => ({
+          icono: Boolean(t.querySelector(".mod-card-icono img")),
+          monograma: (t.querySelector(".mod-card-icono.mod-icono-texto") || {}).textContent || "",
+          titulo: t.querySelector(".mod-card-titulo").textContent,
+          autor: t.querySelector(".mod-card-autor").textContent,
+          desc: t.querySelector(".mod-card-desc").textContent,
+          meta: t.querySelector(".mod-card-meta").textContent,
+          botones: [...t.querySelectorAll("button")].map((b) => b.textContent),
+          acciones: [...t.querySelectorAll(".mod-card-acciones button")].map((b) => b.textContent),
+        }));
+        out.abierto = !modal.hidden && caja.getAttribute("aria-modal") === "true";
+        out.labellado = caja.getAttribute("aria-labelledby") === "mod-detalle-titulo";
+        out.titulo = document.getElementById("mod-detalle-titulo").textContent;
+        out.autor = document.getElementById("mod-detalle-autor").textContent;
+        out.icono = Boolean(document.querySelector("#mod-detalle-icono img"));
+        out.chips = [...document.querySelectorAll("#mod-detalle-chips .mod-chip")].map((c) => c.textContent);
+        out.tieneH3 = Boolean(cuerpo().querySelector(".mod-detalle-desc h3"));
+        out.tieneFuerte = Boolean(cuerpo().querySelector(".mod-detalle-desc strong"));
+        out.tieneLista = cuerpo().querySelectorAll(".mod-detalle-desc ul li").length;
+        out.tieneCodigo = Boolean(cuerpo().querySelector(".mod-detalle-desc pre code"));
+        const enlaces = [...cuerpo().querySelectorAll(".mod-detalle-desc a")];
+        out.enlaces = enlaces.map((a) => ({
+          href: a.getAttribute("href"), rel: a.getAttribute("rel"), target: a.getAttribute("target"),
+        }));
+        out.htmlCrudo = cuerpo().querySelectorAll("script, img[src='x'], [onerror]").length;
+        out.textoScript = cuerpo().textContent.includes("<script>window.__xssMod = 1;</script>");
+        out.xss = typeof window.__xssMod;
+        const galeria = [...cuerpo().querySelectorAll(".mod-galeria img")];
+        out.galeria = galeria.length;
+        out.galeriaSegura = galeria.length > 0 && galeria.every((i) =>
+          i.src.startsWith("https://") && i.referrerPolicy === "no-referrer" && i.loading === "lazy");
+        const aExt = document.getElementById("mod-detalle-enlace");
+        out.enlaceExterno = {
+          hidden: aExt.hidden, href: aExt.getAttribute("href"), rel: aExt.getAttribute("rel"),
+          target: aExt.getAttribute("target"), texto: aExt.textContent,
+        };
+        out.instalarVisible = !document.getElementById("mod-detalle-instalar").hidden
+          && !document.getElementById("mod-detalle-instalar").disabled;
+        out.focoInicial = caja.contains(document.activeElement) ? document.activeElement.id : "fuera";
+        const foc = mdEnfocables();
+        out.enfocables = foc.length;
+        foc[foc.length - 1].focus();
+        document.dispatchEvent(new KeyboardEvent("keydown", { key: "Tab", bubbles: true, cancelable: true }));
+        out.tabAlInicio = document.activeElement === foc[0];
+        document.dispatchEvent(new KeyboardEvent("keydown", { key: "Tab", shiftKey: true, bubbles: true, cancelable: true }));
+        out.tabAlFinal = document.activeElement === foc[foc.length - 1];
+        document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true }));
+        out.escapeCierra = modal.hidden;
+        out.drawerSigue = S.drawer === "mods" && document.getElementById("vista-mods").classList.contains("activa");
+        out.focoVuelve = mismoDetalle(disparador, "#lista-mods-busqueda");
+
+        // Boton Detalle en un mod instalado (Sodium) abre el mismo modal.
+        const bInstalado = document.querySelector('#lista-mods [data-a="detalle"]');
+        out.hayDetalleInstalado = Boolean(bInstalado);
+        if (bInstalado) {
+          bInstalado.click();
+          await esperar(450);
+          out.tituloInstalado = document.getElementById("mod-detalle-titulo").textContent;
+          out.chipInstalado = [...document.querySelectorAll("#mod-detalle-chips .mod-chip")].some((c) => c.textContent === "instalado");
+          document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true }));
+          out.focoVuelveInstalado = mismoDetalle(bInstalado, "#lista-mods");
+        }
+
+        // Reabrir y probar Instalar: cierra el modal y delega en instalarMod.
+        const botonDeLaLista = () => document.querySelector('#lista-mods-busqueda .mod-card [data-a="detalle"]');
+        const bReabrir = botonDeLaLista();
+        bReabrir.click();
+        await esperar(450);
+        let llamado = null;
+        const original = window.instalarMod;
+        window.instalarMod = (slug, origen) => { llamado = { slug, origen }; };
+        document.getElementById("mod-detalle-instalar").click();
+        window.instalarMod = original;
+        out.instalarLlamado = llamado;
+        out.instalarCierra = modal.hidden;
+        out.instalarFoco = mismoDetalle(bReabrir, "#lista-mods-busqueda");
+
+        // Dejar el modal abierto para la captura y axe.
+        botonDeLaLista().click();
+        await esperar(450);
+        out.reabierto = !modal.hidden && !document.getElementById("mod-detalle-instalar").disabled;
+        return out;
+      })()`);
+      const fallos = [];
+      const ok = (cond, nombre) => { if (!cond) fallos.push(nombre); };
+      ok(r.abierto && r.labellado, "modal abierto con role=dialog/aria-modal/aria-labelledby");
+      ok(r.titulo === "Lithium" && r.autor.includes("CaffeineMC") && r.icono, "cabecera con titulo, autor e icono");
+      ok(r.chips.some((c) => c.includes("92 M")) && r.chips.includes("optimization"), "chips de descargas/categorias");
+      ok(r.tieneH3 && r.tieneFuerte && r.tieneLista >= 2 && r.tieneCodigo, "markdown renderizado a nodos");
+      ok(r.enlaces.length === 1 && r.enlaces[0].href === "https://example.com/lithium"
+        && r.enlaces[0].rel === "noopener noreferrer" && r.enlaces[0].target === "_blank", "enlaces solo http(s) y seguros");
+      ok(r.htmlCrudo === 0 && r.textoScript && r.xss === "undefined", "HTML remoto se muestra como texto");
+      ok(r.galeria === 2 && r.galeriaSegura, "galeria https lazy no-referrer");
+      ok(r.enlaceExterno.hidden === false && r.enlaceExterno.href === "https://modrinth.com/mod/lithium"
+        && r.enlaceExterno.rel === "noopener noreferrer" && r.enlaceExterno.target === "_blank", "enlace externo seguro");
+      ok(r.instalarVisible, "boton instalar visible");
+      ok(r.focoInicial === "mod-detalle-cerrar" && r.enfocables >= 3, "foco inicial dentro del modal");
+      ok(r.tabAlInicio && r.tabAlFinal, "trampa de foco Tab/Shift+Tab");
+      ok(r.escapeCierra && r.drawerSigue && r.focoVuelve, "Escape cierra solo el modal y devuelve el foco");
+      ok(r.hayDetalleInstalado && r.tituloInstalado === "Sodium" && r.chipInstalado && r.focoVuelveInstalado,
+        "Detalle en instalados reutiliza el modal");
+      ok(r.instalarLlamado && r.instalarLlamado.slug === "lithium" && r.instalarLlamado.origen === "modrinth"
+        && r.instalarCierra && r.instalarFoco, "Instalar del modal reutiliza instalarMod y cierra");
+      ok(r.reabierto, "modal reabierto para captura");
+      ok(r.tarjetas.length === 2 && r.tarjetas[0].icono && r.tarjetas[1].monograma === "F"
+        && r.tarjetas[0].meta === "92 M descargas"
+        && r.tarjetas[0].botones.length === 3
+        && r.tarjetas[0].acciones.join("|") === "Detalle|Instalar", "tarjetas de busqueda con icono, monograma y botones");
+      if (fallos.length) {
+        throw new Error("mods-detalle: " + fallos.join("; ") + " | " +
+          JSON.stringify({ tarjetas: r.tarjetas, focoVuelve: r.focoVuelve,
+            focoVuelveInstalado: r.focoVuelveInstalado, escapeCierra: r.escapeCierra }));
+      }
+    },
   },
   { nombre: "registro", js: `(async () => { ${BASE}; mostrarDrawer("registro"); await new Promise(r => setTimeout(r, 300)); return true; })()` },
   {

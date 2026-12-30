@@ -863,13 +863,15 @@ async function comprobarInterfaz(variante, conAjustes, recargada = false) {
     const t0 = Date.now();
     while (Date.now() - t0 < 9000) {
       try {
-        const listo = await evalJs(`typeof S !== "undefined" && Boolean(S.instanciasCargadas) && document.querySelectorAll(".sb-item").length > 0 && document.readyState === "complete" && window.__recargaInterfaz !== true`);
+        // S.drawer === null solo lo deja el mostrarDrawer("inicio") del final de
+        // iniciar(): asi se espera a que el arranque no pise la vista que abrimos.
+        const listo = await evalJs(`typeof S !== "undefined" && Boolean(S.instanciasCargadas) && document.querySelectorAll(".sb-item").length > 0 && S.drawer === null && document.readyState === "complete" && window.__recargaInterfaz !== true`);
         if (listo) break;
       } catch { /* la pagina se esta recargando */ }
       await sleep(120);
     }
     await evalJs(`(async () => {
-      const listo = () => typeof S !== "undefined" && Boolean(S.instanciasCargadas) && document.querySelectorAll(".sb-item").length > 0;
+      const listo = () => typeof S !== "undefined" && Boolean(S.instanciasCargadas) && document.querySelectorAll(".sb-item").length > 0 && S.drawer === null;
       const t0 = Date.now();
       while (!listo() && Date.now() - t0 < 6000) await new Promise((r) => setTimeout(r, 50));
       await new Promise((r) => setTimeout(r, 260));

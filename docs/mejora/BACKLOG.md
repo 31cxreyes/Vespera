@@ -30,7 +30,7 @@ Estados: idea, lista, en curso, en revision, hecha, descartada.
 - **Ola 2 (f5a7316)**: asistente "Crear y jugar" (primera vez sin paso de modo, release recomendada preseleccionada con chip, "Crear y jugar" + "Solo crear"), trampa de foco en el modal, `aria-pressed`/`aria-current` y retorno de foco.
 - **Ola 3a (c3b8b54)**: pestanas en Instancias ("Mis instancias" y "Catalogo de modpacks") con `tablist`, `aria-selected`, roving tabindex y flechas/Home/End; captura visual `instancias-catalogo`.
 - **Ola 3b (8b08212, 21e315d)**: hallazgos de axe-core corregidos (`#ajuste-jvm-preset` con nombre accesible, "Tu servidor" con `aria-label` coherente), pestanas de Musica accesibles (`#musica-tabs`).
-- **Ola 3c (en curso)**: Ajustes por secciones + autoguardado coherente (worktree `wt-ajustes-secciones`, rama `ux/ajustes-secciones`).
+- **Ola 3c (5fd3e51)**: Ajustes en 4 secciones (`#ajustes-tabs`: Cuenta, Apariencia, Instancia, Avanzado solo en experto) con `tablist`/`tabpanel`, roving tabindex y flechas/Home/End; autoguardado de modo de interfaz y cristal con pista "Guardando…/Guardado" y reversión si falla (se eliminaron `#global-guardar` y `#ajuste-modo-guardar`); el guardado de instancia sigue explícito. `pruebas/test_ux_ajustes.py` y capturas `ajustes-apariencia`/por sección.
 - **Pendiente**: integrar axe-core en `capturas_ui.mjs`/`test_visual.py`; recompilar instalador al cerrar la ola.
 
 ## Hechas en la ronda 2026-12-28

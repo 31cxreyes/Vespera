@@ -8,6 +8,26 @@ de GitHub y muestra estas mismas notas con `Ver cambios`.
 
 ### Agregado
 
+- **Ajustes por secciones con autoguardado coherente**: `#vista-ajustes` deja
+  de ser una columna larga y suma la barra `#ajustes-tabs` (`role="tablist"`,
+  botones `role="tab"` con `aria-selected`/`aria-controls` y paneles
+  `role="tabpanel"`) con cuatro secciones: **Cuenta** (cuenta y
+  actualizaciones), **Apariencia** (interfaz y fondo de pantalla), **Instancia**
+  (instancia activa completa) y **Avanzado** (teléfono en la red local, oculta
+  en modo básico). Se muestra una sección a la vez, arranca en la primera
+  disponible, recuerda la última elegida en `S.ajustesSeccion`, cae a Cuenta si
+  Avanzado deja de estar disponible y responde a flechas izquierda/derecha,
+  Inicio/Fin con foco visible. El select de modo de interfaz y el interruptor de
+  cristal se autoguardan al cambiar (el cristal con debounce de 180 ms) con una
+  pista discreta "Guardando…/Guardado" junto a cada control y sin toasts de
+  éxito; se eliminan los botones redundantes `#ajuste-modo-guardar` y
+  `#global-guardar` (el fondo oscuro sigue autoguardando y el botón Guardar de
+  la instancia sigue explícito). La lógica vive en el módulo nuevo
+  `ui/js/06c-ajustes-secciones.js`. Las capturas visuales activan la sección
+  que corresponde a cada estado y suman `ajustes-apariencia`, que verifica
+  autoguardado de cristal/modo y navegación por teclado; `ajustes-basico` sigue
+  abriendo Ajustes con `mostrarDrawer("ajustes")`. Pruebas nuevas en
+  `pruebas/test_ux_ajustes.py`.
 - **Asistente "Crear y jugar" y foco accesible**: el asistente de primera vez
   ya no arranca con el paso de modo (queda en Ajustes); preselecciona la ultima
   release estable con chip "Recomendada" al entrar a version, enfoca el

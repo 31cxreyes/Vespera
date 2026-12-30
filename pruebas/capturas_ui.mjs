@@ -120,6 +120,7 @@ const BASE = `(() => {
     const jb = document.getElementById("jugar");
     if (jb) { jb.disabled = false; jb.classList.remove("corriendo"); }
     S.ajustes.modo = "experto";
+    S.ajustesSeccion = null;
     if (typeof aplicarModoInterfaz === "function") aplicarModoInterfaz();
     if (window.__demoInstancias) S.instancias = JSON.parse(JSON.stringify(window.__demoInstancias));
     if (S.instancias.length) {
@@ -190,23 +191,126 @@ const ESTADOS = [
       M.spotify = { buscando: false, preparando: false, error: "No se pudo resolver el enlace de Spotify en modo de prueba.", resultado: null };
       seleccionarTabMusica("spotify"); pintarSpotify(); await new Promise(r => setTimeout(r, 150)); return true; })()`,
   },
-  { nombre: "ajustes", js: `(async () => { ${BASE}; S.ajustes.modo = "experto"; aplicarModoInterfaz(); mostrarDrawer("ajustes"); await new Promise(r => setTimeout(r, 500)); return true; })()` },
+  { nombre: "ajustes", js: `(async () => { ${BASE}; S.ajustes.modo = "experto"; aplicarModoInterfaz(); mostrarDrawer("ajustes"); mostrarSeccionAjustes("cuenta"); await new Promise(r => setTimeout(r, 500)); return true; })()` },
+  {
+    nombre: "ajustes-apariencia",
+    js: `(async () => { ${BASE}; S.ajustes.modo = "experto"; aplicarModoInterfaz(); mostrarDrawer("ajustes"); mostrarSeccionAjustes("apariencia"); await new Promise(r => setTimeout(r, 250)); return true; })()`,
+    prueba: async () => {
+      const cristal = await evalJs(`(async () => {
+        const caja = document.getElementById("ajuste-cristal");
+        const antes = caja.checked;
+        caja.click();
+        const inmediato = {
+          checked: caja.checked,
+          claseCristal: document.body.classList.contains("cristal"),
+          pista: document.getElementById("ajuste-cristal-estado").textContent,
+        };
+        await new Promise(r => setTimeout(r, 420));
+        const apagado = {
+          checked: caja.checked,
+          claseCristal: document.body.classList.contains("cristal"),
+          pista: document.getElementById("ajuste-cristal-estado").textContent,
+          guardado: S.ajustes.cristal,
+        };
+        caja.click();
+        await new Promise(r => setTimeout(r, 420));
+        const encendido = {
+          checked: caja.checked,
+          claseCristal: document.body.classList.contains("cristal"),
+          pista: document.getElementById("ajuste-cristal-estado").textContent,
+          guardado: S.ajustes.cristal,
+        };
+        return { antes, inmediato, apagado, encendido };
+      })()`);
+      if (!cristal.antes || cristal.inmediato.checked || cristal.inmediato.claseCristal) {
+        throw new Error("el cristal no se aplicó al instante: " + JSON.stringify(cristal));
+      }
+      if (cristal.apagado.pista !== "Guardado" || cristal.apagado.guardado !== false) {
+        throw new Error("el cristal no se autoguardó al apagarlo: " + JSON.stringify(cristal));
+      }
+      if (!cristal.encendido.checked || !cristal.encendido.claseCristal || cristal.encendido.pista !== "Guardado"
+          || cristal.encendido.guardado !== true) {
+        throw new Error("el cristal no se autoguardó al encenderlo: " + JSON.stringify(cristal));
+      }
+      const modo = await evalJs(`(async () => {
+        const sel = document.getElementById("ajuste-modo-interfaz");
+        sel.value = "guiado";
+        sel.dispatchEvent(new Event("change", { bubbles: true }));
+        await new Promise(r => setTimeout(r, 260));
+        const basico = {
+          modo: S.ajustes.modo,
+          bodyBasico: document.body.classList.contains("modo-basico"),
+          pista: document.getElementById("ajuste-modo-estado").textContent,
+          avanzadoOculto: document.getElementById("ajustes-tab-avanzado").classList.contains("oculto"),
+        };
+        sel.value = "experto";
+        sel.dispatchEvent(new Event("change", { bubbles: true }));
+        await new Promise(r => setTimeout(r, 260));
+        const experto = {
+          modo: S.ajustes.modo,
+          bodyExperto: document.body.classList.contains("modo-experto"),
+          pista: document.getElementById("ajuste-modo-estado").textContent,
+          avanzadoOculto: document.getElementById("ajustes-tab-avanzado").classList.contains("oculto"),
+        };
+        return { basico, experto };
+      })()`);
+      if (modo.basico.modo !== "guiado" || !modo.basico.bodyBasico || modo.basico.pista !== "Guardado"
+          || !modo.basico.avanzadoOculto) {
+        throw new Error("el modo básico no se autoguardó u ocultó Avanzado: " + JSON.stringify(modo));
+      }
+      if (modo.experto.modo !== "experto" || !modo.experto.bodyExperto || modo.experto.pista !== "Guardado"
+          || modo.experto.avanzadoOculto) {
+        throw new Error("el modo experto no se autoguardó: " + JSON.stringify(modo));
+      }
+      const teclado = await evalJs(`(() => {
+        const foco = () => (document.activeElement && document.activeElement.dataset
+          ? document.activeElement.dataset.ajustesSeccion : null);
+        const tecla = (k) => document.activeElement.dispatchEvent(
+          new KeyboardEvent("keydown", { key: k, bubbles: true, cancelable: true }));
+        mostrarSeccionAjustes("apariencia", true);
+        const inicio = { foco: foco(), seccion: S.ajustesSeccion };
+        tecla("ArrowRight");
+        const derecha = { foco: foco(), seccion: S.ajustesSeccion };
+        tecla("End");
+        const fin = { foco: foco(), seccion: S.ajustesSeccion };
+        tecla("ArrowRight");
+        const vuelta = { foco: foco(), seccion: S.ajustesSeccion };
+        tecla("Home");
+        const casa = { foco: foco(), seccion: S.ajustesSeccion };
+        tecla("ArrowLeft");
+        const izquierda = { foco: foco(), seccion: S.ajustesSeccion };
+        if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+        mostrarSeccionAjustes("apariencia");
+        return { inicio, derecha, fin, vuelta, casa, izquierda };
+      })()`);
+      const esperado = [
+        ["inicio", "apariencia"], ["derecha", "instancia"], ["fin", "avanzado"],
+        ["vuelta", "cuenta"], ["casa", "cuenta"], ["izquierda", "avanzado"],
+      ];
+      for (const [paso, seccion] of esperado) {
+        if (teclado[paso].seccion !== seccion || teclado[paso].foco !== seccion) {
+          throw new Error(`teclado en pestañas falló en ${paso}: ${JSON.stringify(teclado)}`);
+        }
+      }
+      return true;
+    },
+  },
   {
     nombre: "ajustes-shaders",
-    js: `(async () => { ${BASE}; S.ajustes.modo = "experto"; aplicarModoInterfaz(); mostrarDrawer("ajustes"); await new Promise(r => setTimeout(r, 700));
+    js: `(async () => { ${BASE}; S.ajustes.modo = "experto"; aplicarModoInterfaz(); mostrarDrawer("ajustes"); mostrarSeccionAjustes("instancia"); await new Promise(r => setTimeout(r, 700));
       const c = document.getElementById("shaders-pack"); if (c) c.closest(".campo").scrollIntoView({ block: "center" });
       await new Promise(r => setTimeout(r, 200)); return true; })()`,
   },
   {
     nombre: "ajustes-actualizacion",
-    js: `(async () => { ${BASE}; S.ajustes.modo = "experto"; aplicarModoInterfaz(); mostrarDrawer("ajustes"); await new Promise(r => setTimeout(r, 500));
+    js: `(async () => { ${BASE}; S.ajustes.modo = "experto"; aplicarModoInterfaz(); mostrarDrawer("ajustes"); mostrarSeccionAjustes("cuenta"); await new Promise(r => setTimeout(r, 500));
       const b = document.getElementById("actualizador-notas-toggle"); if (b && !b.classList.contains("oculto")) b.click();
       document.getElementById("actualizador-bloque").scrollIntoView({ block: "center" });
       await new Promise(r => setTimeout(r, 150)); return true; })()`,
   },
   {
     nombre: "ajustes-descarga",
-    js: `(async () => { ${BASE}; S.ajustes.modo = "experto"; aplicarModoInterfaz(); mostrarDrawer("ajustes"); await new Promise(r => setTimeout(r, 500));
+    js: `(async () => { ${BASE}; S.ajustes.modo = "experto"; aplicarModoInterfaz(); mostrarDrawer("ajustes"); mostrarSeccionAjustes("cuenta"); await new Promise(r => setTimeout(r, 500));
       const b = document.getElementById("actualizador-descargar"); if (b && !b.classList.contains("oculto")) b.click();
       await new Promise(r => setTimeout(r, 350));
       document.getElementById("actualizador-bloque").scrollIntoView({ block: "center" });
@@ -214,20 +318,42 @@ const ESTADOS = [
   },
   {
     nombre: "ajustes-actualizador-error",
-    js: `(async () => { ${BASE}; S.ajustes.modo = "experto"; aplicarModoInterfaz(); mostrarDrawer("ajustes"); await new Promise(r => setTimeout(r, 500));
+    js: `(async () => { ${BASE}; S.ajustes.modo = "experto"; aplicarModoInterfaz(); mostrarDrawer("ajustes"); mostrarSeccionAjustes("cuenta"); await new Promise(r => setTimeout(r, 500));
       AZ.error = "sin conexion con GitHub, proba de nuevo"; AZ.cargando = false; pintarActualizador();
       document.getElementById("actualizador-bloque").scrollIntoView({ block: "center" });
       await new Promise(r => setTimeout(r, 100)); return true; })()`,
   },
   {
     nombre: "ajustes-respaldos",
-    js: `(async () => { ${BASE}; S.ajustes.modo = "experto"; aplicarModoInterfaz(); mostrarDrawer("ajustes"); await new Promise(r => setTimeout(r, 700));
+    js: `(async () => { ${BASE}; S.ajustes.modo = "experto"; aplicarModoInterfaz(); mostrarDrawer("ajustes"); mostrarSeccionAjustes("instancia"); await new Promise(r => setTimeout(r, 700));
       document.getElementById("respaldo-lista").scrollIntoView({ block: "center" });
       await new Promise(r => setTimeout(r, 150)); return true; })()`,
   },
   {
     nombre: "ajustes-basico",
     js: `(async () => { ${BASE}; S.ajustes.modo = "guiado"; aplicarModoInterfaz(); mostrarDrawer("ajustes"); await new Promise(r => setTimeout(r, 200)); return true; })()`,
+    prueba: async () => {
+      const estado = await evalJs(`(() => {
+        const avanzado = document.getElementById("ajustes-tab-avanzado");
+        const r = avanzado.getBoundingClientRect();
+        const activos = [...document.querySelectorAll("#ajustes-tabs [role='tab']")]
+          .filter((b) => b.getAttribute("aria-selected") === "true");
+        const paneles = [...document.querySelectorAll("#vista-ajustes [role='tabpanel']")]
+          .filter((p) => p.classList.contains("activa"));
+        return {
+          avanzadoVisible: r.width > 0 && r.height > 0 && !avanzado.classList.contains("oculto"),
+          activo: activos.map((b) => b.dataset.ajustesSeccion),
+          panel: paneles.map((p) => p.id),
+          seccion: S.ajustesSeccion,
+        };
+      })()`);
+      if (estado.avanzadoVisible) throw new Error("Avanzado debería ocultarse en modo básico");
+      if (estado.activo.join(",") !== "cuenta" || estado.panel.join(",") !== "ajustes-panel-cuenta"
+          || estado.seccion !== "cuenta") {
+        throw new Error("Ajustes en modo básico no arrancó en Cuenta: " + JSON.stringify(estado));
+      }
+      return true;
+    },
   },
   {
     nombre: "asistente-modo",

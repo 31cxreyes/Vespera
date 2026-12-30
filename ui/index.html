@@ -475,221 +475,234 @@
     </div>
   </section>
 
-  <section class="vista" id="vista-ajustes">
-    <div class="aj-bloque panel-vidrio">
-      <div class="aj-titulo">Cuenta</div>
-      <div class="campo">
-        <label for="cuenta-modo">Cuenta</label>
-        <select id="cuenta-modo">
-          <option value="offline">Nombre libre</option>
-          <option value="microsoft">Mi cuenta de Microsoft</option>
-        </select>
-        <div class="fila">
-          <span class="pista" id="cuenta-estado">sin cuenta conectada</span>
-          <button type="button" class="mini" id="cuenta-entrar">Entrar</button>
+<section class="vista" id="vista-ajustes">
+    <div class="aj-tabs" id="ajustes-tabs" role="tablist" aria-label="Secciones de ajustes">
+      <button type="button" class="aj-tab activa" id="ajustes-tab-cuenta" role="tab" aria-selected="true" aria-controls="ajustes-panel-cuenta" tabindex="0" data-ajustes-seccion="cuenta">Cuenta</button>
+      <button type="button" class="aj-tab" id="ajustes-tab-apariencia" role="tab" aria-selected="false" aria-controls="ajustes-panel-apariencia" tabindex="-1" data-ajustes-seccion="apariencia">Apariencia</button>
+      <button type="button" class="aj-tab" id="ajustes-tab-instancia" role="tab" aria-selected="false" aria-controls="ajustes-panel-instancia" tabindex="-1" data-ajustes-seccion="instancia">Instancia</button>
+      <button type="button" class="aj-tab solo-experto" id="ajustes-tab-avanzado" role="tab" aria-selected="false" aria-controls="ajustes-panel-avanzado" tabindex="-1" data-ajustes-seccion="avanzado" data-solo-experto="1">Avanzado</button>
+    </div>
+
+    <div class="aj-panel activa" id="ajustes-panel-cuenta" role="tabpanel" aria-labelledby="ajustes-tab-cuenta">
+      <div class="aj-bloque panel-vidrio">
+        <div class="aj-titulo">Cuenta</div>
+        <div class="campo">
+          <label for="cuenta-modo">Cuenta</label>
+          <select id="cuenta-modo">
+            <option value="offline">Nombre libre</option>
+            <option value="microsoft">Mi cuenta de Microsoft</option>
+          </select>
+          <div class="fila">
+            <span class="pista" id="cuenta-estado">sin cuenta conectada</span>
+            <button type="button" class="mini" id="cuenta-entrar">Entrar</button>
+          </div>
+          <p class="pista oculto" id="cuenta-codigo"></p>
         </div>
-        <p class="pista oculto" id="cuenta-codigo"></p>
+      </div>
+
+      <div class="aj-bloque panel-vidrio" id="actualizador-bloque">
+        <div class="aj-titulo">Actualizaciones</div>
+        <div class="campo">
+          <p class="pista" id="actualizador-estado">actualizaciones sin comprobar</p>
+          <div class="fila">
+            <button type="button" class="mini" id="actualizador-buscar">Buscar actualización</button>
+            <button type="button" class="mini oculto" id="actualizador-descargar">Descargar instalador</button>
+            <button type="button" class="mini oculto" id="actualizador-notas-toggle">Ver cambios</button>
+          </div>
+          <div class="actualizador-notas oculto" id="actualizador-notas"></div>
+          <p class="pista oculto" id="actualizador-pie"></p>
+        </div>
       </div>
     </div>
 
-    <div class="aj-bloque panel-vidrio" id="actualizador-bloque">
-      <div class="aj-titulo">Actualizaciones</div>
-      <div class="campo">
-        <p class="pista" id="actualizador-estado">actualizaciones sin comprobar</p>
-        <div class="fila">
-          <button type="button" class="mini" id="actualizador-buscar">Buscar actualización</button>
-          <button type="button" class="mini oculto" id="actualizador-descargar">Descargar instalador</button>
-          <button type="button" class="mini oculto" id="actualizador-notas-toggle">Ver cambios</button>
-        </div>
-        <div class="actualizador-notas oculto" id="actualizador-notas"></div>
-        <p class="pista oculto" id="actualizador-pie"></p>
-      </div>
-    </div>
-
-    <div class="aj-bloque panel-vidrio">
-      <div class="aj-titulo">Interfaz</div>
-      <div class="campo">
-        <label for="ajuste-modo-interfaz">Modo de la interfaz</label>
-        <div class="fila">
+    <div class="aj-panel" id="ajustes-panel-apariencia" role="tabpanel" aria-labelledby="ajustes-tab-apariencia">
+      <div class="aj-bloque panel-vidrio">
+        <div class="aj-titulo">Interfaz</div>
+        <div class="campo">
+          <label for="ajuste-modo-interfaz">Modo de la interfaz</label>
           <select id="ajuste-modo-interfaz">
             <option value="guiado">Básica · jugar, instancias, mundos, servidores, mods y RAM</option>
             <option value="experto">Experta · registro, versión manual, GPU, JVM y exportar</option>
           </select>
-          <button type="button" class="mini" id="ajuste-modo-guardar">Guardar</button>
+          <p class="pista">La RAM se ve en los dos modos. El modo experto suma registro, resolución, GPU, argumentos JVM, gestión detallada y exportar.</p>
+          <p class="pista aj-guardado" id="ajuste-modo-estado" role="status" aria-live="polite"></p>
         </div>
-        <p class="pista">La RAM se ve en los dos modos. El modo experto suma registro, resolución, GPU, argumentos JVM, gestión detallada y exportar.</p>
+        <div class="fila">
+          <button type="button" class="mini" id="reabrir-asistente">Abrir asistente</button>
+          <button type="button" class="mini solo-dev oculto" id="probar-usuario-nuevo">Probar usuario nuevo</button>
+        </div>
       </div>
-      <div class="fila">
-        <button type="button" class="mini" id="global-guardar">Guardar ajustes generales</button>
-        <button type="button" class="mini" id="reabrir-asistente">Abrir asistente</button>
-        <button type="button" class="mini solo-dev oculto" id="probar-usuario-nuevo">Probar usuario nuevo</button>
+
+      <div class="aj-bloque panel-vidrio">
+        <div class="aj-titulo">Fondo de pantalla</div>
+        <div class="campo">
+          <div class="fila">
+            <button type="button" class="mini" id="fondo-elegir">Elegir imagen o vídeo</button>
+            <button type="button" class="mini" id="fondo-quitar">Quitar</button>
+          </div>
+          <p class="pista" id="fondo-pista">sin fondo propio · se usa el de fábrica</p>
+        </div>
+        <div class="campo">
+          <label for="fondo-oscuro-mando">Oscurecer fondo <b id="fondo-oscuro-valor">0%</b></label>
+          <input id="fondo-oscuro-mando" type="range" min="0" max="100" step="5" value="0">
+        </div>
+        <div class="campo">
+          <div class="fila-entre">
+            <label for="ajuste-cristal">Estilo cristal</label>
+            <label class="interruptor">
+              <input id="ajuste-cristal" type="checkbox" checked>
+              <span class="interruptor-pista" aria-hidden="true"></span>
+            </label>
+          </div>
+          <p class="pista">cristal solo en barras y paneles, con texto legible</p>
+          <p class="pista aj-guardado" id="ajuste-cristal-estado" role="status" aria-live="polite"></p>
+        </div>
       </div>
     </div>
 
-    <div class="aj-bloque panel-vidrio solo-experto" id="telefono-bloque">
-      <div class="aj-titulo">Teléfono en la red local</div>
-      <div class="campo">
-        <p class="pista" id="telefono-estado">telefono sin comprobar</p>
-        <p class="pista" id="telefono-aviso">Usá solo una red local de confianza. Sin HTTPS el enlace con la clave viaja en claro: no abras el puerto a internet.</p>
-        <div class="fila">
-          <input id="telefono-nombre" maxlength="40" placeholder="nombre del teléfono, ej. Pixel de Verse" autocomplete="off" aria-label="Nombre del teléfono">
-          <button type="button" class="mini" id="telefono-crear">Agregar teléfono</button>
+    <div class="aj-panel" id="ajustes-panel-instancia" role="tabpanel" aria-labelledby="ajustes-tab-instancia">
+      <div class="aj-bloque panel-vidrio">
+        <div class="aj-titulo" id="ajuste-instancia-titulo">Instancia activa</div>
+        <div class="campo">
+          <label for="ajuste-nombre">Nombre</label>
+          <input id="ajuste-nombre" maxlength="30">
         </div>
-        <div class="lista-tarjetas" id="lista-telefonos"></div>
-        <div class="campo oculto" id="telefono-enlace-caja">
-          <label for="telefono-enlace">Enlace para el teléfono (se muestra una sola vez)</label>
-          <input id="telefono-enlace" readonly aria-label="Enlace para el teléfono">
+        <div class="campo solo-experto">
+          <label for="ajuste-version">Versión</label>
+          <div class="fila">
+            <input id="ajuste-version" maxlength="40" spellcheck="false">
+            <button type="button" class="mini" id="ajuste-version-buscar">Buscar</button>
+          </div>
+          <p class="pista" id="ajuste-java"></p>
+        </div>
+        <p class="pista" id="ajuste-java-guiado"></p>
+        <div class="campo solo-experto">
+          <label>Cargador</label>
+          <div class="fila-entre">
+            <span class="pista" id="ajuste-cargador-estado">Vanilla</span>
+            <button type="button" class="mini oculto" id="ajuste-cargador">Reinstalar cargador</button>
+          </div>
+        </div>
+        <div class="campo">
+          <label for="ajuste-ram">RAM <b id="ram-valor">6.0 GB</b></label>
+          <input id="ajuste-ram" type="range" min="1024" max="16384" step="512">
+          <p class="pista" id="ram-pista"></p>
+          <button type="button" class="mini oculto" id="ram-usar">Usar recomendada</button>
+        </div>
+        <div class="fila solo-experto">
+          <div class="campo wz-mitad">
+            <label for="ajuste-ancho">Ancho</label>
+            <input id="ajuste-ancho" type="number" min="320" max="7680" step="10">
+          </div>
+          <div class="campo wz-mitad">
+            <label for="ajuste-alto">Alto</label>
+            <input id="ajuste-alto" type="number" min="240" max="4320" step="10">
+          </div>
+        </div>
+        <div class="campo solo-experto">
+          <label for="ajuste-gpu">Gráficos <b id="gpu-actual">automático</b></label>
+          <div class="fila">
+            <select id="ajuste-gpu">
+              <option value="">automático · decide Windows</option>
+            </select>
+            <button type="button" id="gpu-detectar" class="fantasma">Detectar</button>
+          </div>
+          <p class="pista" id="gpu-pista">elegí la placa dedicada si el juego va lento en pantalla completa</p>
+        </div>
+        <div class="campo solo-experto">
+          <label for="ajuste-jvm">Argumentos JVM</label>
+          <input id="ajuste-jvm" maxlength="500" spellcheck="false" placeholder="-XX:+UseZGC">
+          <div class="fila">
+            <select id="ajuste-jvm-preset">
+              <option value="">Elegir preset…</option>
+            </select>
+            <button type="button" class="mini" id="jvm-usar">Usar preset</button>
+          </div>
+          <p class="pista" id="jvm-pista"></p>
+        </div>
+        <div class="campo">
+          <div class="fila-entre">
+            <label for="ajuste-shaders">Shaders <b id="shaders-estado">apagados</b></label>
+            <label class="interruptor">
+              <input id="ajuste-shaders" type="checkbox">
+              <span class="interruptor-pista" aria-hidden="true"></span>
+            </label>
+          </div>
+          <p class="pista" id="shaders-pista">Complementary Reimagined · se descarga la primera vez</p>
+          <div class="fila fila-herramienta">
+            <select id="shaders-pack" aria-label="Pack de shaders instalado" disabled>
+              <option value="">sin packs instalados</option>
+            </select>
+            <button type="button" class="mini" id="shaders-usar" disabled>Usar pack</button>
+          </div>
+          <form class="fila fila-herramienta" id="form-shaders-buscar">
+            <input id="shaders-q" placeholder="buscar shaders en Modrinth…" autocomplete="off" spellcheck="false">
+            <button type="submit" class="mini" id="shaders-buscar">Buscar</button>
+          </form>
+          <p class="pista" id="shaders-busqueda-estado"></p>
+          <div class="lista-tarjetas" id="lista-shaders-busqueda"></div>
+        </div>
+        <div class="campo solo-experto">
+          <div class="fila">
+            <button type="button" class="mini" id="shader-importar">Importar shader (.zip)</button>
+          </div>
+          <input type="file" id="archivo-shader" accept=".zip,application/zip" hidden>
+        </div>
+        <div class="campo" id="campo-curseforge">
+          <label for="cf-clave">CurseForge <b id="cf-estado">sin clave</b></label>
+          <p class="pista">Opcional: pega tu clave gratuita de la API oficial de CurseForge para buscar e instalar sus mods. También sirve la variable <b>VESPERA_CURSEFORGE_KEY</b>.</p>
+          <div class="fila">
+            <input id="cf-clave" type="password" placeholder="clave API de CurseForge" maxlength="256" autocomplete="off" spellcheck="false" aria-label="Clave API de CurseForge">
+            <button type="button" class="mini" id="cf-guardar">Guardar clave</button>
+            <button type="button" class="mini" id="cf-borrar">Quitar</button>
+          </div>
+          <p class="pista" id="cf-pista"></p>
+        </div>
+        <div class="campo" id="campo-recursos">
+          <div class="fila-entre">
+            <label for="recursos-q">Resource packs <b id="recursos-estado">sin packs</b></label>
+            <button type="button" class="mini" id="recursos-refrescar">Refrescar</button>
+          </div>
+          <div class="lista-tarjetas" id="lista-recursos"></div>
+          <form class="fila fila-herramienta" id="form-recursos-buscar">
+            <input id="recursos-q" placeholder="buscar resource packs en Modrinth." autocomplete="off" spellcheck="false">
+            <button type="submit" class="mini" id="recursos-buscar">Buscar</button>
+          </form>
+          <p class="pista" id="recursos-busqueda-estado"></p>
+          <div class="lista-tarjetas" id="lista-recursos-busqueda"></div>
+        </div>
+        <div class="fila-acciones">
+          <button type="button" class="mini" id="ajuste-guardar">Guardar</button>
+          <button type="button" class="mini" id="ajuste-duplicar">Duplicar instancia</button>
+          <button type="button" class="mini" id="ajuste-respaldo">Respaldar</button>
+          <button type="button" class="mini solo-experto" id="ajuste-exportar">Exportar</button>
+          <button type="button" class="mini solo-experto" id="ajuste-exportar-mrpack" title="Genera un .mrpack compatible con Modrinth y Prism">Exportar .mrpack</button>
+          <button type="button" class="mini peligro" id="ajuste-borrar">Eliminar instancia</button>
+        </div>
+        <div class="campo">
+          <label>Respaldos de esta instancia</label>
+          <div class="lista-tarjetas" id="respaldo-lista"></div>
+          <p class="pista" id="respaldo-pista">sin respaldos todavía</p>
         </div>
       </div>
     </div>
 
-    <div class="aj-bloque panel-vidrio">
-      <div class="aj-titulo">Fondo de pantalla</div>
-      <div class="campo">
-        <div class="fila">
-          <button type="button" class="mini" id="fondo-elegir">Elegir imagen o vídeo</button>
-          <button type="button" class="mini" id="fondo-quitar">Quitar</button>
+    <div class="aj-panel" id="ajustes-panel-avanzado" role="tabpanel" aria-labelledby="ajustes-tab-avanzado">
+      <div class="aj-bloque panel-vidrio solo-experto" id="telefono-bloque">
+        <div class="aj-titulo">Teléfono en la red local</div>
+        <div class="campo">
+          <p class="pista" id="telefono-estado">telefono sin comprobar</p>
+          <p class="pista" id="telefono-aviso">Usá solo una red local de confianza. Sin HTTPS el enlace con la clave viaja en claro: no abras el puerto a internet.</p>
+          <div class="fila">
+            <input id="telefono-nombre" maxlength="40" placeholder="nombre del teléfono, ej. Pixel de Verse" autocomplete="off" aria-label="Nombre del teléfono">
+            <button type="button" class="mini" id="telefono-crear">Agregar teléfono</button>
+          </div>
+          <div class="lista-tarjetas" id="lista-telefonos"></div>
+          <div class="campo oculto" id="telefono-enlace-caja">
+            <label for="telefono-enlace">Enlace para el teléfono (se muestra una sola vez)</label>
+            <input id="telefono-enlace" readonly aria-label="Enlace para el teléfono">
+          </div>
         </div>
-        <p class="pista" id="fondo-pista">sin fondo propio · se usa el de fábrica</p>
-      </div>
-      <div class="campo">
-        <label for="fondo-oscuro-mando">Oscurecer fondo <b id="fondo-oscuro-valor">0%</b></label>
-        <input id="fondo-oscuro-mando" type="range" min="0" max="100" step="5" value="0">
-      </div>
-      <div class="campo">
-        <div class="fila-entre">
-          <label for="ajuste-cristal">Estilo cristal</label>
-          <label class="interruptor">
-            <input id="ajuste-cristal" type="checkbox" checked>
-            <span class="interruptor-pista" aria-hidden="true"></span>
-          </label>
-        </div>
-        <p class="pista">cristal solo en barras y paneles, con texto legible</p>
-      </div>
-    </div>
-
-    <div class="aj-bloque panel-vidrio">
-      <div class="aj-titulo" id="ajuste-instancia-titulo">Instancia activa</div>
-      <div class="campo">
-        <label for="ajuste-nombre">Nombre</label>
-        <input id="ajuste-nombre" maxlength="30">
-      </div>
-      <div class="campo solo-experto">
-        <label for="ajuste-version">Versión</label>
-        <div class="fila">
-          <input id="ajuste-version" maxlength="40" spellcheck="false">
-          <button type="button" class="mini" id="ajuste-version-buscar">Buscar</button>
-        </div>
-        <p class="pista" id="ajuste-java"></p>
-      </div>
-      <p class="pista" id="ajuste-java-guiado"></p>
-      <div class="campo solo-experto">
-        <label>Cargador</label>
-        <div class="fila-entre">
-          <span class="pista" id="ajuste-cargador-estado">Vanilla</span>
-          <button type="button" class="mini oculto" id="ajuste-cargador">Reinstalar cargador</button>
-        </div>
-      </div>
-      <div class="campo">
-        <label for="ajuste-ram">RAM <b id="ram-valor">6.0 GB</b></label>
-        <input id="ajuste-ram" type="range" min="1024" max="16384" step="512">
-        <p class="pista" id="ram-pista"></p>
-        <button type="button" class="mini oculto" id="ram-usar">Usar recomendada</button>
-      </div>
-      <div class="fila solo-experto">
-        <div class="campo wz-mitad">
-          <label for="ajuste-ancho">Ancho</label>
-          <input id="ajuste-ancho" type="number" min="320" max="7680" step="10">
-        </div>
-        <div class="campo wz-mitad">
-          <label for="ajuste-alto">Alto</label>
-          <input id="ajuste-alto" type="number" min="240" max="4320" step="10">
-        </div>
-      </div>
-      <div class="campo solo-experto">
-        <label for="ajuste-gpu">Gráficos <b id="gpu-actual">automático</b></label>
-        <div class="fila">
-          <select id="ajuste-gpu">
-            <option value="">automático · decide Windows</option>
-          </select>
-          <button type="button" id="gpu-detectar" class="fantasma">Detectar</button>
-        </div>
-        <p class="pista" id="gpu-pista">elegí la placa dedicada si el juego va lento en pantalla completa</p>
-      </div>
-      <div class="campo solo-experto">
-        <label for="ajuste-jvm">Argumentos JVM</label>
-        <input id="ajuste-jvm" maxlength="500" spellcheck="false" placeholder="-XX:+UseZGC">
-        <div class="fila">
-          <select id="ajuste-jvm-preset">
-            <option value="">Elegir preset…</option>
-          </select>
-          <button type="button" class="mini" id="jvm-usar">Usar preset</button>
-        </div>
-        <p class="pista" id="jvm-pista"></p>
-      </div>
-      <div class="campo">
-        <div class="fila-entre">
-          <label for="ajuste-shaders">Shaders <b id="shaders-estado">apagados</b></label>
-          <label class="interruptor">
-            <input id="ajuste-shaders" type="checkbox">
-            <span class="interruptor-pista" aria-hidden="true"></span>
-          </label>
-        </div>
-        <p class="pista" id="shaders-pista">Complementary Reimagined · se descarga la primera vez</p>
-        <div class="fila fila-herramienta">
-          <select id="shaders-pack" aria-label="Pack de shaders instalado" disabled>
-            <option value="">sin packs instalados</option>
-          </select>
-          <button type="button" class="mini" id="shaders-usar" disabled>Usar pack</button>
-        </div>
-        <form class="fila fila-herramienta" id="form-shaders-buscar">
-          <input id="shaders-q" placeholder="buscar shaders en Modrinth…" autocomplete="off" spellcheck="false">
-          <button type="submit" class="mini" id="shaders-buscar">Buscar</button>
-        </form>
-        <p class="pista" id="shaders-busqueda-estado"></p>
-        <div class="lista-tarjetas" id="lista-shaders-busqueda"></div>
-      </div>
-      <div class="campo solo-experto">
-        <div class="fila">
-          <button type="button" class="mini" id="shader-importar">Importar shader (.zip)</button>
-        </div>
-        <input type="file" id="archivo-shader" accept=".zip,application/zip" hidden>
-      </div>
-      <div class="campo" id="campo-curseforge">
-        <label for="cf-clave">CurseForge <b id="cf-estado">sin clave</b></label>
-        <p class="pista">Opcional: pega tu clave gratuita de la API oficial de CurseForge para buscar e instalar sus mods. También sirve la variable <b>VESPERA_CURSEFORGE_KEY</b>.</p>
-        <div class="fila">
-          <input id="cf-clave" type="password" placeholder="clave API de CurseForge" maxlength="256" autocomplete="off" spellcheck="false" aria-label="Clave API de CurseForge">
-          <button type="button" class="mini" id="cf-guardar">Guardar clave</button>
-          <button type="button" class="mini" id="cf-borrar">Quitar</button>
-        </div>
-        <p class="pista" id="cf-pista"></p>
-      </div>
-      <div class="campo" id="campo-recursos">
-        <div class="fila-entre">
-          <label for="recursos-q">Resource packs <b id="recursos-estado">sin packs</b></label>
-          <button type="button" class="mini" id="recursos-refrescar">Refrescar</button>
-        </div>
-        <div class="lista-tarjetas" id="lista-recursos"></div>
-        <form class="fila fila-herramienta" id="form-recursos-buscar">
-          <input id="recursos-q" placeholder="buscar resource packs en Modrinth." autocomplete="off" spellcheck="false">
-          <button type="submit" class="mini" id="recursos-buscar">Buscar</button>
-        </form>
-        <p class="pista" id="recursos-busqueda-estado"></p>
-        <div class="lista-tarjetas" id="lista-recursos-busqueda"></div>
-      </div>
-      <div class="fila-acciones">
-        <button type="button" class="mini" id="ajuste-guardar">Guardar</button>
-        <button type="button" class="mini" id="ajuste-duplicar">Duplicar instancia</button>
-        <button type="button" class="mini" id="ajuste-respaldo">Respaldar</button>
-        <button type="button" class="mini solo-experto" id="ajuste-exportar">Exportar</button>
-        <button type="button" class="mini solo-experto" id="ajuste-exportar-mrpack" title="Genera un .mrpack compatible con Modrinth y Prism">Exportar .mrpack</button>
-        <button type="button" class="mini peligro" id="ajuste-borrar">Eliminar instancia</button>
-      </div>
-      <div class="campo">
-        <label>Respaldos de esta instancia</label>
-        <div class="lista-tarjetas" id="respaldo-lista"></div>
-        <p class="pista" id="respaldo-pista">sin respaldos todavía</p>
       </div>
     </div>
   </section>
@@ -877,6 +890,7 @@
 <script src="js/05-jugar.js"></script>
 <script src="js/06-ajustes-fondo.js"></script>
 <script src="js/06b-shaders-ui.js"></script>
+<script src="js/06c-ajustes-secciones.js"></script>
 <script src="js/07-jugador-registro.js"></script>
 <script src="js/08-asistente.js"></script>
 <script src="js/09-musica.js"></script>

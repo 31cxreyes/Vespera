@@ -3,6 +3,7 @@
 const $ = (id) => document.getElementById(id);
 const S = {
   ajustes: {},
+  ajustesSeccion: null,
   instancias: [],
   activa: null,
   mundos: [],
@@ -123,6 +124,7 @@ function alAbrirVista(vista) {
   if (vista === "ajustes") {
     pintarAjustesGlobales();
     pintarAjustesInstancia();
+    if (typeof actualizarSeccionesAjustes === "function") actualizarSeccionesAjustes();
     if (S.activa) cargarGpu();
     if (typeof actualizadorAlAbrir === "function") actualizadorAlAbrir();
   }

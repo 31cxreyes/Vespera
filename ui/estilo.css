@@ -290,6 +290,20 @@ body.cristal .wizard-caja {
 .pista { color: var(--suave); font-size: 13px; }
 .aj-bloque { padding: 16px 18px; border-radius: 16px; margin-bottom: 12px; }
 .aj-titulo { font-weight: 700; margin-bottom: 8px; }
+.aj-tabs { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 14px; }
+.aj-tab {
+  border: 1px solid var(--linea); background: rgba(255,255,255,0.03);
+  border-radius: 999px; padding: 7px 14px; min-height: 30px; color: var(--suave);
+  font-size: 13px;
+  transition: color var(--rapido) var(--curva), border-color var(--rapido) var(--curva), background var(--rapido) var(--curva);
+}
+.aj-tab:hover { color: var(--texto); border-color: var(--linea-fuerte); }
+.aj-tab.activa { color: var(--texto); border-color: var(--acento); background: var(--acento-suave); }
+.aj-tab:focus-visible { outline: 2px solid var(--acento); outline-offset: 2px; }
+.aj-panel { display: none; }
+.aj-panel.activa { display: block; }
+.aj-guardado { min-height: 18px; color: var(--ok); font-size: 12px; }
+.aj-guardado.pista-error { color: var(--peligro); }
 .wz-mitad { flex: 1; }
 .casilla { display: flex; align-items: center; gap: 6px; }
 

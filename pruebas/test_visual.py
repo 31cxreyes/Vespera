@@ -55,12 +55,22 @@ class RegresionVisual(unittest.TestCase):
                     [NODE, str(SCRIPT), cls.url, str(cls.salida), str(EDGE)],
                     cwd=str(RAIZ), capture_output=True, text=True, timeout=300,
                 )
-                if proceso.returncode == 0:
-                    break
                 salida = f"{proceso.stdout}\n{proceso.stderr}"
+                reporte = None
+                archivo = cls.salida / "reporte.json"
+                if proceso.returncode == 0 and archivo.is_file():
+                    try:
+                        reporte = json.loads(archivo.read_text(encoding="utf-8"))
+                    except json.JSONDecodeError:
+                        reporte = None
+                red = (reporte or {}).get("redFallida") or []
                 # Edge headless en el runner de CI a veces corta conexiones locales
-                # con net::ERR_*; un segundo intento limpio lo distingue de un fallo real.
-                if intento == 0 and "net::ERR_" in salida:
+                # con net::ERR_* (a veces aun con exit 0); un segundo intento limpio
+                # lo distingue de un fallo real.
+                reintentable = "net::ERR_" in salida or (
+                    bool(red) and all(str(x).startswith("net::ERR_") for x in red)
+                )
+                if intento == 0 and reintentable:
                     shutil.rmtree(cls.salida, ignore_errors=True)
                     cls.salida.mkdir(parents=True, exist_ok=True)
                     cls.servidor, cls.url = iniciar()
@@ -74,7 +84,7 @@ class RegresionVisual(unittest.TestCase):
                 f"el script de capturas fallo ({proceso.returncode}): "
                 f"{proceso.stdout}\n{proceso.stderr}"
             )
-        cls.reporte = json.loads(
+        cls.reporte = reporte if reporte is not None else json.loads(
             (cls.salida / "reporte.json").read_text(encoding="utf-8")
         )
 

@@ -16,6 +16,7 @@ function aplicarInterfaz(nombre) {
   S.interfaz = interfaz;
   S.ajustes = { ...S.ajustes, interfaz };
   document.body.dataset.interfaz = interfaz;
+  if (typeof aplicarPaleta === "function") aplicarPaleta();
   document.querySelectorAll('input[name="ajuste-interfaz"]').forEach((radio) => {
     radio.checked = radio.value === interfaz;
   });

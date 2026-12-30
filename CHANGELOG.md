@@ -8,6 +8,38 @@ de GitHub y muestra estas mismas notas con `Ver cambios`.
 
 ### Agregado
 
+- **Interfaces v2 y paletas de color (revisión de Verse)**:
+  - **Nocturna**: barra superior y tira de estado a sangre (`border-radius: 0`)
+    y pestañas de Ajustes compactas tipo píldora (sin numeración 01/02), con
+    la activa en el degradado de acento y tinta `--acento-tinta`.
+  - **Estación**: riel de 114 px con el nombre visible bajo cada acceso
+    (`--player-left: 126px`, `.contenido { left: 112px }`), sin tooltip; en
+    ≤760 px el riel pasa a horizontal y oculta los nombres.
+  - **Vespera**: las pestañas `.aj-tab` usan `var(--panel)` para no perderse
+    sobre fondos de pantalla propios.
+  - **Paletas de color**: Ajustes › Apariencia suma `.paleta-actual` y el botón
+    "Personalizar color" (`#abrir-personalizar`), que abre
+    `#modal-personalizar` (diálogo con trampa de foco y Escape) con seis
+    presets (`ambar`, `rosa-hielo`, `turquesa`, `esmeralda`, `brasa`,
+    `lavanda`) y dos colores propios (`--acento` y `--acento-2` para conservar
+    los degradados de Nocturna), vista previa en vivo, guardado con debounce de
+    250 ms y rollback si falla `POST /api/ajustes`; volver a `interfaz` limpia
+    los colores inline. Backend con lista blanca y validación hex `#rrggbb`
+    (`paleta`, `paleta_a`, `paleta_b`) en `nucleo/instancias.py` y
+    `pruebas/mock_ui.py`. Lógica en `ui/js/06f-paletas.js`; captura visual
+    `paleta-color` y pruebas en `pruebas/test_ux_paletas.py`.
+  - **Correcciones de la revisión del crítico (Ola 5)**: la descarga de Java
+    captura la instancia y solo lanza el juego si sigue activa
+    (`05-jugar.js`); el asistente registra la descarga de Java como tarea del
+    panel y reutiliza `instalarJava` (`08-asistente.js`); el menú contextual y
+    la paleta usan `jugarMenu()` y etiquetan "Cerrar juego en X" si ya está en
+    marcha (`02c-menu-instancia.js`, `12c-paleta-atajos.js`); `DL.abierto`
+    cierra Descargas al abrir otros modales (`02d-panel-descargas.js`,
+    `12c-paleta-atajos.js`, `06f-paletas.js`); Reintentar solo borra el fallo
+    si arranca una tarea nueva distinta de la fallida; la revisión silenciosa
+    de mods solo fija firma/cooldown con respuesta `ok` y reintenta al minuto
+    si falla (`03-mundos.js`); Eliminar desde el menú confirma por nombre y
+    borra por id sin cambiar de instancia (`06-ajustes-fondo.js`).
 - **Ola 5 — ciclo de juego más fluido**:
   - **Menú contextual por instancia (5a)**: clic derecho, `Menu` o `Shift+F10`
     sobre una tarjeta de Instancias abre `#menu-instancia` (`role="menu"`,
@@ -74,10 +106,10 @@ de GitHub y muestra estas mismas notas con `Ver cambios`.
   con radios nativos `name="ajuste-interfaz"` dentro de un `radiogroup`
   "Estilo de interfaz" y miniaturas CSS: **Vespera** (la vista clásica, por
   defecto), **Aurora** (navegación superior turquesa, superficies planas,
-  Ajustes segmentados e Inicio como banda ancha), **Estación** (riel de iconos
-  de 76 px con etiqueta al pasar el foco, densidad compacta, mono en títulos y
-  Ajustes en lista lateral) y **Nocturna** (dock flotante centrado, tarjetas de
-  24 px, títulos grandes y Ajustes en tarjetas). El mismo HTML cambia con
+  Ajustes segmentados e Inicio como banda ancha), **Estación** (riel de 114 px
+  con el nombre de cada acceso, densidad compacta, mono en títulos y Ajustes
+  en lista lateral) y **Nocturna** (dock flotante centrado, barras a sangre,
+  tarjetas de 24 px, títulos grandes y Ajustes en pestañas píldora). El mismo HTML cambia con
   `body[data-interfaz]` mediante variables de layout y tokens de color; el
   selector aplica al instante, autoguarda con debounce de 180 ms, token y
   reversión (`#ajuste-interfaz-estado`), y `POST /api/ajustes` persiste

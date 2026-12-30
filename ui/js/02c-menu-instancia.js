@@ -97,7 +97,7 @@ function ejecutarAccionInstancia(accion, id) {
     try {
       if (accion === "jugar") {
         if (!(await asegurarActiva())) return;
-        await jugar();
+        await jugarMenu();
       } else if (accion === "carpeta") {
         await enviar("/api/abrir", { instancia: idReal, que: "juego" });
       } else if (accion === "favorita") {
@@ -117,8 +117,7 @@ function ejecutarAccionInstancia(accion, id) {
         if (!(await asegurarActiva())) return;
         await exportarMrpack();
       } else if (accion === "eliminar") {
-        if (!(await asegurarActiva())) return;
-        await borrarInstancia();
+        await borrarInstancia(idReal);
       }
     } catch (e) {
       aviso(String(e.message), true);

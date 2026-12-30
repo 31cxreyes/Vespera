@@ -16,9 +16,13 @@ from urllib.parse import parse_qs, urlparse
 RAIZ = Path(__file__).resolve().parent.parent
 UI = RAIZ / "ui"
 INTERFACES = ("vespera", "aurora", "estacion", "nocturna")
+PALETAS = (
+    "interfaz", "ambar", "rosa-hielo", "turquesa", "esmeralda", "brasa", "lavanda", "personalizada",
+)
 AJUSTES_BASE = {
     "jugador": "Vespera", "modo": "experto", "cuenta": "offline",
-    "interfaz": "vespera", "ultima": "vespera", "oscurecer_fondo": 0, "cristal": True,
+    "interfaz": "vespera", "paleta": "interfaz", "paleta_a": "#f06cb4", "paleta_b": "#a5e6ff",
+    "ultima": "vespera", "oscurecer_fondo": 0, "cristal": True,
 }
 
 INSTANCIAS = [
@@ -467,6 +471,12 @@ class MockHandler(BaseHTTPRequestHandler):
                     ajustes["modo"] = "experto" if cuerpo["modo"] == "experto" else "guiado"
                 if "interfaz" in cuerpo and str(cuerpo["interfaz"]) in INTERFACES:
                     ajustes["interfaz"] = str(cuerpo["interfaz"])
+                if "paleta" in cuerpo and str(cuerpo["paleta"]) in PALETAS:
+                    ajustes["paleta"] = str(cuerpo["paleta"])
+                for clave in ("paleta_a", "paleta_b"):
+                    color = str(cuerpo.get(clave) or "").strip().lower()
+                    if len(color) == 7 and color.startswith("#") and all(c in "0123456789abcdef" for c in color[1:]):
+                        ajustes[clave] = color
                 if "cristal" in cuerpo:
                     ajustes["cristal"] = bool(cuerpo["cristal"])
                 if "oscurecer_fondo" in cuerpo:

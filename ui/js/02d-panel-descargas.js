@@ -3,6 +3,7 @@ const DL = {
   tareas: [],
   historial: [],
   secuencia: 0,
+  abierto: false,
   retorno: null,
 };
 
@@ -140,6 +141,7 @@ function dlReintentar(id) {
     aviso("esta descarga no se puede reintentar desde el launcher", true);
     return false;
   }
+  const activasAntes = new Set(DL.tareas.filter((t) => t.estado === "activa").map((t) => t.id));
   let r;
   try {
     r = intento();
@@ -149,7 +151,9 @@ function dlReintentar(id) {
   }
   // Solo se borra el fallo si el reintento realmente arrancó una tarea nueva;
   // si el callback canceló o no pudo empezar, el error sigue visible.
-  const arranco = DL.tareas.some((t) => t !== tarea && t.estado === "activa");
+  const nueva = DL.tareas.find((t) => t !== tarea && t.estado === "activa" && !activasAntes.has(t.id));
+  const arranco = Boolean(nueva)
+    || Boolean(r && typeof r === "object" && r.estado === "activa" && DL.tareas.includes(r));
   if (!arranco) {
     aviso("no se pudo iniciar el reintento", true);
     if (r && typeof r.catch === "function") {
@@ -321,6 +325,7 @@ function abrirDescargas() {
   const activo = document.activeElement;
   DL.retorno = dlRetornoEnfocable(activo) ? activo : null;
   modal.hidden = false;
+  DL.abierto = true;
   const boton = $("abrir-descargas");
   if (boton) boton.setAttribute("aria-expanded", "true");
   pintarDescargas();
@@ -334,6 +339,7 @@ function cerrarDescargas(devolverFoco = false) {
   const modal = $("modal-descargas");
   if (!modal || modal.hidden) return;
   modal.hidden = true;
+  DL.abierto = false;
   const boton = $("abrir-descargas");
   if (boton) boton.setAttribute("aria-expanded", "false");
   const retorno = DL.retorno;

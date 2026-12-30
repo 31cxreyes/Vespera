@@ -111,6 +111,7 @@ function conectarEventos() {
   $("ajuste-cristal").addEventListener("change", programarGuardadoCristal);
   conectarAjustesSecciones();
   conectarSelectorInterfaz();
+  conectarPaletas();
   $("shader-importar").addEventListener("click", () => $("archivo-shader").click());
   if ($("recursos-refrescar")) $("recursos-refrescar").addEventListener("click", cargarRecursos);
   if ($("telefono-crear")) $("telefono-crear").addEventListener("click", crearTelefono);
@@ -334,6 +335,7 @@ function conectarEventos() {
     if (trampaFocoDescargas(e)) return;
     if (trampaFocoAtajos(e)) return;
     if (CM.abierto && trampaFocoMenuInstancia(e)) return;
+    if (trampaFocoPersonalizar(e)) return;
     if (e.key === "Escape") {
       if ($("jugar-caja").classList.contains("abierto")) cerrarMenuJugar();
       else if (W.abierto) wzCancelar();
@@ -341,7 +343,8 @@ function conectarEventos() {
       return;
     }
     if (enCampo) return;
-    if (PA.abierto || AT.abierto || DL.abierto || ($("modal-descargas") && !$("modal-descargas").hidden)) return;
+    if (PA.abierto || AT.abierto || DL.abierto || personalizarAbierto()
+      || ($("modal-descargas") && !$("modal-descargas").hidden)) return;
     if (e.key === "Enter" && !(e.target instanceof HTMLButtonElement)
         && !W.abierto && !S.drawer && !$("jugar").disabled) {
       e.preventDefault();

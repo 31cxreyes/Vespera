@@ -571,17 +571,26 @@ async function confirmarPackZip() {
   }
 }
 
-async function borrarInstancia() {
-  if (!S.activa || !confirm(`¿Eliminar "${S.activa.nombre}"? La carpeta va a la papelera.`)) return;
+async function borrarInstancia(idExplicito = "") {
+  const objetivo = idExplicito
+    ? (S.instancias || []).find((i) => i.id === idExplicito)
+    : S.activa;
+  if (!objetivo) return;
+  if (!confirm(`¿Eliminar "${objetivo.nombre}"? La carpeta va a la papelera.`)) return;
+  const eraActiva = Boolean(S.activa && S.activa.id === objetivo.id);
   try {
-    await enviar("/api/instancias/borrar", { id: S.activa.id });
-    S.activa = null;
-    pararSondeo();
+    await enviar("/api/instancias/borrar", { id: objetivo.id });
+    if (eraActiva) {
+      S.activa = null;
+      pararSondeo();
+    }
     await recargarInstancias();
-    if (S.activa) await seleccionar(S.activa.id);
-    else {
-      pintarHero();
-      aviso("crea una instancia para empezar");
+    if (eraActiva) {
+      if (S.activa) await seleccionar(S.activa.id);
+      else {
+        pintarHero();
+        aviso("crea una instancia para empezar");
+      }
     }
   } catch (e) { aviso(String(e.message), true); }
 }

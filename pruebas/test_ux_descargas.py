@@ -17,6 +17,7 @@ AJUSTES = (MODULOS / "06-ajustes-fondo.js").read_text(encoding="utf-8")
 SHADERS = (MODULOS / "06b-shaders-ui.js").read_text(encoding="utf-8")
 ACTUALIZADOR = (MODULOS / "11-actualizador.js").read_text(encoding="utf-8")
 EVENTOS = (MODULOS / "12-eventos.js").read_text(encoding="utf-8")
+ASISTENTE = (MODULOS / "08-asistente.js").read_text(encoding="utf-8")
 
 
 class PanelDescargas(unittest.TestCase):
@@ -48,10 +49,15 @@ class PanelDescargas(unittest.TestCase):
         self.assertIn("lista.slice(0, MAX_HISTORIAL_DESCARGAS)", DL)
         for estado in ("activa", "ok", "error", "cancelada"):
             self.assertIn(f"{estado}:", DL)
+        self.assertIn("abierto: false,", DL)
+        self.assertIn("DL.abierto = true;", DL)
+        self.assertIn("DL.abierto = false;", DL)
         self.assertNotIn("innerHTML", DL)
 
     def test_reintentar_solo_borra_si_arranca(self):
-        self.assertIn("const arranco = DL.tareas.some((t) => t !== tarea && t.estado === \"activa\");", DL)
+        self.assertIn("const activasAntes = new Set(DL.tareas.filter((t) => t.estado === \"activa\").map((t) => t.id));", DL)
+        self.assertIn("const nueva = DL.tareas.find((t) => t !== tarea && t.estado === \"activa\" && !activasAntes.has(t.id));", DL)
+        self.assertIn("const arranco = Boolean(nueva)", DL)
         self.assertIn("if (!arranco) {", DL)
         self.assertIn('boton.dataset.reintentar = tarea.id;', DL)
         self.assertIn("dlReintentar(boton.dataset.reintentar);", DL)
@@ -66,6 +72,7 @@ class PanelDescargas(unittest.TestCase):
     def test_hooks_reales_en_todas_las_descargas(self):
         self.assertIn('dlCrear("mod"', MUNDOS)
         self.assertIn('dlCrear("java"', JUEGO)
+        self.assertIn('dlCrear("java"', ASISTENTE)
         self.assertIn('dlCrear("pack"', AJUSTES)
         self.assertIn('dlCrear("recurso"', AJUSTES)
         self.assertIn('dlCrear("shader"', AJUSTES)

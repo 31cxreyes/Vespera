@@ -199,6 +199,10 @@ const BASE = `(() => {
     if (jb) { jb.disabled = false; jb.classList.remove("corriendo"); }
     S.ajustes.modo = "experto";
     S.ajustesSeccion = null;
+    S.ajustes.paleta = "interfaz";
+    S.ajustes.paleta_a = "#f06cb4";
+    S.ajustes.paleta_b = "#a5e6ff";
+    if (typeof aplicarPaleta === "function") aplicarPaleta();
     if (typeof AUTO_AJUSTES !== "undefined") {
       clearTimeout(AUTO_AJUSTES.esperas.interfaz);
       AUTO_AJUSTES.confirmado.interfaz = "vespera";
@@ -1069,6 +1073,47 @@ const ESTADOS = [
       if (!e.abierto || !e.focoDentro) throw new Error("la hoja de atajos no abre o no enfoca: " + JSON.stringify(e));
       if (e.filas < 8 || e.kbd < 4) throw new Error("hoja de atajos incompleta: " + JSON.stringify(e));
       if (!e.rotulo) throw new Error("hoja de atajos sin aria-labelledby");
+      return true;
+    },
+  },
+  {
+    nombre: "paleta-color",
+    js: `(async () => {
+      ${BASE};
+      S.ajustes.paleta = "rosa-hielo";
+      if (typeof aplicarPaleta === "function") aplicarPaleta();
+      mostrarDrawer("ajustes");
+      mostrarSeccionAjustes("apariencia");
+      abrirPersonalizar();
+      await new Promise((r) => setTimeout(r, 120));
+      return true;
+    })()`,
+    prueba: async () => {
+      const e = await evalJs(`(() => {
+        const modal = document.getElementById("modal-personalizar");
+        const caja = modal.querySelector(".personalizar-caja").getBoundingClientRect();
+        const marcado = modal.querySelector('input[name="ajuste-paleta"]:checked');
+        const estilo = getComputedStyle(document.body);
+        return {
+          oculto: modal.hidden,
+          radios: modal.querySelectorAll('input[name="ajuste-paleta"]').length,
+          marcado: marcado ? marcado.value : null,
+          paleta: document.body.dataset.paleta || "",
+          acento: estilo.getPropertyValue("--acento").trim().toLowerCase(),
+          acento2: estilo.getPropertyValue("--acento-2").trim().toLowerCase(),
+          dentro: caja.left >= -1 && caja.right <= window.innerWidth + 1,
+          pista: document.getElementById("paleta-actual").textContent,
+        };
+      })()`);
+      if (e.oculto || e.radios !== 8 || e.marcado !== "rosa-hielo" || e.paleta !== "rosa-hielo") {
+        throw new Error("paleta personalizada incompleta: " + JSON.stringify(e));
+      }
+      if (e.acento !== "#f06cb4" || e.acento2 !== "#a5e6ff") {
+        throw new Error("la paleta no pinta los acentos: " + JSON.stringify(e));
+      }
+      if (!e.dentro || !e.pista.toLowerCase().includes("rosa hielo")) {
+        throw new Error("dialogo de paleta fuera de sitio o sin pista: " + JSON.stringify(e));
+      }
       return true;
     },
   },

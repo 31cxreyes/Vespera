@@ -183,10 +183,16 @@ function programarRevisionMods() {
   }
   REV_MODS.temporizador = setTimeout(() => {
     if (!S.activa || S.activa.id !== instancia) return;
-    REV_MODS.firma = firmaRevisionMods();
-    REV_MODS.ultima[instancia] = Date.now();
     cargarActualizacionesMods(true);
   }, 700);
+}
+
+function programarReintentoRevisionMods(instancia) {
+  clearTimeout(REV_MODS.temporizador);
+  REV_MODS.temporizador = setTimeout(() => {
+    if (!S.activa || S.activa.id !== instancia) return;
+    programarRevisionMods();
+  }, 60 * 1000);
 }
 
 async function cargarActualizacionesMods(silencioso = false) {
@@ -199,7 +205,10 @@ async function cargarActualizacionesMods(silencioso = false) {
     const d = await pedir(`/api/mods/actualizaciones?instancia=${encodeURIComponent(instancia)}`);
     if (!S.activa || S.activa.id !== instancia) return;
     if (!d.ok) {
-      if (!silencioso) aviso(String(d.motivo || "no se pudieron buscar actualizaciones"), true);
+      REV_MODS.firma = "";
+      delete REV_MODS.ultima[instancia];
+      if (silencioso) programarReintentoRevisionMods(instancia);
+      else aviso(String(d.motivo || "no se pudieron buscar actualizaciones"), true);
       return;
     }
     S.actualizacionesMods = d.actualizaciones || [];
@@ -208,10 +217,8 @@ async function cargarActualizacionesMods(silencioso = false) {
       actualizaciones: S.actualizacionesMods.slice(),
       fijados: S.fijadosMods.slice(),
     };
-    if (!silencioso) {
-      REV_MODS.firma = firmaRevisionMods();
-      REV_MODS.ultima[instancia] = Date.now();
-    }
+    REV_MODS.firma = firmaRevisionMods();
+    REV_MODS.ultima[instancia] = Date.now();
     pintarActualizacionesMods();
     const n = S.actualizacionesMods.length;
     const fij = S.fijadosMods.length;
@@ -219,7 +226,10 @@ async function cargarActualizacionesMods(silencioso = false) {
       aviso(n ? `${n} mod${n === 1 ? "" : "s"} con actualización${fij ? ` · ${fij} fijado${fij === 1 ? "" : "s"}` : ""}` : "todos los mods están al día");
     }
   } catch (e) {
-    if (!silencioso) aviso(String(e.message), true);
+    REV_MODS.firma = "";
+    delete REV_MODS.ultima[instancia];
+    if (silencioso) programarReintentoRevisionMods(instancia);
+    else aviso(String(e.message), true);
   } finally {
     if (!silencioso && boton) boton.disabled = false;
   }

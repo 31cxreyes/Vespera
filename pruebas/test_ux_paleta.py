@@ -70,6 +70,8 @@ class PaletaYAtajos(unittest.TestCase):
             self.assertIn(aguja, PALETA)
         self.assertIn("const MAX_PALETA_VISIBLES = 80;", PALETA)
         self.assertIn("PA.total = filtrados.length;", PALETA)
+        self.assertIn("await jugarMenu();", PALETA)
+        self.assertIn('${jugandoAqui ? "Cerrar juego" : "Jugar"} en ${i.nombre}', PALETA)
         self.assertLess(
             PALETA.index('agregar("Acciones", "Ver descargas"'),
             PALETA.index('if (vistaPermitida("ajustes"))'),

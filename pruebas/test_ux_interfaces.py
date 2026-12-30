@@ -202,10 +202,13 @@ class EstilosDeVariantes(unittest.TestCase):
     def test_estacion_riel_iconos_y_ajustes_en_lista(self):
         bloque = CSS[CSS.index('body[data-interfaz="estacion"] {'):]
         bloque = bloque[:bloque.index("\n}")]
-        self.assertIn("--riel-ancho: 76px;", bloque)
+        self.assertIn("--riel-ancho: 114px;", bloque)
+        self.assertIn("--player-left: 126px;", bloque)
         self.assertIn("--serif: var(--mono);", bloque)
-        self.assertIn('body[data-interfaz="estacion"] .sb-nombre { display: none; }', CSS)
-        self.assertIn("content: attr(aria-label);", CSS)
+        self.assertIn('body[data-interfaz="estacion"] .sb-nombre { font-size: 10px; line-height: 1.15; text-align: center; }', CSS)
+        self.assertNotIn("content: attr(aria-label);", CSS)
+        self.assertIn('body[data-interfaz="estacion"] .contenido { top: 56px; left: 112px;', CSS)
+        self.assertRegex(CSS, r'@media \(max-width: 760px\) \{[\s\S]*?body\[data-interfaz="estacion"\] \.sb-nombre \{ display: none; \}')
         self.assertIn('body[data-interfaz="estacion"] #vista-ajustes.activa {', CSS)
         self.assertIn("grid-template-columns: 196px minmax(0, 1fr);", CSS)
 
@@ -217,8 +220,18 @@ class EstilosDeVariantes(unittest.TestCase):
         self.assertIn("--player-bottom: 116px;", bloque)
         self.assertIn("--toasts-bottom: 190px;", bloque)
         self.assertIn("max-width: 1120px;", CSS)
-        self.assertIn("counter-reset: aj;", CSS)
-        self.assertIn('content: "0" counter(aj);', CSS)
+        self.assertNotIn("counter-reset: aj;", CSS)
+        self.assertNotIn('content: "0" counter(aj);', CSS)
+        pestanas = CSS[CSS.index('body[data-interfaz="nocturna"] .aj-tab {'):]
+        pestanas = pestanas[:pestanas.index("}")]
+        self.assertIn("border-radius: 999px;", pestanas)
+        self.assertIn("min-height: 34px;", pestanas)
+        self.assertIn("font-size: 13px;", pestanas)
+        self.assertIn('body[data-interfaz="nocturna"] .aj-tabs { display: flex; flex-wrap: wrap;', CSS)
+        self.assertRegex(CSS, r'body\[data-interfaz="nocturna"\] \.barra-superior,\s*body\[data-interfaz="nocturna"\] \.estado-tira \{ border-radius: 0; \}')
+        self.assertIn('body[data-interfaz="nocturna"] .barra-superior { border-left: 0; border-right: 0; border-top: 0; }', CSS)
+        self.assertIn('body[data-interfaz="nocturna"] .aj-tab.activa {', CSS)
+        self.assertIn("background: linear-gradient(135deg, var(--acento), var(--acento-2));", CSS)
 
     def test_dock_y_toasts_no_se_solapan(self):
         nocturna = CSS[CSS.index('body[data-interfaz="nocturna"] .sb {'):]
@@ -236,6 +249,7 @@ class EstilosDeVariantes(unittest.TestCase):
         self.assertIn('body[data-interfaz="estacion"] #vista-ajustes.activa', bloque)
         self.assertIn('body[data-interfaz="nocturna"] .sb {', bloque)
         self.assertIn('body[data-interfaz="nocturna"] .sb-nombre { display: none; }', bloque)
+        self.assertNotIn("body[data-interfaz=\"nocturna\"] .aj-tab { min-height: 72px;", bloque)
 
     def test_selector_con_reglas_y_sin_colores_prohibidos(self):
         for clase in (

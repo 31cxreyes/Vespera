@@ -26,6 +26,10 @@ ALTO_MIN, ALTO_MAX = 240, 4320
 MENU, MUNDO, SERVIDOR = "menu", "mundo", "servidor"
 MODOS = ("guiado", "experto")
 INTERFACES = ("vespera", "aurora", "estacion", "nocturna")
+PALETAS = (
+    "interfaz", "ambar", "rosa-hielo", "turquesa", "esmeralda", "brasa", "lavanda", "personalizada",
+)
+PALETA_COLOR_DEF = ("#f06cb4", "#a5e6ff")
 OSCURIDAD_MAX = 100
 RAM_RECOMENDADA_MAX = 8192
 _NOMBRES_CARGADOR = {
@@ -90,9 +94,19 @@ _AJUSTES_BASE = {
     "configurado": False,
     "modo": "guiado",
     "interfaz": "vespera",
+    "paleta": "interfaz",
+    "paleta_a": "#f06cb4",
+    "paleta_b": "#a5e6ff",
     "oscurecer_fondo": 0,
     "cristal": True,
 }
+
+
+def _hex_color(valor, respaldo: str) -> str:
+    texto = str(valor or "").strip().lower()
+    if len(texto) == 7 and texto.startswith("#") and all(c in "0123456789abcdef" for c in texto[1:]):
+        return texto
+    return respaldo
 
 AJUSTES_CRISTAL = "cristal"
 
@@ -156,6 +170,14 @@ class Instancias:
                     self.contenido["ajustes"].setdefault(clave, valor)
                 if self.contenido["ajustes"].get("interfaz") not in INTERFACES:
                     self.contenido["ajustes"]["interfaz"] = INTERFACES[0]
+                if self.contenido["ajustes"].get("paleta") not in PALETAS:
+                    self.contenido["ajustes"]["paleta"] = PALETAS[0]
+                self.contenido["ajustes"]["paleta_a"] = _hex_color(
+                    self.contenido["ajustes"].get("paleta_a"), PALETA_COLOR_DEF[0],
+                )
+                self.contenido["ajustes"]["paleta_b"] = _hex_color(
+                    self.contenido["ajustes"].get("paleta_b"), PALETA_COLOR_DEF[1],
+                )
                 # una instalacion que ya tiene instancias no vuelve a pasar por el asistente
                 if not tenia_configurado:
                     self.contenido["ajustes"]["configurado"] = bool(self.contenido["instancias"])
@@ -273,6 +295,12 @@ class Instancias:
                 aj["modo"] = str(cambios["modo"])
             if "interfaz" in cambios and str(cambios["interfaz"]) in INTERFACES:
                 aj["interfaz"] = str(cambios["interfaz"])
+            if "paleta" in cambios and str(cambios["paleta"]) in PALETAS:
+                aj["paleta"] = str(cambios["paleta"])
+            if "paleta_a" in cambios:
+                aj["paleta_a"] = _hex_color(cambios["paleta_a"], PALETA_COLOR_DEF[0])
+            if "paleta_b" in cambios:
+                aj["paleta_b"] = _hex_color(cambios["paleta_b"], PALETA_COLOR_DEF[1])
             if "configurado" in cambios:
                 aj["configurado"] = bool(cambios["configurado"])
             if "oscurecer_fondo" in cambios:

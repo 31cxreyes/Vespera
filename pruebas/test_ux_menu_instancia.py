@@ -70,6 +70,9 @@ class MenuContextualInstancia(unittest.TestCase):
         self.assertIn("await seleccionar(idReal)", MENU)
         self.assertIn("return esActiva();", MENU)
         self.assertIn('await enviar("/api/abrir", { instancia: idReal, que: "juego" })', MENU)
+        self.assertIn("await jugarMenu();", MENU)
+        self.assertNotIn("await jugar();", MENU)
+        self.assertIn("await borrarInstancia(idReal);", MENU)
 
 
 if __name__ == "__main__":

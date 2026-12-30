@@ -39,7 +39,7 @@ ESTADOS_CLAVE = {
     "interfaz-estacion", "interfaz-estacion-ajustes",
     "interfaz-nocturna", "interfaz-nocturna-ajustes",
     "instancias-menu", "descargas-panel", "inicio-badges", "barra-version",
-    "paleta-command", "atajos-hoja",
+    "paleta-command", "atajos-hoja", "paleta-color",
 }
 
 

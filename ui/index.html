@@ -577,6 +577,10 @@
               <span class="interfaz-desc">Dock inferior con accesos grandes y directos.</span>
             </label>
           </div>
+          <div class="paleta-actual">
+            <p class="pista" id="paleta-actual"></p>
+            <button type="button" class="mini" id="abrir-personalizar">Personalizar color</button>
+          </div>
           <p class="pista aj-guardado" id="ajuste-interfaz-estado" role="status" aria-live="polite"></p>
         </fieldset>
         <div class="campo">
@@ -1107,6 +1111,34 @@
   </div>
 </div>
 
+<div class="paleta-overlay" id="modal-personalizar" role="dialog" aria-modal="true" aria-labelledby="personalizar-titulo" hidden>
+  <div class="paleta-caja personalizar-caja panel-vidrio">
+    <div class="personalizar-cabeza">
+      <div>
+        <span class="rotulo">Apariencia</span>
+        <h2 id="personalizar-titulo">Personalizar color</h2>
+      </div>
+      <button type="button" class="cerrar" id="personalizar-cerrar" aria-label="Cerrar personalizar">×</button>
+    </div>
+    <p class="pista" id="personalizar-interfaz"></p>
+    <fieldset class="paleta-tonos" role="radiogroup" aria-label="Paleta de color">
+      <label class="paleta-tono"><input type="radio" name="ajuste-paleta" value="interfaz" aria-label="Paleta de la interfaz" checked><span class="paleta-muestra paleta-muestra--base" aria-hidden="true"></span><span>Interfaz</span></label>
+      <label class="paleta-tono"><input type="radio" name="ajuste-paleta" value="ambar" aria-label="Ámbar"><span class="paleta-muestra paleta-muestra--ambar" aria-hidden="true"></span><span>Ámbar</span></label>
+      <label class="paleta-tono"><input type="radio" name="ajuste-paleta" value="rosa-hielo" aria-label="Rosa hielo"><span class="paleta-muestra paleta-muestra--rosa-hielo" aria-hidden="true"></span><span>Rosa hielo</span></label>
+      <label class="paleta-tono"><input type="radio" name="ajuste-paleta" value="turquesa" aria-label="Turquesa"><span class="paleta-muestra paleta-muestra--turquesa" aria-hidden="true"></span><span>Turquesa</span></label>
+      <label class="paleta-tono"><input type="radio" name="ajuste-paleta" value="esmeralda" aria-label="Esmeralda"><span class="paleta-muestra paleta-muestra--esmeralda" aria-hidden="true"></span><span>Esmeralda</span></label>
+      <label class="paleta-tono"><input type="radio" name="ajuste-paleta" value="brasa" aria-label="Brasa"><span class="paleta-muestra paleta-muestra--brasa" aria-hidden="true"></span><span>Brasa</span></label>
+      <label class="paleta-tono"><input type="radio" name="ajuste-paleta" value="lavanda" aria-label="Lavanda"><span class="paleta-muestra paleta-muestra--lavanda" aria-hidden="true"></span><span>Lavanda</span></label>
+      <label class="paleta-tono"><input type="radio" name="ajuste-paleta" value="personalizada" aria-label="Personalizada"><span class="paleta-muestra paleta-muestra--personal" aria-hidden="true"></span><span>Personalizada</span></label>
+    </fieldset>
+    <div class="paleta-personalizada" id="personalizar-colores">
+      <label class="paleta-color-campo" for="paleta-color-a"><span id="paleta-color-a-nombre">Color 1</span><input id="paleta-color-a" type="color" value="#f06cb4"></label>
+      <label class="paleta-color-campo" for="paleta-color-b"><span id="paleta-color-b-nombre">Color 2</span><input id="paleta-color-b" type="color" value="#a5e6ff"></label>
+    </div>
+    <p class="pista aj-guardado" id="personalizar-estado" role="status" aria-live="polite"></p>
+  </div>
+</div>
+
 <script src="vendor/qrcode.min.js"></script>
 <script src="js/01-nucleo.js"></script>
 <script src="js/02-instancias.js"></script>
@@ -1121,6 +1153,7 @@
 <script src="js/06c-ajustes-secciones.js"></script>
 <script src="js/06d-telefono.js"></script>
 <script src="js/06e-interfaces.js"></script>
+<script src="js/06f-paletas.js"></script>
 <script src="js/06g-badges.js"></script>
 <script src="js/07-jugador-registro.js"></script>
 <script src="js/08-asistente.js"></script>

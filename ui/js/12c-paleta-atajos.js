@@ -110,9 +110,10 @@ function paletaComandos() {
       await seleccionar(i.id);
       mostrarDrawer("inicio");
     }, { id: `instancia-${clave}` });
-    agregar("Instancias", `Jugar en ${i.nombre}`, pista ? `${pista} · lanzar ahora` : "lanzar ahora", async () => {
+    const jugandoAqui = Boolean(S.jugando && S.activa && S.activa.id === i.id);
+    agregar("Instancias", `${jugandoAqui ? "Cerrar juego" : "Jugar"} en ${i.nombre}`, pista ? `${pista} · ${jugandoAqui ? "cerrar el juego" : "abrir menú del juego"}` : (jugandoAqui ? "cerrar el juego" : "abrir menú del juego"), async () => {
       if (!S.activa || S.activa.id !== i.id) await seleccionar(i.id);
-      if (S.activa && S.activa.id === i.id) await jugar();
+      if (S.activa && S.activa.id === i.id) await jugarMenu();
     }, { id: `jugar-${clave}`, icono: "jugar" });
     agregar("Instancias", `Ajustes de ${i.nombre}`, "Versión, RAM, Java y cargador", async () => {
       if (!S.activa || S.activa.id !== i.id) await seleccionar(i.id);
@@ -271,6 +272,7 @@ function ejecutarComandoPaleta(cmd) {
 function abrirPaleta() {
   const modal = $("modal-paleta");
   if (!modal || PA.abierto) return;
+  if (typeof personalizarAbierto === "function" && personalizarAbierto()) cerrarPersonalizar(false);
   if (typeof cerrarDescargas === "function" && DL && DL.abierto) cerrarDescargas(false);
   if (typeof cerrarAtajos === "function" && AT.abierto) cerrarAtajos(false);
   if (typeof cerrarMenuInstancia === "function") cerrarMenuInstancia(false);
@@ -384,6 +386,7 @@ function atajosEnfocables() {
 function abrirAtajos() {
   const modal = $("modal-atajos");
   if (!modal || AT.abierto) return;
+  if (typeof personalizarAbierto === "function" && personalizarAbierto()) cerrarPersonalizar(false);
   if (PA.abierto) cerrarPaleta(false);
   if (typeof cerrarDescargas === "function" && DL && DL.abierto) cerrarDescargas(false);
   if (typeof cerrarMenuInstancia === "function") cerrarMenuInstancia(false);

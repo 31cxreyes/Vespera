@@ -48,6 +48,9 @@ class BadgesYBarraVersion(unittest.TestCase):
         self.assertIn("const guardadas = REV_MODS.cache[idPedido];", MUNDOS)
         self.assertIn("cargarActualizacionesMods(true)", MUNDOS)
         self.assertIn("if (!silencioso) aviso(", MUNDOS)
+        self.assertIn('REV_MODS.firma = "";', MUNDOS)
+        self.assertIn("delete REV_MODS.ultima[instancia];", MUNDOS)
+        self.assertIn("programarReintentoRevisionMods(instancia);", MUNDOS)
 
     def test_barra_de_nueva_version(self):
         self.assertRegex(

@@ -420,16 +420,25 @@ async function bajarJavaWizard(mayor) {
   W.javaBajando = mayor;
   pintarJavaWizard();
   $("wz-java-estado").textContent = `bajando Java ${mayor}…`;
+  const tarea = dlCrear("java", `Instalar Java ${mayor}`, {
+    detalle: "en cola",
+    reintentar: () => instalarJava(mayor, null, { lanzar: false }),
+  });
   try {
-    await enviar("/api/java/instalar", { mayor });
-    const res = await esperarFase(
-      `java-${mayor}`,
-      (f) => { if (W.sesion === sesion && W.abierto) $("wz-java-estado").textContent = f.detalle || `bajando Java ${mayor}…`; },
-      () => W.sesion === sesion && W.abierto,
-    );
-    if (W.sesion !== sesion || !W.abierto) return;
-    if (res.fase !== "listo") throw new Error(res.detalle || "no se pudo bajar Java");
+    const ok = await instalarJava(mayor, tarea, {
+      lanzar: false,
+      alProgreso: (texto) => {
+        if (W.sesion === sesion && W.abierto) $("wz-java-estado").textContent = texto;
+      },
+    });
+    if (W.sesion !== sesion) return;
     W.javaBajando = 0;
+    if (!W.abierto) return;
+    if (!ok) {
+      pintarJavaWizard();
+      $("wz-java-estado").textContent = `falló: ${tarea.detalle || "no se pudo bajar Java"}`;
+      return;
+    }
     $("wz-java-estado").textContent = `Java ${mayor} listo`;
     W.javaListo = false;
     await refrescarJavaWizard();

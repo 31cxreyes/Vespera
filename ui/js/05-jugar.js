@@ -186,42 +186,62 @@ function arrancarSondeo() {
   S.sondeo = setInterval(consultarEstado, 1400);
 }
 
-async function instalarJava(mayor, tarea = null) {
+async function instalarJava(mayor, tarea = null, opciones = {}) {
+  const lanzar = opciones.lanzar !== false;
+  const alProgreso = typeof opciones.alProgreso === "function" ? opciones.alProgreso : null;
+  const idInst = (S.activa && S.activa.id) || "";
   if (!tarea) {
     tarea = dlCrear("java", `Instalar Java ${mayor}`, {
       detalle: "en cola",
-      reintentar: () => instalarJava(mayor, null),
+      reintentar: () => instalarJava(mayor, null, { lanzar }),
     });
   }
   try {
-    pintarBoton("instalando java", "ocupado");
-    aviso(`bajando Java ${mayor} · puede tardar unos minutos`);
+    if (lanzar) {
+      pintarBoton("instalando java", "ocupado");
+      aviso(`bajando Java ${mayor} · puede tardar unos minutos`);
+    }
     dlActualizar(tarea, "descargando…");
+    if (alProgreso) alProgreso(`bajando Java ${mayor}…`);
     await enviar("/api/java/instalar", { mayor });
 
     for (let paso = 0; paso < 240; paso += 1) {
       await new Promise((listo) => setTimeout(listo, 1500));
-      const d = await pedir(`/api/estado?instancia=${encodeURIComponent(S.activa.id)}`);
+      const consulta = idInst
+        ? `/api/estado?instancia=${encodeURIComponent(idInst)}`
+        : "/api/estado";
+      const d = await pedir(consulta);
       const fase = (d.fases || {})[`java-${mayor}`] || {};
       if (fase.fase === "listo") {
         dlCerrar(tarea, "ok", `Java ${mayor} listo`);
-        S.faltaJava = null;
         S.java = (await pedir("/api/java")).java || S.java;
-        aviso(`Java ${mayor} listo`);
-        pintarBoton("jugar", null);
-        await jugar();
-        return;
+        const sigueActiva = Boolean(idInst && S.activa && S.activa.id === idInst);
+        if (sigueActiva) {
+          S.faltaJava = null;
+          if (lanzar) {
+            aviso(`Java ${mayor} listo`);
+            pintarBoton("jugar", null);
+            await jugar();
+          }
+        }
+        return true;
       }
       if (fase.fase === "error") throw new Error(fase.detalle || "no se pudo bajar Java");
       if (fase.fase) dlActualizar(tarea, fase.detalle || "descargando…");
       else if (paso % 4 === 3) dlActualizar(tarea, "descargando…");
-      if (paso % 6 === 5) aviso(fase.detalle || `bajando Java ${mayor} · ${Math.round((paso + 1) * 1.5)} s`);
+      if (alProgreso) alProgreso(fase.detalle || `bajando Java ${mayor}…`);
+      if (lanzar && paso % 6 === 5) {
+        aviso(fase.detalle || `bajando Java ${mayor} · ${Math.round((paso + 1) * 1.5)} s`);
+      }
     }
     throw new Error("Java tardó demasiado");
   } catch (e) {
     dlCerrar(tarea, "error", String(e.message));
-    pintarBoton("jugar", null);
-    aviso(String(e.message).toUpperCase(), true);
+    if (lanzar) {
+      pintarBoton("jugar", null);
+      aviso(String(e.message).toUpperCase(), true);
+    }
+    return false;
   }
 }
 

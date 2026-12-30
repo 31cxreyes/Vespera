@@ -137,6 +137,7 @@ const BASE = `(() => {
     if (typeof pintarMusica === "function") pintarMusica();
     if (typeof pintarSpotify === "function") pintarSpotify();
   }
+  if (typeof mostrarTabInstancias === "function") mostrarTabInstancias("mis");
   if (typeof mostrarDrawer === "function") mostrarDrawer("inicio");
   return true;
 })()`;
@@ -152,6 +153,14 @@ const ESTADOS = [
     js: `(async () => { ${BASE}; aviso("no se pudo preparar la instancia · falta Java 25", true); document.getElementById("crash-caja").classList.remove("oculto"); document.getElementById("crash-texto").textContent = "El proceso termino con codigo 1. Revisa el registro para mas detalle."; return true; })()`,
   },
   { nombre: "instancias", js: `(async () => { ${BASE}; mostrarDrawer("instancias"); await new Promise(r => setTimeout(r, 150)); return true; })()` },
+  {
+    nombre: "instancias-catalogo",
+    js: `(async () => { ${BASE}; mostrarDrawer("instancias"); mostrarTabInstancias("catalogo");
+      S.packsCatalogo = [{ slug: "fabulously-optimized", titulo: "Fabulously Optimized", autor: "robotkoer", descargas: 12000000, descripcion: "Optimizacion y calidad de vida para Fabric." }];
+      pintarPacksCatalogo();
+      document.getElementById("pack-busca-estado").textContent = "1 packs encontrados";
+      await new Promise(r => setTimeout(r, 150)); return true; })()`,
+  },
   { nombre: "mundos", js: `(async () => { ${BASE}; mostrarDrawer("mundos"); await new Promise(r => setTimeout(r, 150)); return true; })()` },
   { nombre: "servidores", js: `(async () => { ${BASE}; mostrarDrawer("servidores"); await new Promise(r => setTimeout(r, 350)); return true; })()` },
   { nombre: "local", js: `(async () => { ${BASE}; mostrarDrawer("local"); await new Promise(r => setTimeout(r, 500)); seleccionarLocal("mi-mundo"); await new Promise(r => setTimeout(r, 350)); return true; })()` },

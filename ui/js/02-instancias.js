@@ -78,6 +78,28 @@ function tarjetaInstancia(i, alElegir) {
   return b;
 }
 
+function mostrarTabInstancias(tab, enfocar = false) {
+  const clave = tab === "catalogo" ? "catalogo" : "mis";
+  S.instanciasTab = clave;
+  document.querySelectorAll("#instancias-tabs [data-itab]").forEach((b) => {
+    const activo = b.dataset.itab === clave;
+    b.classList.toggle("activa", activo);
+    b.setAttribute("aria-selected", activo ? "true" : "false");
+    b.tabIndex = activo ? 0 : -1;
+    if (activo && enfocar) b.focus({ preventScroll: true });
+  });
+  const mis = $("panel-instancias-mis");
+  const catalogo = $("panel-instancias-catalogo");
+  if (mis) {
+    mis.classList.toggle("oculto", clave !== "mis");
+    mis.hidden = clave !== "mis";
+  }
+  if (catalogo) {
+    catalogo.classList.toggle("oculto", clave !== "catalogo");
+    catalogo.hidden = clave !== "catalogo";
+  }
+}
+
 function pintarRail() {
   const caja = $("lista-instancias");
   const cajaInicio = $("lista-instancias-inicio");

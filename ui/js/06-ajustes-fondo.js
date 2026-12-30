@@ -562,6 +562,8 @@ function pintarPacksCatalogo() {
   const caja = $("lista-packs-catalogo");
   if (!caja) return;
   caja.innerHTML = "";
+  const pista = $("pack-catalogo-pista");
+  if (pista) pista.classList.toggle("oculto", (S.packsCatalogo || []).length > 0);
   (S.packsCatalogo || []).forEach((p) => {
     const t = document.createElement("div");
     t.className = "tarjeta";

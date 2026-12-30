@@ -8,6 +8,12 @@ de GitHub y muestra estas mismas notas con `Ver cambios`.
 
 ### Agregado
 
+- **Instancias en dos pestanas**: la vista Instancias ya no mezcla la lista con
+  el catalogo; arriba hay un `tablist` con "Mis instancias" (lista, filtro e
+  importar pack) y "Catalogo de modpacks" (busqueda en Modrinth con filtros de
+  version y cargador y pista inicial). Cambia con clic y con flechas/Home/End,
+  mantiene `aria-selected`, `aria-controls` y el foco, y "Importar un modpack"
+  desde Inicio siempre abre la pestana "Mis instancias".
 - **Asistente "Crear y jugar" y foco accesible**: el asistente de primera vez
   ya no arranca con el paso de modo (queda en Ajustes); preselecciona la ultima
   release estable con chip "Recomendada" al entrar a version, enfoca el

@@ -13,6 +13,7 @@ const S = {
   jugando: false,
   sondeo: null,
   filtro: "",
+  instanciasTab: "mis",
   faltaJava: null,
   cuenta: {},
   paquete: null,

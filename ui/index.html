@@ -132,36 +132,42 @@
         <input type="file" id="archivo-pack" accept=".mrpack,.zip,application/zip" hidden>
       </div>
     </div>
-    <p class="pista" id="pack-pista">Importá un .mrpack de Modrinth o un .zip con mods. Un zip de CurseForge que solo lista IDs no se puede bajar sin clave de API.</p>
-    <div class="fila pack-zip oculto" id="pack-zip-campos">
-      <input id="pack-mc" placeholder="versión de Minecraft, ej. 1.20.1" maxlength="20" aria-label="Versión de Minecraft">
-      <select id="pack-cargador" aria-label="Cargador">
-        <option value="fabric">Fabric</option>
-        <option value="quilt">Quilt</option>
-        <option value="forge">Forge</option>
-        <option value="neoforge">NeoForge</option>
-      </select>
-      <button type="button" class="mini" id="pack-confirmar">Importar zip</button>
+    <div class="m-tabs vista-tabs" id="instancias-tabs" role="tablist" aria-label="Instancias y catálogo de modpacks">
+      <button type="button" class="m-tab activa" id="itab-mis" role="tab" aria-selected="true" aria-controls="panel-instancias-mis" data-itab="mis">Mis instancias</button>
+      <button type="button" class="m-tab" id="itab-catalogo" role="tab" aria-selected="false" aria-controls="panel-instancias-catalogo" data-itab="catalogo" tabindex="-1">Catálogo de modpacks</button>
     </div>
-    <input id="buscar" class="buscador campo-buscar" type="search" placeholder="filtrar por nombre o versión…" autocomplete="off">
-    <div class="lista-tarjetas lista-instancias" id="lista-instancias"></div>
-    <div class="vista-cabeza">
-      <span class="rotulo">Catálogo de modpacks en Modrinth</span>
+    <div class="itab-panel" id="panel-instancias-mis" role="tabpanel" aria-labelledby="itab-mis">
+      <p class="pista" id="pack-pista">Importá un .mrpack de Modrinth o un .zip con mods. Un zip de CurseForge que solo lista IDs no se puede bajar sin clave de API.</p>
+      <div class="fila pack-zip oculto" id="pack-zip-campos">
+        <input id="pack-mc" placeholder="versión de Minecraft, ej. 1.20.1" maxlength="20" aria-label="Versión de Minecraft">
+        <select id="pack-cargador" aria-label="Cargador">
+          <option value="fabric">Fabric</option>
+          <option value="quilt">Quilt</option>
+          <option value="forge">Forge</option>
+          <option value="neoforge">NeoForge</option>
+        </select>
+        <button type="button" class="mini" id="pack-confirmar">Importar zip</button>
+      </div>
+      <input id="buscar" class="buscador campo-buscar" type="search" placeholder="filtrar por nombre o versión…" autocomplete="off">
+      <div class="lista-tarjetas lista-instancias" id="lista-instancias"></div>
     </div>
-    <form class="fila fila-herramienta" id="form-pack-buscar">
-      <input id="pack-q" placeholder="buscar modpack." autocomplete="off" spellcheck="false" aria-label="Buscar modpack">
-      <input id="pack-busca-mc" placeholder="MC, ej. 1.21.1" maxlength="20" autocomplete="off" aria-label="Versión de Minecraft para el pack">
-      <select id="pack-busca-cargador" aria-label="Cargador del pack">
-        <option value="">Cualquier cargador</option>
-        <option value="fabric">Fabric</option>
-        <option value="quilt">Quilt</option>
-        <option value="forge">Forge</option>
-        <option value="neoforge">NeoForge</option>
-      </select>
-      <button type="submit" class="mini" id="pack-buscar">Buscar packs</button>
-    </form>
-    <p class="pista" id="pack-busca-estado"></p>
-    <div class="lista-tarjetas" id="lista-packs-catalogo"></div>
+    <div class="itab-panel oculto" id="panel-instancias-catalogo" role="tabpanel" aria-labelledby="itab-catalogo" hidden>
+      <p class="pista" id="pack-catalogo-pista">Buscá un modpack en Modrinth por nombre, versión o cargador; se instala como una instancia nueva con sus mods.</p>
+      <form class="fila fila-herramienta" id="form-pack-buscar">
+        <input id="pack-q" placeholder="buscar modpack." autocomplete="off" spellcheck="false" aria-label="Buscar modpack">
+        <input id="pack-busca-mc" placeholder="MC, ej. 1.21.1" maxlength="20" autocomplete="off" aria-label="Versión de Minecraft para el pack">
+        <select id="pack-busca-cargador" aria-label="Cargador del pack">
+          <option value="">Cualquier cargador</option>
+          <option value="fabric">Fabric</option>
+          <option value="quilt">Quilt</option>
+          <option value="forge">Forge</option>
+          <option value="neoforge">NeoForge</option>
+        </select>
+        <button type="submit" class="mini" id="pack-buscar">Buscar packs</button>
+      </form>
+      <p class="pista" id="pack-busca-estado"></p>
+      <div class="lista-tarjetas" id="lista-packs-catalogo"></div>
+    </div>
   </section>
 
   <section class="vista" id="vista-mundos">

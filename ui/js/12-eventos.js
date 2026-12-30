@@ -183,8 +183,28 @@ function conectarEventos() {
   if ($("hero-crear")) $("hero-crear").addEventListener("click", () => abrirWizard("primera"));
   if ($("hero-importar")) $("hero-importar").addEventListener("click", () => {
     mostrarDrawer("instancias");
+    mostrarTabInstancias("mis");
     if ($("pack-importar")) $("pack-importar").focus();
   });
+  if ($("instancias-tabs")) {
+    $("instancias-tabs").addEventListener("click", (e) => {
+      const boton = e.target instanceof Element ? e.target.closest("[data-itab]") : null;
+      if (boton) mostrarTabInstancias(boton.dataset.itab);
+    });
+    $("instancias-tabs").addEventListener("keydown", (e) => {
+      const tabs = Array.from(document.querySelectorAll("#instancias-tabs [data-itab]"));
+      const actual = tabs.findIndex((b) => b.dataset.itab === S.instanciasTab);
+      if (actual < 0) return;
+      let destino = -1;
+      if (e.key === "ArrowRight") destino = (actual + 1) % tabs.length;
+      else if (e.key === "ArrowLeft") destino = (actual - 1 + tabs.length) % tabs.length;
+      else if (e.key === "Home") destino = 0;
+      else if (e.key === "End") destino = tabs.length - 1;
+      if (destino < 0) return;
+      e.preventDefault();
+      mostrarTabInstancias(tabs[destino].dataset.itab, true);
+    });
+  }
   if ($("mods-crear")) $("mods-crear").addEventListener("click", () => abrirWizard("nueva"));
   if ($("pack-importar")) $("pack-importar").addEventListener("click", () => $("archivo-pack").click());
   if ($("archivo-pack")) $("archivo-pack").addEventListener("change", importarPack);

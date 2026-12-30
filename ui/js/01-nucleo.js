@@ -42,6 +42,7 @@ const S = {
   busquedaShaders: [],
   telefonos: [],
   telefonoInfo: null,
+  telefonoError: null,
   modsFuente: "modrinth",
   cfEstado: null,
   version: "",
@@ -89,6 +90,7 @@ function vistaPermitida(vista) {
 
 function mostrarDrawer(vista) {
   if (!TITULOS_VISTA[vista] || !vistaPermitida(vista)) return;
+  if (vista !== "ajustes" && typeof ocultarEnlaceTelefono === "function") ocultarEnlaceTelefono();
   S.vista = vista;
   S.drawer = vista === "inicio" ? null : vista;
   document.querySelectorAll(".contenido .vista").forEach((v) => {

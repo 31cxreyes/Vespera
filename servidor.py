@@ -371,7 +371,14 @@ class Manejador(BaseHTTPRequestHandler):
             return
         super().handle()
 
+    def end_headers(self) -> None:
+        # El telefono entra con /?token=...: que el navegador no mande esa URL
+        # como Referer al pedir recursos ni al navegar fuera.
+        self.send_header("Referrer-Policy", "no-referrer")
+        super().end_headers()
+
     def log_message(self, formato: str, *args) -> None:
+        # Sin log de peticiones: la query del enlace lleva el token.
         pass
 
     def _json(self, datos, codigo: int = 200) -> None:

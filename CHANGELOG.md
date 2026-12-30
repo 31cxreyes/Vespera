@@ -8,6 +8,26 @@ de GitHub y muestra estas mismas notas con `Ver cambios`.
 
 ### Agregado
 
+- **Teléfono en la red local como pestaña propia**: Ajustes suma la pestaña
+  "Teléfono" (orden Cuenta, Apariencia, Instancia, Teléfono, Avanzado), visible
+  en modo guiado y experto; Avanzado sigue siendo solo para expertos. Reúne el
+  estado honesto del servidor ("Solo en esta PC" en `127.0.0.1` con el paso a
+  `python servidor.py --host 0.0.0.0` / `servidor-telefono.bat` /
+  `servidor-telefono-https.bat`, o "Red local activa" con IP, puerto y cantidad
+  de teléfonos), un error claro si falla `/api/telefono` ("Solo con la clave
+  principal" ante 403), el aviso de HTTP en claro o certificado autofirmado,
+  los pasos 01/02/03, el alta con nombre y la lista de teléfonos con fecha
+  legible y acciones para renovar enlace o revocar acceso. El enlace con token
+  se muestra una sola vez (campo de solo lectura, botón `#telefono-copiar` con
+  confirmación accesible "Copiado" y respaldo por selección) junto a un QR
+  local generado con `qrcode-svg` vendorizado (`ui/vendor/qrcode.min.js`, sin
+  red), y se limpia de valor, caja y QR al cambiar de sección o cerrar Ajustes;
+  nunca se guarda en `localStorage`/`sessionStorage`, toasts, consola ni
+  atributos. El servidor envía `Referrer-Policy: no-referrer` y no registra la
+  query en logs. Lógica en `ui/js/06d-telefono.js`, estilos `.telefono-*` en
+  `ui/estilo.css`, mock en `pruebas/mock_ui.py`, captura visual
+  `ajustes-telefono` y pruebas en `pruebas/test_ux_ajustes.py`,
+  `pruebas/test_accesibilidad.py` y `pruebas/test_diseno.py`.
 - **Orden y favoritas en Mis instancias**: la cabecera de Instancias suma el
   select `#instancias-orden` ("Recientes" por defecto, "Nombre" y "Versión")
   junto a Importar pack y + Nueva instancia, sobre las pestañas y sin
@@ -272,6 +292,11 @@ de GitHub y muestra estas mismas notas con `Ver cambios`.
 
 ### Seguridad
 
+- **Enlaces de teléfono sin fuga por Referer ni logs**: el servidor HTTP envía
+  `Referrer-Policy: no-referrer` en todas las respuestas y deja de escribir la
+  línea de peticiones en consola, porque `/?token=...` viaja en la query. El
+  enlace de un solo uso solo vive en el DOM mientras está abierta la pestaña
+  Teléfono y se borra al salir de la sección o cerrar Ajustes.
 - **Revalidación y administración de claves del telefono**: el backend vuelve a
   comprobar la clave despues de leer el cuerpo del POST y dentro del cerrojo que
   serializa altas, rotaciones y revocaciones, cerrando la ventana de revocacion

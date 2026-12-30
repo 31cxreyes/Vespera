@@ -119,6 +119,31 @@ VERSIONES = [
 
 class MockHandler(BaseHTTPRequestHandler):
     server_version = "VesperaMock/1.0"
+    telefono_modo = "red"
+    telefonos = []
+
+    def _telefono_respuesta(self, modo=None):
+        modo = (modo or self.telefono_modo or "red").strip().lower()
+        aviso_http = ("Aviso: el telefono solo debe usarse en una red local de confianza; "
+                      "sin HTTPS el enlace con la clave viaja en claro.")
+        aviso_https = ("Aviso: HTTPS autofirmado activo; el telefono mostrara una advertencia de "
+                       "certificado la primera vez y la red local debe ser de confianza.")
+        if modo == "403":
+            return {"ok": False, "motivo": "solo la PC puede administrar telefonos"}, 403
+        if modo == "error":
+            return {"ok": False, "motivo": "fallo simulado del servidor"}, 500
+        if modo == "local":
+            return {
+                "ok": True, "modo_red": False, "auto": True, "ip": "", "puerto": 8765,
+                "dispositivos": [], "aviso": aviso_http, "https": False, "tls": {},
+            }, 200
+        https = modo == "https"
+        return {
+            "ok": True, "modo_red": True, "auto": True, "ip": "192.168.0.42",
+            "puerto": 8765, "dispositivos": [dict(d) for d in self.telefonos],
+            "aviso": aviso_https if https else aviso_http,
+            "https": https, "tls": {},
+        }, 200
 
     def log_message(self, formato, *args):  # silencio en pruebas
         return
@@ -158,6 +183,10 @@ class MockHandler(BaseHTTPRequestHandler):
             return self._archivo(UI / "estilo.css")
         if ruta.startswith("/js/") and ruta.endswith(".js") and "/" not in ruta[4:]:
             return self._archivo(UI / "js" / ruta[4:])
+        if ruta.startswith("/vendor/") and ruta.endswith(".js"):
+            resto = ruta[len("/vendor/"):]
+            if "/" not in resto and ".." not in resto:
+                return self._archivo(UI / "vendor" / resto)
         if ruta == "/favicon.png":
             return self._archivo(UI / "favicon.png")
         if ruta == "/logo.svg":
@@ -293,6 +322,14 @@ class MockHandler(BaseHTTPRequestHandler):
                 "texto": f"{mb / 1024:.1f} GB", "etiqueta": f"{cargador} {mc}".strip(),
                 "detalle": f"base de Minecraft {mc or 'reciente'}",
             })
+        if ruta == "/api/_mock/telefono":
+            modo = (q.get("modo") or ["red"])[0]
+            MockHandler.telefono_modo = modo
+            return self._json({"ok": True, "modo": modo})
+        if ruta == "/api/telefono":
+            modo = (q.get("modo") or [None])[0]
+            datos, codigo = self._telefono_respuesta(modo)
+            return self._json(datos, codigo)
         if ruta == "/api/actualizacion":
             return self._json({
                 "disponible": True, "comprobado": True, "actual": "0.2.0",
@@ -357,6 +394,39 @@ class MockHandler(BaseHTTPRequestHandler):
             return self._json({"ok": True, "servidor": {**SERVIDORES_LOCALES[1], "id": "nuevo", "nombre": "Nuevo servidor"}})
         if ruta.startswith("/api/servidores-locales/"):
             return self._json({"ok": True, "servidor": SERVIDORES_LOCALES[1], "log": "\n".join(LOG_SERVIDOR)})
+        if ruta.startswith("/api/telefono/"):
+            if self.telefono_modo == "403":
+                return self._json(
+                    {"ok": False, "motivo": "solo la clave principal de la PC puede administrar telefonos"},
+                    403,
+                )
+            if ruta == "/api/telefono/dispositivos":
+                nombre = str(cuerpo.get("nombre") or "").strip()[:40] or "Telefono"
+                ident = f"demo{len(self.telefonos) + 1:04d}"
+                creado = "2026-12-29T12:00:00Z"
+                self.telefonos.append({"id": ident, "nombre": nombre, "creado": creado})
+                return self._json({"ok": True, "dispositivo": {
+                    "id": ident, "nombre": nombre, "creado": creado,
+                    "enlace": f"http://192.168.0.42:8765/?token=demo-{ident}",
+                }})
+            if ruta == "/api/telefono/dispositivos/rotar":
+                ident = str(cuerpo.get("id") or "")
+                buscado = next((d for d in self.telefonos if d["id"] == ident), None)
+                if not buscado:
+                    return self._json({"ok": False, "motivo": "telefono inexistente"}, 404)
+                return self._json({"ok": True, "dispositivo": {
+                    **buscado,
+                    "enlace": f"http://192.168.0.42:8765/?token=nuevo-{ident}",
+                }})
+            if ruta == "/api/telefono/dispositivos/revocar":
+                ident = str(cuerpo.get("id") or "")
+                antes = len(self.telefonos)
+                MockHandler.telefonos = [d for d in self.telefonos if d["id"] != ident]
+                return self._json({"ok": True, "revocado": len(self.telefonos) < antes})
+            if ruta == "/api/telefono/principal/rotar":
+                return self._json({"ok": True,
+                                   "enlace": "http://192.168.0.42:8765/?token=principal-demo"})
+            return self._json({"ok": False, "motivo": "ruta de telefono desconocida"}, 404)
         if ruta == "/api/actualizacion/descargar":
             return self._json({
                 "ok": True, "archivo": "Vespera_0.2.0_x64-setup.exe",
@@ -366,6 +436,11 @@ class MockHandler(BaseHTTPRequestHandler):
 
 
 def iniciar(host: str = "127.0.0.1", puerto: int = 0) -> tuple[ThreadingHTTPServer, str]:
+    MockHandler.telefono_modo = "red"
+    MockHandler.telefonos = [
+        {"id": "a1b2c3d4", "nombre": "Pixel de Verse", "creado": "2026-12-20T18:30:00Z"},
+        {"id": "e5f6a7b8", "nombre": "Moto de casa", "creado": "2026-12-27T09:15:00Z"},
+    ]
     servidor = ThreadingHTTPServer((host, puerto), MockHandler)
     hilo = threading.Thread(target=servidor.serve_forever, daemon=True)
     hilo.start()

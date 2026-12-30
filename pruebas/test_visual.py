@@ -33,7 +33,7 @@ ESTADOS_CLAVE = {
     "musica-listas", "musica-spotify-vacio", "musica-spotify-error", "ajustes",
     "ajustes-apariencia", "ajustes-shaders", "ajustes-actualizacion", "ajustes-descarga",
     "ajustes-actualizador-error", "ajustes-respaldos",
-    "ajustes-basico", "asistente-modo", "asistente-version",
+    "ajustes-basico", "ajustes-telefono", "asistente-modo", "asistente-version",
     "asistente-instalar", "reproductor", "inicio-vacio",
 }
 

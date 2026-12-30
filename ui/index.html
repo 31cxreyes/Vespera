@@ -491,6 +491,7 @@
       <button type="button" class="aj-tab activa" id="ajustes-tab-cuenta" role="tab" aria-selected="true" aria-controls="ajustes-panel-cuenta" tabindex="0" data-ajustes-seccion="cuenta">Cuenta</button>
       <button type="button" class="aj-tab" id="ajustes-tab-apariencia" role="tab" aria-selected="false" aria-controls="ajustes-panel-apariencia" tabindex="-1" data-ajustes-seccion="apariencia">Apariencia</button>
       <button type="button" class="aj-tab" id="ajustes-tab-instancia" role="tab" aria-selected="false" aria-controls="ajustes-panel-instancia" tabindex="-1" data-ajustes-seccion="instancia">Instancia</button>
+      <button type="button" class="aj-tab" id="ajustes-tab-telefono" role="tab" aria-selected="false" aria-controls="ajustes-panel-telefono" tabindex="-1" data-ajustes-seccion="telefono">Teléfono</button>
       <button type="button" class="aj-tab solo-experto" id="ajustes-tab-avanzado" role="tab" aria-selected="false" aria-controls="ajustes-panel-avanzado" tabindex="-1" data-ajustes-seccion="avanzado" data-solo-experto="1">Avanzado</button>
     </div>
 
@@ -698,22 +699,78 @@
       </div>
     </div>
 
-    <div class="aj-panel" id="ajustes-panel-avanzado" role="tabpanel" aria-labelledby="ajustes-tab-avanzado">
-      <div class="aj-bloque panel-vidrio solo-experto" id="telefono-bloque">
-        <div class="aj-titulo">Teléfono en la red local</div>
-        <div class="campo">
-          <p class="pista" id="telefono-estado">telefono sin comprobar</p>
-          <p class="pista" id="telefono-aviso">Usá solo una red local de confianza. Sin HTTPS el enlace con la clave viaja en claro: no abras el puerto a internet.</p>
-          <div class="fila">
-            <input id="telefono-nombre" maxlength="40" placeholder="nombre del teléfono, ej. Pixel de Verse" autocomplete="off" aria-label="Nombre del teléfono">
-            <button type="button" class="mini" id="telefono-crear">Agregar teléfono</button>
-          </div>
-          <div class="lista-tarjetas" id="lista-telefonos"></div>
-          <div class="campo oculto" id="telefono-enlace-caja">
-            <label for="telefono-enlace">Enlace para el teléfono (se muestra una sola vez)</label>
-            <input id="telefono-enlace" readonly aria-label="Enlace para el teléfono">
+    <div class="aj-panel" id="ajustes-panel-telefono" role="tabpanel" aria-labelledby="ajustes-tab-telefono">
+      <div class="aj-bloque panel-vidrio telefono-bloque" id="telefono-bloque">
+        <div class="telefono-cabecera">
+          <div class="aj-titulo">Teléfono en la red local</div>
+          <p class="pista" id="telefono-intro">Abrí Vespera en el navegador de tu teléfono, conectado a la misma red Wi‑Fi que esta PC. Desde ahí ves y manejás lo mismo que en la PC (instancias, mundos, mods, música); Minecraft sigue corriendo en la PC, no en el teléfono. Cada teléfono entra con su propio enlace, que se muestra una sola vez.</p>
+        </div>
+
+        <div class="telefono-estado" id="telefono-estado-caja" data-estado="cargando">
+          <span class="telefono-estado-punto muerto" id="telefono-estado-punto" aria-hidden="true"></span>
+          <div class="telefono-estado-texto">
+            <div class="telefono-estado-titulo" id="telefono-estado">Comprobando la red local…</div>
+            <div class="telefono-estado-meta" id="telefono-estado-detalle">Consultando el estado del servidor…</div>
           </div>
         </div>
+
+        <ol class="telefono-pasos" aria-label="Cómo conectar tu teléfono">
+          <li class="telefono-paso" id="telefono-paso-1">
+            <span class="telefono-paso-num" aria-hidden="true">01</span>
+            <div class="telefono-paso-cuerpo">
+              <div class="telefono-paso-titulo">Activá la red local en la PC</div>
+              <p class="pista" id="telefono-paso-1-texto">Abrí <code>escritorio\servidor-telefono.bat</code> (o <code>escritorio\servidor-telefono-https.bat</code> para HTTPS autofirmado, o ejecutá <code>python servidor.py --host 0.0.0.0</code> desde la carpeta del launcher) y dejá esa ventana abierta. El teléfono solo puede conectarse mientras ese servidor esté corriendo.</p>
+            </div>
+          </li>
+          <li class="telefono-paso" id="telefono-paso-2">
+            <span class="telefono-paso-num" aria-hidden="true">02</span>
+            <div class="telefono-paso-cuerpo">
+              <div class="telefono-paso-titulo">Agregá el teléfono y copiá el enlace</div>
+              <label for="telefono-nombre">Nombre del teléfono</label>
+              <div class="fila telefono-alta">
+                <input id="telefono-nombre" maxlength="40" placeholder="ej. Pixel de Verse" autocomplete="off" aria-describedby="telefono-alta-pista">
+                <button type="button" class="mini" id="telefono-crear">Agregar teléfono</button>
+              </div>
+              <p class="pista" id="telefono-alta-pista">Cada teléfono recibe su propio enlace. Se muestra una sola vez: guardalo o pasalo al teléfono en el momento.</p>
+            </div>
+          </li>
+          <li class="telefono-paso" id="telefono-paso-3">
+            <span class="telefono-paso-num" aria-hidden="true">03</span>
+            <div class="telefono-paso-cuerpo">
+              <div class="telefono-paso-titulo">Abrí el enlace en el teléfono</div>
+              <p class="pista">En el navegador del teléfono (en la misma Wi‑Fi) abrí el enlace que aparece abajo, o escribí la dirección y la clave en la app Vespera. La primera vez crea la sesión; después entrás directo desde ese teléfono.</p>
+            </div>
+          </li>
+        </ol>
+
+        <div class="telefono-enlace-caja oculto" id="telefono-enlace-caja">
+          <label for="telefono-enlace">Enlace para el teléfono (se muestra una sola vez)</label>
+          <div class="telefono-enlace-fila">
+            <input id="telefono-enlace" class="telefono-enlace" readonly aria-describedby="telefono-enlace-pista">
+            <button type="button" class="mini telefono-copiar" id="telefono-copiar">Copiar enlace</button>
+          </div>
+          <p class="pista telefono-enlace-pista" id="telefono-enlace-pista">Copialo ahora: al salir de esta sección se borra y no se puede volver a ver. Si lo perdés, renová el acceso del teléfono para generar uno nuevo.</p>
+          <span class="telefono-copiado" id="telefono-copiado" role="status" aria-live="polite"></span>
+          <div class="telefono-qr oculto" id="telefono-qr">
+            <div class="telefono-qr-lienzo" id="telefono-qr-lienzo" role="img" aria-label="Código QR con el enlace para el teléfono"></div>
+            <p class="pista telefono-qr-pista">O escanealo con la cámara del teléfono.</p>
+          </div>
+        </div>
+
+        <p class="pista telefono-aviso" id="telefono-aviso"></p>
+
+        <div class="telefono-lista-cabeza">
+          <span class="rotulo">Teléfonos registrados</span>
+          <span class="telefono-cuenta" id="telefono-cuenta"></span>
+        </div>
+        <div class="telefono-lista" id="lista-telefonos"></div>
+      </div>
+    </div>
+
+    <div class="aj-panel" id="ajustes-panel-avanzado" role="tabpanel" aria-labelledby="ajustes-tab-avanzado">
+      <div class="aj-bloque panel-vidrio">
+        <div class="aj-titulo">Avanzado</div>
+        <p class="pista">Los ajustes finos están en cada sección: JVM, shaders y respaldos en <b>Instancia</b>, y el modo experto de la interfaz en <b>Apariencia</b>. El acceso desde el teléfono tiene su propia sección <b>Teléfono</b>.</p>
       </div>
     </div>
   </section>
@@ -894,6 +951,7 @@
   </div>
 </div>
 
+<script src="vendor/qrcode.min.js"></script>
 <script src="js/01-nucleo.js"></script>
 <script src="js/02-instancias.js"></script>
 <script src="js/02b-instancias-preferencias.js"></script>
@@ -903,6 +961,7 @@
 <script src="js/06-ajustes-fondo.js"></script>
 <script src="js/06b-shaders-ui.js"></script>
 <script src="js/06c-ajustes-secciones.js"></script>
+<script src="js/06d-telefono.js"></script>
 <script src="js/07-jugador-registro.js"></script>
 <script src="js/08-asistente.js"></script>
 <script src="js/09-musica.js"></script>

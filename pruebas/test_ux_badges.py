@@ -12,6 +12,7 @@ CSS = (RAIZ / "ui" / "estilo.css").read_text(encoding="utf-8")
 MODULOS = RAIZ / "ui" / "js"
 BADGES = (MODULOS / "06g-badges.js").read_text(encoding="utf-8")
 MUNDOS = (MODULOS / "03-mundos.js").read_text(encoding="utf-8")
+LOTE = (MODULOS / "03b-mods-lote.js").read_text(encoding="utf-8")
 INSTANCIAS = (MODULOS / "02-instancias.js").read_text(encoding="utf-8")
 ACTUALIZADOR = (MODULOS / "11-actualizador.js").read_text(encoding="utf-8")
 ARRANQUE = (MODULOS / "13-arranque.js").read_text(encoding="utf-8")
@@ -51,6 +52,16 @@ class BadgesYBarraVersion(unittest.TestCase):
         self.assertIn('REV_MODS.firma = "";', MUNDOS)
         self.assertIn("delete REV_MODS.ultima[instancia];", MUNDOS)
         self.assertIn("programarReintentoRevisionMods(instancia);", MUNDOS)
+
+    def test_actualizar_todo_en_la_lista_de_actualizaciones(self):
+        self.assertIn('id="mods-actualizar-todo"', HTML)
+        self.assertIn('$("mods-actualizar-todo").addEventListener("click", actualizarTodosMods);', EVENTOS)
+        self.assertIn("async function actualizarTodosMods()", LOTE)
+        self.assertIn("const pendientes = (S.actualizacionesMods || []).slice();", LOTE)
+        self.assertIn('{ recargar: false }', LOTE)
+        self.assertIn("boton.disabled = true;", LOTE)
+        self.assertIn('if (!S.activa || S.activa.id !== idInst) break;', LOTE)
+        self.assertIn("else if (hechos) aviso(", LOTE)
 
     def test_barra_de_nueva_version(self):
         self.assertRegex(

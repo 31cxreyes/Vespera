@@ -95,6 +95,7 @@ function conectarEventos() {
   if ($("form-mods")) $("form-mods").addEventListener("submit", buscarMods);
   if (typeof conectarDetalleMods === "function") conectarDetalleMods();
   if ($("mods-actualizaciones")) $("mods-actualizaciones").addEventListener("click", cargarActualizacionesMods);
+  if ($("mods-actualizar-todo")) $("mods-actualizar-todo").addEventListener("click", actualizarTodosMods);
   $("mods-carpeta").addEventListener("click", async () => {
     if (!S.activa) return;
     try {

@@ -8,6 +8,13 @@ de GitHub y muestra estas mismas notas con `Ver cambios`.
 
 ### Agregado
 
+- **Actualizar todo en Mods**: la cabecera de actualizaciones suma el botón
+  `#mods-actualizar-todo`, que aplica las actualizaciones pendientes una por
+  una con progreso `Actualizando i/n`, se detiene si cambia la instancia
+  activa, deshabilita el botón mientras dura y resume al final los resultados
+  (`ui/js/03b-mods-lote.js`); `actualizarMod` devuelve el resultado y acepta
+  `{ recargar: false }` para no refrescar en cada paso. Pruebas en
+  `pruebas/test_ux_badges.py`.
 - **Interfaces v2 y paletas de color (revisión de Verse)**:
   - **Nocturna**: barra superior y tira de estado a sangre (`border-radius: 0`)
     y pestañas de Ajustes compactas tipo píldora (sin numeración 01/02), con

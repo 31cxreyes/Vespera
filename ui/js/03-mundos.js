@@ -392,10 +392,11 @@ async function esperarMods(etiqueta, tarea = null, instanciaId = "") {
   }
 }
 
-async function actualizarMod(m, tarea = null, instancia = "") {
-  if (!S.activa || !m || !m.archivo) return;
+async function actualizarMod(m, tarea = null, instancia = "", opciones = {}) {
+  if (!S.activa || !m || !m.archivo) return false;
   const idInst = instancia || S.activa.id;
   const titulo = m.titulo || m.archivo;
+  const recargar = opciones.recargar !== false;
   if (!tarea) {
     tarea = dlCrear("mod", `Actualizar ${titulo}${m.version_nueva ? ` a ${m.version_nueva}` : ""}`, {
       detalle: "en cola",
@@ -412,12 +413,17 @@ async function actualizarMod(m, tarea = null, instancia = "") {
     if (S.activa && S.activa.id === instancia) {
       pintarEstadoTira({ fase: "descargando", detalle: titulo });
     }
-    if (await esperarMods(titulo, tarea, instancia)) await cargarActualizacionesMods();
+    const ok = await esperarMods(titulo, tarea, instancia);
+    if (ok && recargar && S.activa && S.activa.id === instancia) await cargarActualizacionesMods();
+    return ok;
   } catch (e) {
     dlCerrar(tarea, "error", String(e.message));
     aviso(String(e.message), true);
+    return false;
   }
 }
+
+
 
 async function volverVersionMod(m, tarea = null, instancia = "") {
   if (!S.activa || !m || !m.archivo) return;
